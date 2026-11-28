@@ -15,6 +15,7 @@ import GameCard from '../components/GameCard.vue'
 import GameIcon from '../components/GameIcon.vue'
 import { GAMES, PLAYABLE, TAGS, type Tag } from '../data/games'
 import { favorites, recent, openGame } from '../store'
+import { t, tl, lang } from '../i18n'
 
 const tagIndex = ref(0)
 const tag = computed<'' | Tag>(() => TAGS[tagIndex.value].key)
@@ -40,10 +41,10 @@ function random() {
   openGame(pool[Math.floor(Math.random() * pool.length)].slug)
 }
 
-const marquee = [
+const marquee = computed(() => [
   GAMES.map(g => g.title).join('  ✦  '),
-  ['随手就玩', '一键解压', '免安装', '手机电脑都能玩'].join('  ✦  '),
-]
+  tl('home.marquee').join('  ✦  '),
+])
 </script>
 
 <template>
@@ -53,62 +54,63 @@ const marquee = [
       <FadeContent :blur="true" :duration="900" trigger="mount">
         <a class="pill glass" href="#games">
           <span class="pill__dot" />
-          <ShinyText text="解压小游戏 · 免安装 · 打开就玩" :speed="3" color="#c9c3e6" shine-color="#ffffff" />
+          <ShinyText :key="lang" :text="t('home.pill')" :speed="3" color="#c9c3e6" shine-color="#ffffff" />
         </a>
       </FadeContent>
 
       <h1 class="hero__title">
         <SplitText text="915800" tag="span" class-name="hero__num num" :delay="60" :duration="1.1" effect="rise" split-type="chars" trigger="load" hover-effect="wave" />
         <GradientText :colors="['#5227FF', '#FF9FFC', '#B19EEF', '#5227FF']" :animation-speed="6" class-name="hero__grad">
-          游乐场
+          {{ t('site.name') }}
         </GradientText>
       </h1>
 
       <div class="hero__sub">
-        <span>手机电脑都能玩的</span>
+        <span>{{ t('home.sub1') }}</span>
         <RotatingText
-          :texts="['解压神器', '摸鱼必备', '一键放松', '停不下来']"
+          :key="lang"
+          :texts="tl('home.rot')"
           main-class-name="hero__rot"
           :stagger-duration="0.025"
           stagger-from="last"
           :rotation-interval="2200"
           effect="slide"
         />
-        <span>小游戏</span>
+        <span v-if="t('home.sub2')">{{ t('home.sub2') }}</span>
       </div>
 
       <div class="hero__stats">
         <div class="stat glass">
           <CountUp :to="PLAYABLE.length" :duration="2" class-name="stat__n num" />
-          <span class="stat__l">款可以玩</span>
+          <span class="stat__l">{{ t('home.statPlayable') }}</span>
         </div>
         <div class="stat glass">
           <CountUp :to="100" :from="0" direction="down" :duration="2.2" class-name="stat__n num" />
-          <span class="stat__l">元，全部免费</span>
+          <span class="stat__l">{{ t('home.statFree') }}</span>
         </div>
         <div class="stat glass">
           <span class="stat__n num">∞</span>
-          <span class="stat__l">次重开</span>
+          <span class="stat__l">{{ t('home.statRestart') }}</span>
         </div>
       </div>
 
       <div class="hero__cta">
         <Magnet :padding="60" :magnet-strength="3">
           <StarBorder as="button" color="#FF9FFC" :duration="5" :radius="999" class-name="cta" @click="random">
-            <span class="cta__in"><Dices :size="20" /> 随机来一个</span>
+            <span class="cta__in"><Dices :size="20" /> {{ t('home.random') }}</span>
           </StarBorder>
         </Magnet>
-        <a href="#games" class="cta-ghost">浏览全部游戏 ↓</a>
+        <a href="#games" class="cta-ghost">{{ t('home.browse') }}</a>
       </div>
     </section>
 
     <div class="marquee">
-      <ScrollVelocity :texts="marquee" :velocity="40" :num-copies="4" font-size="clamp(28px, 5vw, 56px)" :font-weight="900" color="rgba(255,255,255,.9)" outline-alternate fade-edges :gap="24" />
+      <ScrollVelocity :key="lang" :texts="marquee" :velocity="40" :num-copies="4" font-size="clamp(28px, 5vw, 56px)" :font-weight="900" color="rgba(255,255,255,.9)" outline-alternate fade-edges :gap="24" />
     </div>
 
     <!-- 收藏 / 最近 -->
     <section v-if="favGames.length" id="favorites" class="wrap shelf">
-      <h2 class="h2">收藏 <span class="h2__n num">{{ favGames.length }}</span></h2>
+      <h2 class="h2">{{ t('home.fav') }} <span class="h2__n num">{{ favGames.length }}</span></h2>
       <ul class="row">
         <li v-for="g in favGames" :key="g.slug">
           <button class="mini glass" type="button" @click="openGame(g.slug)">
@@ -120,7 +122,7 @@ const marquee = [
     <div v-else id="favorites" />
 
     <section v-if="recentGames.length" id="recent" class="wrap shelf">
-      <h2 class="h2">最近玩过</h2>
+      <h2 class="h2">{{ t('home.recent') }}</h2>
       <ul class="row">
         <li v-for="g in recentGames" :key="g.slug">
           <button class="mini glass" type="button" @click="openGame(g.slug)">
@@ -134,17 +136,18 @@ const marquee = [
     <!-- 游戏列表 -->
     <section id="games" class="wrap games">
       <div class="games__head">
-        <h2 class="h2">游戏列表 <span class="h2__n num">{{ list.length }}</span></h2>
+        <h2 class="h2">{{ t('home.list') }} <span class="h2__n num">{{ list.length }}</span></h2>
         <label class="search glass">
           <Search :size="18" />
-          <input v-model="q" type="search" placeholder="搜索游戏" aria-label="搜索游戏" />
-          <button v-if="q" type="button" class="search__x" aria-label="清空" @click="q = ''"><X :size="16" /></button>
+          <input v-model="q" type="search" :placeholder="t('home.search')" :aria-label="t('home.search')" />
+          <button v-if="q" type="button" class="search__x" :aria-label="t('home.clear')" @click="q = ''"><X :size="16" /></button>
         </label>
       </div>
 
       <div class="toolbar">
         <div class="tags">
           <GooeyNav
+            :key="lang"
             :items="TAGS.map(t => ({ label: t.label }))"
             :active-index="tagIndex"
             :on-change="(i: number) => (tagIndex = i)"
@@ -155,19 +158,19 @@ const marquee = [
           />
         </div>
         <div class="toolbar__right">
-          <div class="seg glass" role="group" aria-label="排序">
-            <button type="button" :aria-pressed="sort === 'new'" @click="sort = 'new'"><Clock :size="15" /> 最新</button>
-            <button type="button" :aria-pressed="sort === 'popular'" @click="sort = 'popular'"><Flame :size="15" /> 最热</button>
+          <div class="seg glass" role="group" :aria-label="t('home.sort')">
+            <button type="button" :aria-pressed="sort === 'new'" @click="sort = 'new'"><Clock :size="15" /> {{ t('home.new') }}</button>
+            <button type="button" :aria-pressed="sort === 'popular'" @click="sort = 'popular'"><Flame :size="15" /> {{ t('home.hot') }}</button>
             <span class="seg__thumb" :data-pos="sort" />
           </div>
-          <button type="button" class="dice glass" @click="random"><Dices :size="18" /> 随机</button>
+          <button type="button" class="dice glass" @click="random"><Dices :size="18" /> {{ t('home.dice') }}</button>
         </div>
       </div>
 
       <TransitionGroup v-if="list.length" tag="ul" name="grid" class="grid">
         <li v-for="g in list" :key="g.slug"><GameCard :game="g" /></li>
       </TransitionGroup>
-      <p v-else class="empty glass">没有找到相关游戏，换个关键词试试？</p>
+      <p v-else class="empty glass">{{ t('home.empty') }}</p>
     </section>
   </main>
 </template>
@@ -196,6 +199,8 @@ const marquee = [
   text-shadow: 0 10px 60px rgba(82,39,255,.45);
 }
 .hero__title :deep(.hero__grad) { font-size: clamp(44px, 9vw, 104px); letter-spacing: .06em; }
+/* 英文等有下伸部（g、y、p）的字母别被裁掉 */
+.hero__title :deep(.hero__grad), .hero__title :deep(.hero__grad *) { line-height: 1.15; padding-bottom: .08em; overflow: visible; }
 .hero__sub {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px;
   font-size: clamp(17px, 2.4vw, 24px); font-weight: 700; color: #ddd8f5;
@@ -249,11 +254,11 @@ const marquee = [
 
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin: 18px 0 26px; }
 .tags { max-width: 100%; overflow-x: auto; scrollbar-width: none; margin-left: -6px; }
-.toolbar__right { display: flex; gap: 10px; align-items: center; }
+.toolbar__right { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .seg { position: relative; display: flex; padding: 4px; border-radius: 14px; }
 .seg button {
-  position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 6px;
-  background: none; border: 0; padding: 8px 14px; cursor: pointer; font-weight: 700; font-size: 14px; color: var(--muted);
+  position: relative; z-index: 1; flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: none; border: 0; padding: 8px 14px; cursor: pointer; font-weight: 700; font-size: 14px; color: var(--muted); white-space: nowrap;
   transition: color .25s;
 }
 .seg button[aria-pressed='true'] { color: #fff; }
@@ -265,7 +270,7 @@ const marquee = [
 .seg__thumb[data-pos='popular'] { transform: translateX(100%); }
 .dice {
   display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 14px;
-  cursor: pointer; font-weight: 700; transition: transform .2s;
+  cursor: pointer; font-weight: 700; transition: transform .2s; white-space: nowrap;
 }
 .dice:hover { transform: rotate(-4deg) scale(1.04); }
 

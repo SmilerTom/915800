@@ -2,36 +2,27 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Volume2, VolumeX } from 'lucide-vue-next'
 import { reportScore } from '../../leaderboard'
+import { t, tl, type MsgKey } from '../../i18n'
 
 const EATEN_KEY = 'slime:eaten'
 
 // ---------------------------------------------------------------- 食物与反应
 type React = 'sweet' | 'sparkle' | 'seeds' | 'rainbow' | 'big' | 'spicy' | 'ice' | 'crumbs'
-interface Food { e: string; name: string; c: [string, string]; r: React }
+interface Food { e: string; key: MsgKey; c: [string, string]; r: React }
 const FOODS: Food[] = [
-  { e: '🍓', name: '草莓', c: ['#ff6b81', '#ffb3bf'], r: 'sweet' },
-  { e: '🍇', name: '葡萄', c: ['#9a5cff', '#d6b8ff'], r: 'sparkle' },
-  { e: '🍉', name: '西瓜', c: ['#ff5e7e', '#9be15d'], r: 'seeds' },
-  { e: '🍩', name: '甜甜圈', c: ['#ff9ec4', '#ffd76a'], r: 'rainbow' },
-  { e: '🍔', name: '汉堡', c: ['#e0a040', '#9be15d'], r: 'big' },
-  { e: '🌶️', name: '辣椒', c: ['#ff3b30', '#ff9a45'], r: 'spicy' },
-  { e: '🧊', name: '冰块', c: ['#7bc8ff', '#e3f6ff'], r: 'ice' },
-  { e: '🍪', name: '饼干', c: ['#c98a4b', '#f0c890'], r: 'crumbs' },
-  { e: '🍬', name: '糖果', c: ['#ff7eb3', '#7be2ff'], r: 'sweet' },
-  { e: '🍕', name: '披萨', c: ['#ffb347', '#ff6a3d'], r: 'big' },
-  { e: '🍦', name: '冰淇淋', c: ['#ffc6e0', '#fff6dc'], r: 'ice' },
-  { e: '🧁', name: '纸杯蛋糕', c: ['#c9a0ff', '#ffc6e0'], r: 'rainbow' },
+  { e: '🍓', key: 'food.strawberry', c: ['#ff6b81', '#ffb3bf'], r: 'sweet' },
+  { e: '🍇', key: 'food.grape', c: ['#9a5cff', '#d6b8ff'], r: 'sparkle' },
+  { e: '🍉', key: 'food.watermelon', c: ['#ff5e7e', '#9be15d'], r: 'seeds' },
+  { e: '🍩', key: 'food.donut', c: ['#ff9ec4', '#ffd76a'], r: 'rainbow' },
+  { e: '🍔', key: 'food.burger', c: ['#e0a040', '#9be15d'], r: 'big' },
+  { e: '🌶️', key: 'food.chili', c: ['#ff3b30', '#ff9a45'], r: 'spicy' },
+  { e: '🧊', key: 'food.ice', c: ['#7bc8ff', '#e3f6ff'], r: 'ice' },
+  { e: '🍪', key: 'food.cookie', c: ['#c98a4b', '#f0c890'], r: 'crumbs' },
+  { e: '🍬', key: 'food.candy', c: ['#ff7eb3', '#7be2ff'], r: 'sweet' },
+  { e: '🍕', key: 'food.pizza', c: ['#ffb347', '#ff6a3d'], r: 'big' },
+  { e: '🍦', key: 'food.icecream', c: ['#ffc6e0', '#fff6dc'], r: 'ice' },
+  { e: '🧁', key: 'food.cupcake', c: ['#c9a0ff', '#ffc6e0'], r: 'rainbow' },
 ]
-const WORDS: Record<React, string[]> = {
-  sweet: ['好甜~', '喜欢！', '嗯~♥'],
-  sparkle: ['好吃！', '亮晶晶~', '哇哦'],
-  seeds: ['噗噗噗！', '有籽！'],
-  rainbow: ['变色啦！', '彩虹味~'],
-  big: ['嗷呜！', '大口吃！'],
-  spicy: ['好辣！！', '辣辣辣！'],
-  ice: ['好冰~', '冻住了…'],
-  crumbs: ['咔嚓咔嚓', '酥酥的~'],
-}
 const BASE: [string, string] = ['#7be25a', '#2fb38f']
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a)
@@ -194,7 +185,7 @@ function spawnFx(kind: React | 'burp') {
     case 'crumbs': add(10, () => ({ dx: rnd(-50, 50), dy: rnd(60, 130), rot: rnd(-180, 180), delay: rnd(0, 250), size: rnd(.6, 1.2) })); break
     case 'burp': add(1, () => ({})); break
   }
-  const fx: Fx = { id: ++fid, kind, bits, word: kind === 'burp' ? '嗝~' : pick(WORDS[kind]) }
+  const fx: Fx = { id: ++fid, kind, bits, word: kind === 'burp' ? t('sl.burp') : pick(tl(`sl.w.${kind}`)) }
   fxs.value.push(fx)
   if (fxs.value.length > 8) fxs.value.shift()
   setTimeout(() => (fxs.value = fxs.value.filter(f => f.id !== fx.id)), 1800)
@@ -220,9 +211,9 @@ const slimeStyle = computed(() => ({ '--c1': color.value[0], '--c2': color.value
 <template>
   <div class="sl">
     <div class="sl__bar">
-      <span class="sl__stat">已经吃了 <b class="num">{{ eaten }}</b> 口</span>
+      <span class="sl__stat">{{ t('sl.eaten') }} <b class="num">{{ eaten }}</b></span>
       <span class="sl__tools">
-        <button type="button" class="sl__btn" :aria-label="muted ? '打开声音' : '关闭声音'" @click="muted = !muted">
+        <button type="button" class="sl__btn" :aria-label="muted ? t('sound.on') : t('sound.off')" @click="muted = !muted">
           <VolumeX v-if="muted" :size="18" /><Volume2 v-else :size="18" />
         </button>
       </span>
@@ -271,12 +262,12 @@ const slimeStyle = computed(() => ({ '--c1': color.value[0], '--c2': color.value
       ><span>{{ f.e }}</span></span>
     </div>
 
-    <div class="sl__tray" role="toolbar" aria-label="选择食物">
-      <button v-for="f in FOODS" :key="f.e" type="button" class="sl__food" :title="f.name" :aria-label="`喂${f.name}`" @click="feed(f)">
+    <div class="sl__tray" role="toolbar" :aria-label="t('sl.foods')">
+      <button v-for="f in FOODS" :key="f.e" type="button" class="sl__food" :title="t(f.key)" :aria-label="t('sl.feed', { name: t(f.key) })" @click="feed(f)">
         {{ f.e }}
       </button>
     </div>
-    <p class="sl__tip">点下面的食物喂它，或点屏幕任意位置扔一个 · 戳史莱姆身体它会弹一下</p>
+    <p class="sl__tip">{{ t('sl.tip') }}</p>
   </div>
 </template>
 

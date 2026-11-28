@@ -5,6 +5,7 @@ import SpotlightCard from './vb/SpotlightCard.vue'
 import GameIcon from './GameIcon.vue'
 import { TAG_LABEL, type Game } from '../data/games'
 import { favorites, toggleFav, openGame } from '../store'
+import { t } from '../i18n'
 
 const props = defineProps<{ game: Game }>()
 const fav = computed(() => favorites.value.includes(props.game.slug))
@@ -22,14 +23,14 @@ const fav = computed(() => favorites.value.includes(props.game.slug))
       <span class="gcard__art" :style="{ '--c1': game.colors[0], '--c2': game.colors[1] }">
         <component :is="game.cover" v-if="game.cover" class="gcard__cover" />
         <GameIcon v-else :game="game" :size="76" />
-        <span v-if="game.status === 'dev'" class="gcard__badge gcard__badge--dev">开发中</span>
-        <span v-else class="gcard__badge gcard__badge--play">▶ 开玩</span>
+        <span v-if="game.status === 'dev'" class="gcard__badge gcard__badge--dev">{{ t('card.dev') }}</span>
+        <span v-else class="gcard__badge gcard__badge--play">{{ t('card.play') }}</span>
       </span>
       <span class="gcard__body">
         <span class="gcard__title">{{ game.title }}</span>
         <span class="gcard__desc">{{ game.desc }}</span>
         <span v-if="game.tags.length" class="gcard__tags">
-          <span v-for="t in game.tags" :key="t" class="gcard__tag">{{ TAG_LABEL[t] }}</span>
+          <span v-for="tg in game.tags" :key="tg" class="gcard__tag">{{ TAG_LABEL[tg] }}</span>
         </span>
       </span>
     </a>
@@ -38,7 +39,7 @@ const fav = computed(() => favorites.value.includes(props.game.slug))
       class="gcard__fav"
       :data-on="fav || undefined"
       :aria-pressed="fav"
-      :aria-label="fav ? '取消收藏' : '收藏'"
+      :aria-label="fav ? t('fav.remove') : t('fav.add')"
       @click.stop="toggleFav(game.slug)"
     >
       <Star :size="18" :fill="fav ? 'currentColor' : 'none'" />

@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RotateCcw, Volume2, VolumeX } from 'lucide-vue-next'
 import { reportScore } from '../../leaderboard'
+import { t, tl } from '../../i18n'
 
 const TOTAL_KEY = 'bubble-wrap:total'
 const LUCKY_RATE = 0.06 // 金色幸运泡泡的概率
@@ -42,7 +43,6 @@ function layout() {
 const rnd = (a: number, b: number) => a + Math.random() * (b - a)
 const pick = <T,>(arr: readonly T[]) => arr[Math.floor(Math.random() * arr.length)]
 const EMOJI = ['⭐', '💖', '🌸', '🍬', '🎈', '🐟', '✨', '🦋', '🍀', '🫧', '🍭', '🌈']
-const SOUNDS = ['啪', '噗', '啵', '嘭', '叭']
 const CONFETTI = ['#ff7eb3', '#ffd76a', '#7be2ff', '#b9ff8a', '#c9a0ff', '#ffffff']
 type Kind = 'emoji' | 'word' | 'confetti' | 'ring'
 
@@ -70,7 +70,7 @@ function spawnFx(i: number, isLucky: boolean) {
     const kind = pick<Kind>(['emoji', 'emoji', 'word', 'confetti', 'ring'])
     const bits: Bit[] =
       kind === 'emoji' ? [{ dx: rnd(-20, 20), dy: rnd(-70, -45), rot: rnd(-30, 30), color: '', ch: pick(EMOJI), delay: 0 }]
-      : kind === 'word' ? [{ dx: 0, dy: -36, rot: rnd(-15, 15), color: pick(CONFETTI), ch: pick(SOUNDS) + '!', delay: 0 }]
+      : kind === 'word' ? [{ dx: 0, dy: -36, rot: rnd(-15, 15), color: pick(CONFETTI), ch: pick(tl('bw.sounds')) + '!', delay: 0 }]
       : kind === 'confetti' ? confettiBits(8, 46)
       : [{ dx: 0, dy: 0, rot: 0, color: pick(CONFETTI), ch: '', delay: 0 }]
     fx = { id: ++fid, kind, x, y, bits }
@@ -183,13 +183,13 @@ onBeforeUnmount(() => {
 <template>
   <div class="bw">
     <div class="bw__bar">
-      <span class="bw__stat">还剩 <b class="num">{{ left }}</b> 个</span>
-      <span class="bw__stat">累计捏爆 <b class="num">{{ total }}</b></span>
+      <span class="bw__stat">{{ t('bw.left') }} <b class="num">{{ left }}</b></span>
+      <span class="bw__stat">{{ t('bw.total') }} <b class="num">{{ total }}</b></span>
       <span class="bw__tools">
-        <button type="button" class="bw__btn" :aria-label="muted ? '打开声音' : '关闭声音'" @click="muted = !muted">
+        <button type="button" class="bw__btn" :aria-label="muted ? t('sound.on') : t('sound.off')" @click="muted = !muted">
           <VolumeX v-if="muted" :size="18" /><Volume2 v-else :size="18" />
         </button>
-        <button type="button" class="bw__btn" @click="newSheet"><RotateCcw :size="18" /> 换一张</button>
+        <button type="button" class="bw__btn" @click="newSheet"><RotateCcw :size="18" /> {{ t('bw.newSheet') }}</button>
       </span>
     </div>
 
@@ -218,7 +218,7 @@ onBeforeUnmount(() => {
       <!-- 特效层 -->
       <div class="fx-layer" aria-hidden="true">
         <span v-for="f in fxs" :key="f.id" class="fx" :class="`fx--${f.kind}`" :style="{ left: f.x + '%', top: f.y + '%' }">
-          <span v-if="f.kind === 'lucky'" class="lucky-text">幸运!</span>
+          <span v-if="f.kind === 'lucky'" class="lucky-text">{{ t('bw.lucky') }}</span>
           <span
             v-for="(b, k) in f.bits"
             :key="k"
@@ -230,7 +230,7 @@ onBeforeUnmount(() => {
 
       <!-- 整张捏完：彩纸雨 -->
       <div v-if="party" :key="party" class="party" aria-hidden="true">
-        <span class="party__text">整张捏完啦！</span>
+        <span class="party__text">{{ t('bw.party') }}</span>
         <i
           v-for="b in partyBits"
           :key="b.k"
@@ -238,7 +238,7 @@ onBeforeUnmount(() => {
         />
       </div>
     </div>
-    <p class="bw__tip">点一下捏一个，按住滑动连着捏 · 金色泡泡有惊喜</p>
+    <p class="bw__tip">{{ t('bw.tip') }}</p>
   </div>
 </template>
 

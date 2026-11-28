@@ -1,4 +1,8 @@
 <!-- 首页卡片动图：木槌一下下敲木鱼，飘出 +1 -->
+<script setup lang="ts">
+import { t } from '../../i18n'
+</script>
+
 <template>
   <svg class="cover" viewBox="0 0 160 100" aria-hidden="true">
     <ellipse cx="78" cy="88" rx="38" ry="4" fill="rgba(0,0,0,.35)" />
@@ -13,7 +17,7 @@
       <rect x="84" y="9" width="48" height="5" rx="2.5" fill="#8a4b1c" />
       <ellipse cx="80" cy="11.5" rx="11" ry="9" fill="#a65a22" />
     </g>
-    <text x="104" y="40" class="plus">功德+1</text>
+    <text x="154" y="40" text-anchor="end" class="plus">{{ t('wf.cover') }}</text>
   </svg>
 </template>
 

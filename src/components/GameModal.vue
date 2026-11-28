@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch 
 import { X, Star, Hammer, ArrowLeft, Trophy } from 'lucide-vue-next'
 import GameIcon from './GameIcon.vue'
 import Leaderboard from './Leaderboard.vue'
+import { t } from '../i18n'
 import ShinyText from './vb/ShinyText.vue'
 import { GAMES, TAG_LABEL } from '../data/games'
 import { openSlug, favorites, toggleFav } from '../store'
@@ -27,16 +28,16 @@ watch(playable, on => (document.documentElement.style.overflow = on ? 'hidden' :
     <!-- 可玩：全屏游戏 -->
     <div v-if="game && playable" class="player" role="dialog" aria-modal="true" :aria-label="game.title">
       <header class="player__bar">
-        <button type="button" class="player__btn" @click="close"><ArrowLeft :size="18" /> 返回</button>
-        <span class="player__title"><GameIcon :game="game" :size="30" /> {{ game.title }}</span>
-        <button v-if="game.board" type="button" class="player__btn" aria-label="排行榜" @click="showBoard = true">
-          <Trophy :size="18" /><span class="player__label">榜单</span>
+        <button type="button" class="player__btn" :aria-label="t('player.back')" @click="close"><ArrowLeft :size="18" /><span class="player__label">{{ t('player.back') }}</span></button>
+        <span class="player__title"><GameIcon :game="game" :size="30" /> <span class="player__name">{{ game.title }}</span></span>
+        <button v-if="game.board" type="button" class="player__btn" :aria-label="t('player.boardAria')" @click="showBoard = true">
+          <Trophy :size="18" /><span class="player__label">{{ t('player.board') }}</span>
         </button>
         <button
           type="button"
           class="player__btn"
           :data-on="fav || undefined"
-          :aria-label="fav ? '取消收藏' : '收藏'"
+          :aria-label="fav ? t('fav.remove') : t('fav.add')"
           @click="toggleFav(game.slug)"
         >
           <Star :size="18" :fill="fav ? 'currentColor' : 'none'" />
@@ -51,7 +52,7 @@ watch(playable, on => (document.documentElement.style.overflow = on ? 'hidden' :
     <!-- 开发中：介绍卡片 -->
     <div v-else-if="game" class="modal" role="dialog" aria-modal="true" :aria-label="game.title" @click.self="close">
       <div class="modal__card glass" :style="{ '--c1': game.colors[0], '--c2': game.colors[1] }">
-        <button class="modal__x" type="button" aria-label="关闭" @click="close"><X :size="20" /></button>
+        <button class="modal__x" type="button" :aria-label="t('common.close')" @click="close"><X :size="20" /></button>
         <div class="modal__stage">
           <component :is="game.cover" v-if="game.cover" class="modal__cover" />
           <GameIcon v-else :game="game" :size="120" />
@@ -63,13 +64,13 @@ watch(playable, on => (document.documentElement.style.overflow = on ? 'hidden' :
         </div>
         <div class="modal__soon">
           <Hammer :size="18" />
-          <ShinyText text="这款游戏正在开发中，先收藏，做好了第一时间玩" :speed="2.5" color="#cfc8ef" shine-color="#ffffff" />
+          <ShinyText :text="t('modal.dev')" :speed="2.5" color="#cfc8ef" shine-color="#ffffff" />
         </div>
         <div class="modal__actions">
           <button type="button" class="btn" :data-on="fav || undefined" @click="toggleFav(game.slug)">
-            <Star :size="18" :fill="fav ? 'currentColor' : 'none'" /> {{ fav ? '已收藏' : '先收藏' }}
+            <Star :size="18" :fill="fav ? 'currentColor' : 'none'" /> {{ fav ? t('modal.faved') : t('modal.favFirst') }}
           </button>
-          <button type="button" class="btn btn--primary" @click="close">好的</button>
+          <button type="button" class="btn btn--primary" @click="close">{{ t('modal.ok') }}</button>
         </div>
       </div>
     </div>
@@ -84,14 +85,16 @@ watch(playable, on => (document.documentElement.style.overflow = on ? 'hidden' :
   padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
 }
 .player__bar { display: flex; align-items: center; gap: 12px; margin: 0 auto 12px; width: min(960px, 100%); }
-.player__title { flex: 1; display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 900; font-size: 18px; }
+.player__title { min-width: 0; flex: 1; display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 900; font-size: 18px; }
 .player__btn {
   display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 12px;
   border: 1px solid var(--line-strong); background: rgba(255,255,255,.06); cursor: pointer; font-weight: 700;
 }
 .player__btn:hover { background: rgba(255,255,255,.12); }
 .player__btn[data-on] { color: #ffd76a; border-color: rgba(255,215,106,.4); }
-.player__label { font-size: 14px; }
+.player__label { font-size: 14px; white-space: nowrap; }
+.player__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player__btn { white-space: nowrap; flex: none; }
 @media (max-width: 480px) { .player__label { display: none; } }
 .player__stage { flex: 1; min-height: 0; width: min(960px, 100%); margin: 0 auto; }
 

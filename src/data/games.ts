@@ -1,4 +1,5 @@
 import type { Component } from 'vue'
+import { t, type MsgKey } from '../i18n'
 import jellyMatch from '../games/jelly-match'
 import bubbleWrap from '../games/bubble-wrap'
 import woodenFish from '../games/wooden-fish'
@@ -32,15 +33,25 @@ export interface Game {
 /** 每个游戏文件夹的 index.ts 默认导出这个 */
 export type GameMeta = Omit<Game, 'added'>
 
+// 文字都用 getter，切换语言时界面自动跟着变
 export const TAGS: { key: '' | Tag; label: string }[] = [
-  { key: '', label: '全部' },
-  { key: 'relax', label: '解压' },
+  { key: '', get label() { return t('tag.all') } },
+  { key: 'relax', get label() { return t('tag.relax') } },
 ]
 
-export const TAG_LABEL: Record<Tag, string> = { relax: '解压' }
+export const TAG_LABEL: Record<Tag, string> = { get relax() { return t('tag.relax') } }
 
 const raw: GameMeta[] = [jellyMatch, bubbleWrap, woodenFish, slime]
 
 // 列表顺序 = 新到旧
-export const GAMES: Game[] = raw.map((g, i) => ({ ...g, added: raw.length - i }))
+export const GAMES: Game[] = raw.map((g, i) => {
+  const k = (f: string) => `game.${g.slug}.${f}` as MsgKey
+  const o = { ...g, added: raw.length - i } as Game
+  Object.defineProperties(o, {
+    title: { get: () => t(k('title')), enumerable: true },
+    desc: { get: () => t(k('desc')), enumerable: true },
+    board: { get: () => g.board && { label: t(k('board')), unit: t(k('unit')) }, enumerable: true },
+  })
+  return o
+})
 export const PLAYABLE: Game[] = GAMES.filter(g => g.status === 'ready')

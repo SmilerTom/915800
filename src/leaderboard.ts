@@ -1,6 +1,7 @@
 // 排行榜：通过 Supabase 的 RPC 函数读写（表结构和函数见 supabase/leaderboard.sql）
 // URL 和 anon key 是公开信息，本来就是给浏览器用的；安全靠数据库里的 RLS 和函数校验。
 import { ref, watch } from 'vue'
+import { tl } from './i18n'
 
 export const SUPABASE_URL = 'https://tjwwnjaeonkqvbabhjlc.supabase.co'
 // 可公开密钥（publishable key），专门给浏览器用的
@@ -35,11 +36,10 @@ export function playerId() {
   return id
 }
 
-const ADJ = ['快乐', '佛系', '暴躁', '摸鱼', '躺平', '元气', '迷糊', '无敌']
-const NOUN = ['泡泡侠', '小木鱼', '史莱姆', '果冻君', '打工人', '小可爱']
+// 默认昵称按当前语言随机拼一个，比如“佛系泡泡侠42”/“ChillBubble42”
 function randomNick() {
   const p = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)]
-  return `${p(ADJ)}${p(NOUN)}${Math.floor(Math.random() * 90 + 10)}`
+  return `${p(tl('nick.adj'))}${p(tl('nick.noun'))}${Math.floor(Math.random() * 90 + 10)}`.slice(0, 12)
 }
 
 export const nickname = ref(localStorage.getItem(NICK_KEY) || randomNick())

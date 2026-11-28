@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Volume2, VolumeX, Repeat } from 'lucide-vue-next'
 import { reportScore } from '../../leaderboard'
+import { t, tl } from '../../i18n'
 
 const MERIT_KEY = 'wooden-fish:merit'
 const merit = ref(Number(localStorage.getItem(MERIT_KEY)) || 0)
@@ -14,7 +15,6 @@ let comboTimer = 0
 // ---------------------------------------------------------------- 每敲一下随机一种特效
 const KINDS = ['coins', 'lotus', 'ripple', 'petals', 'blessing', 'firework', 'rainbow', 'stars'] as const
 type Kind = (typeof KINDS)[number]
-const WORDS = ['功德 +1', '好运 +1', '烦恼 -1', '发财 +1', '健康 +1', '快乐 +1', '智慧 +1', '压力 -1', '桃花 +1', '平安 +1']
 const BLESS = ['福', '禄', '寿', '喜', '财', '安']
 const FIRE = ['#ffd76a', '#ff7eb3', '#7be2ff', '#b9ff8a', '#ffffff']
 
@@ -80,7 +80,7 @@ function spawnFx() {
   if (fxs.value.length > 6) fxs.value.shift()
   setTimeout(() => (fxs.value = fxs.value.filter(f => f.id !== fx.id)), 1800)
 
-  const w = { id: fx.id, x: rnd(-90, 90), text: pick(WORDS) }
+  const w = { id: fx.id, x: rnd(-90, 90), text: pick(tl('wf.words')) }
   words.value.push(w)
   setTimeout(() => (words.value = words.value.filter(x => x.id !== w.id)), 1000)
 }
@@ -173,24 +173,24 @@ onBeforeUnmount(() => {
 <template>
   <div class="wf">
     <div class="wf__bar">
-      <span class="wf__stat">功德 <b class="num">{{ merit }}</b></span>
-      <span v-if="combo > 1" class="wf__combo num">连敲 ×{{ combo }}</span>
+      <span class="wf__stat">{{ t('wf.merit') }} <b class="num">{{ merit }}</b></span>
+      <span v-if="combo > 1" class="wf__combo num">{{ t('wf.combo', { n: combo }) }}</span>
       <span class="wf__tools">
-        <button type="button" class="wf__btn" :aria-label="muted ? '打开声音' : '关闭声音'" @click="muted = !muted">
+        <button type="button" class="wf__btn" :aria-label="muted ? t('sound.on') : t('sound.off')" @click="muted = !muted">
           <VolumeX v-if="muted" :size="18" /><Volume2 v-else :size="18" />
         </button>
         <button type="button" class="wf__btn" :aria-pressed="auto" @click="auto = !auto">
-          <Repeat :size="18" /> {{ auto ? '停止自动' : '自动敲' }}
+          <Repeat :size="18" /> {{ auto ? t('wf.autoOn') : t('wf.autoOff') }}
         </button>
       </span>
     </div>
 
-    <div class="wf__stage" role="button" tabindex="-1" aria-label="敲木鱼" @pointerdown.prevent="hit">
+    <div class="wf__stage" role="button" tabindex="-1" :aria-label="t('wf.aria')" @pointerdown.prevent="hit">
       <!-- 每满 100 功德：佛光 -->
       <Transition name="ms">
         <div v-if="milestone" :key="milestone.id" class="ms" aria-hidden="true">
           <span class="ms__rays" />
-          <span class="ms__text">功德 {{ milestone.n }} · 圆满</span>
+          <span class="ms__text">{{ t('wf.milestone', { n: milestone.n }) }}</span>
         </div>
       </Transition>
 
@@ -263,7 +263,7 @@ onBeforeUnmount(() => {
       </span>
     </div>
 
-    <p class="wf__tip">点木鱼或按空格键敲一下 · 每次特效都不一样 · 满 100 功德有惊喜</p>
+    <p class="wf__tip">{{ t('wf.tip') }}</p>
   </div>
 </template>
 

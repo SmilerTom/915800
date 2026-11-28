@@ -10,6 +10,8 @@ import GameModal from './components/GameModal.vue'
 import { PLAYABLE } from './data/games'
 import { favorites, recent, openGame } from './store'
 import { trackPage } from './analytics'
+import { t } from './i18n'
+import LangSwitch from './components/LangSwitch.vue'
 
 // 极简 hash 路由：#/about #/privacy #/terms，其余为首页
 const hash = ref(location.hash)
@@ -39,12 +41,12 @@ function randomGame() {
 
 const icon = (C: any) => () => h(C, { size: 22, strokeWidth: 2 })
 const dockItems = computed(() => [
-  { icon: icon(Home), label: '首页', onClick: () => { location.hash = ''; window.scrollTo({ top: 0, behavior: 'smooth' }) }, active: page.value === 'home' },
-  { icon: icon(Star), label: '收藏', onClick: () => goSection('favorites'), badge: favorites.value.length || null },
-  { icon: icon(History), label: '最近玩过', onClick: () => goSection('recent'), badge: recent.value.length || null },
+  { icon: icon(Home), label: t('nav.home'), onClick: () => { location.hash = ''; window.scrollTo({ top: 0, behavior: 'smooth' }) }, active: page.value === 'home' },
+  { icon: icon(Star), label: t('nav.fav'), onClick: () => goSection('favorites'), badge: favorites.value.length || null },
+  { icon: icon(History), label: t('nav.recent'), onClick: () => goSection('recent'), badge: recent.value.length || null },
   { separator: true },
-  { icon: icon(Dices), label: '随机来一个', onClick: randomGame },
-  { icon: icon(Info), label: '关于', onClick: () => { location.hash = '#/about' }, active: page.value === 'about' },
+  { icon: icon(Dices), label: t('nav.random'), onClick: randomGame },
+  { icon: icon(Info), label: t('nav.about'), onClick: () => { location.hash = '#/about' }, active: page.value === 'about' },
 ])
 
 const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -72,11 +74,11 @@ const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduce
 
     <footer class="footer wrap">
       <nav>
-        <a href="#/about">关于本站 · 联系我们</a>
+        <a href="#/about">{{ t('footer.about') }}</a>
         <span>·</span>
-        <a href="#/privacy">隐私政策</a>
+        <a href="#/privacy">{{ t('footer.privacy') }}</a>
         <span>·</span>
-        <a href="#/terms">用户协议</a>
+        <a href="#/terms">{{ t('footer.terms') }}</a>
       </nav>
       <p class="num">© {{ new Date().getFullYear() }} 915800.xyz</p>
     </footer>
@@ -86,6 +88,7 @@ const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduce
     <Dock :items="dockItems" :base-item-size="48" :magnification="68" :panel-height="64" show-badges accent-color="#FF9FFC" badge-color="#5227FF" />
   </div>
 
+  <LangSwitch />
   <GameModal />
 </template>
 

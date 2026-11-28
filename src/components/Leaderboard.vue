@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { X, Pencil, Check, RotateCw } from 'lucide-vue-next'
 import type { Game } from '../data/games'
 import { boardEnabled, flushScore, getBoard, getMyRank, nickname, type BoardRow, type MyRank } from '../leaderboard'
+import { t, fmt } from '../i18n'
 
 const props = defineProps<{ game: Game }>()
 const emit = defineEmits<{ close: [] }>()
@@ -36,53 +37,52 @@ async function saveNick() {
 }
 
 const medal = (r: number) => (r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : '')
-const fmt = (n: number) => n.toLocaleString('zh-CN')
 const meInTop = () => rows.value.some(r => r.is_me)
 
 onMounted(load)
 </script>
 
 <template>
-  <div class="lb" role="dialog" aria-modal="true" :aria-label="`${game.title} 排行榜`" @click.self="emit('close')">
+  <div class="lb" role="dialog" aria-modal="true" :aria-label="t('lb.title', { game: game.title })" @click.self="emit('close')">
     <div class="lb__card">
       <header class="lb__head">
-        <h3>🏆 {{ game.title }} · 排行榜</h3>
-        <button type="button" class="lb__icon" aria-label="刷新" @click="load"><RotateCw :size="16" /></button>
-        <button type="button" class="lb__icon" aria-label="关闭" @click="emit('close')"><X :size="18" /></button>
+        <h3>🏆 {{ t('lb.title', { game: game.title }) }}</h3>
+        <button type="button" class="lb__icon" :aria-label="t('lb.refresh')" @click="load"><RotateCw :size="16" /></button>
+        <button type="button" class="lb__icon" :aria-label="t('common.close')" @click="emit('close')"><X :size="18" /></button>
       </header>
-      <p class="lb__sub">按「{{ game.board?.label }}」排名</p>
+      <p class="lb__sub">{{ t('lb.by', { label: game.board?.label ?? '' }) }}</p>
 
       <div class="lb__nick">
-        <span>我的昵称</span>
+        <span>{{ t('lb.nick') }}</span>
         <template v-if="editing">
-          <input v-model="draft" maxlength="12" aria-label="昵称" @keydown.enter="saveNick" />
-          <button type="button" class="lb__icon" aria-label="保存昵称" @click="saveNick"><Check :size="16" /></button>
+          <input v-model="draft" maxlength="12" :aria-label="t('lb.nickAria')" @keydown.enter="saveNick" />
+          <button type="button" class="lb__icon" :aria-label="t('lb.saveNick')" @click="saveNick"><Check :size="16" /></button>
         </template>
         <template v-else>
           <b>{{ nickname }}</b>
-          <button type="button" class="lb__icon" aria-label="修改昵称" @click="editing = true; draft = nickname"><Pencil :size="14" /></button>
+          <button type="button" class="lb__icon" :aria-label="t('lb.editNick')" @click="editing = true; draft = nickname"><Pencil :size="14" /></button>
         </template>
       </div>
 
-      <p v-if="!boardEnabled" class="lb__msg">排行榜即将开放，敬请期待</p>
-      <p v-else-if="state === 'loading'" class="lb__msg">加载中…</p>
-      <p v-else-if="state === 'error'" class="lb__msg">网络不太好，<button type="button" class="lb__link" @click="load">点这里重试</button></p>
+      <p v-if="!boardEnabled" class="lb__msg">{{ t('lb.soon') }}</p>
+      <p v-else-if="state === 'loading'" class="lb__msg">{{ t('lb.loading') }}</p>
+      <p v-else-if="state === 'error'" class="lb__msg">{{ t('lb.error') }}<button type="button" class="lb__link" @click="load">{{ t('lb.retry') }}</button></p>
       <template v-else>
-        <p v-if="!rows.length" class="lb__msg">还没有人上榜，玩一会儿就能成为第一名！</p>
+        <p v-if="!rows.length" class="lb__msg">{{ t('lb.empty') }}</p>
         <ol v-else class="lb__list">
           <li v-for="r in rows" :key="r.rank + r.nickname" :class="{ 'is-me': r.is_me, 'is-top': r.rank <= 3 }">
             <span class="lb__rank num">{{ medal(r.rank) || r.rank }}</span>
-            <span class="lb__name">{{ r.nickname }}<em v-if="r.is_me">（我）</em></span>
+            <span class="lb__name">{{ r.nickname }}<em v-if="r.is_me">{{ t('lb.me') }}</em></span>
             <span class="lb__score num">{{ fmt(r.score) }}<small>{{ game.board?.unit }}</small></span>
           </li>
         </ol>
         <div v-if="me && !meInTop()" class="lb__mine">
           <span class="lb__rank num">{{ me.rank }}</span>
-          <span class="lb__name">{{ nickname }}<em>（我）</em></span>
+          <span class="lb__name">{{ nickname }}<em>{{ t('lb.me') }}</em></span>
           <span class="lb__score num">{{ fmt(me.score) }}<small>{{ game.board?.unit }}</small></span>
         </div>
-        <p v-if="me" class="lb__foot">共 {{ fmt(me.total) }} 人上榜，你排第 {{ me.rank }} 名</p>
-        <p v-else class="lb__foot">你还没上榜，玩一下就会自动上榜</p>
+        <p v-if="me" class="lb__foot">{{ t('lb.foot', { total: fmt(me.total), rank: me.rank }) }}</p>
+        <p v-else class="lb__foot">{{ t('lb.notYet') }}</p>
       </template>
     </div>
   </div>

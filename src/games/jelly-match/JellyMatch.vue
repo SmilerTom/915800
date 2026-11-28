@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { Lightbulb, RotateCcw, Volume2, VolumeX } from 'lucide-vue-next'
 import { reportScore } from '../../leaderboard'
+import { t } from '../../i18n'
 
 // ---------------------------------------------------------------- 基础设置
 const N = 8
@@ -170,7 +171,7 @@ function newGame() {
 }
 
 async function shuffle() {
-  showBanner('没有能消的了，洗牌！')
+  showBanner(t('jm.shuffle'))
   await sleep(700)
   const all = tiles.value
   do {
@@ -231,7 +232,7 @@ async function resolve(m: ReturnType<typeof findMatches>) {
     addPop(cx, cy, `+${gained}`, combo.value > 1 || m.blasts.length > 0)
     m.clear.forEach(t => burst(t))
     m.blasts.forEach(b => addRing(b.c, b.r))
-    if (combo.value >= 2) showBanner(combo.value >= 4 ? `超级连击 ×${combo.value}！` : `连击 ×${combo.value}`)
+    if (combo.value >= 2) showBanner(t(combo.value >= 4 ? 'jm.superCombo' : 'jm.combo', { n: combo.value }))
     if (m.blasts.length || combo.value >= 3) shake()
     tone(440 * 1.12 ** Math.min(combo.value, 10), 0.16, 'sine', 0.35)
     if (m.blasts.length) boom()
@@ -423,14 +424,14 @@ onBeforeUnmount(() => {
 <template>
   <div class="jm">
     <div class="jm__bar">
-      <span class="jm__stat">分数 <b class="num">{{ score }}</b></span>
-      <span class="jm__stat">最高 <b class="num">{{ best }}</b></span>
+      <span class="jm__stat">{{ t('jm.score') }} <b class="num">{{ score }}</b></span>
+      <span class="jm__stat">{{ t('jm.best') }} <b class="num">{{ best }}</b></span>
       <span class="jm__tools">
-        <button type="button" class="jm__btn" :aria-label="muted ? '打开声音' : '关闭声音'" @click="muted = !muted">
+        <button type="button" class="jm__btn" :aria-label="muted ? t('sound.on') : t('sound.off')" @click="muted = !muted">
           <VolumeX v-if="muted" :size="18" /><Volume2 v-else :size="18" />
         </button>
-        <button type="button" class="jm__btn" aria-label="提示" @click="showHint"><Lightbulb :size="18" /></button>
-        <button type="button" class="jm__btn" @click="newGame"><RotateCcw :size="18" /> 重开</button>
+        <button type="button" class="jm__btn" :aria-label="t('jm.hint')" @click="showHint"><Lightbulb :size="18" /></button>
+        <button type="button" class="jm__btn" @click="newGame"><RotateCcw :size="18" /> {{ t('jm.restart') }}</button>
       </span>
     </div>
 
@@ -468,7 +469,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </div>
-    <p class="jm__tip">滑动或点两个相邻果冻交换 · 连四个变炸弹</p>
+    <p class="jm__tip">{{ t('jm.tip') }}</p>
   </div>
 </template>
 
