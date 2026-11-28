@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RotateCcw, Volume2, VolumeX } from 'lucide-vue-next'
+import { reportScore } from '../../leaderboard'
 
 const TOTAL_KEY = 'bubble-wrap:total'
 const LUCKY_RATE = 0.06 // 金色幸运泡泡的概率
@@ -136,6 +137,7 @@ function burst(i: number) {
   const isLucky = lucky.value.has(i)
   total.value++
   localStorage.setItem(TOTAL_KEY, String(total.value))
+  reportScore('bubble-wrap', total.value)
   popSound()
   if (isLucky) sparkle([880, 1175, 1568])
   navigator.vibrate?.(isLucky ? 25 : 8)
@@ -165,6 +167,7 @@ const partyBits = computed(() =>
 
 let ro: ResizeObserver | null = null
 onMounted(() => {
+  reportScore('bubble-wrap', total.value)
   layout()
   ro = new ResizeObserver(layout)
   if (sheet.value) ro.observe(sheet.value)

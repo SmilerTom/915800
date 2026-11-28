@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Volume2, VolumeX, Repeat } from 'lucide-vue-next'
+import { reportScore } from '../../leaderboard'
 
 const MERIT_KEY = 'wooden-fish:merit'
 const merit = ref(Number(localStorage.getItem(MERIT_KEY)) || 0)
@@ -129,6 +130,7 @@ function chime() {
 function hit() {
   merit.value++
   localStorage.setItem(MERIT_KEY, String(merit.value))
+  reportScore('wooden-fish', merit.value)
   combo.value++
   clearTimeout(comboTimer)
   comboTimer = window.setTimeout(() => (combo.value = 0), 1200)
@@ -156,7 +158,10 @@ function onKey(e: KeyboardEvent) {
     if (!e.repeat) hit()
   }
 }
-onMounted(() => window.addEventListener('keydown', onKey))
+onMounted(() => {
+  window.addEventListener('keydown', onKey)
+  reportScore('wooden-fish', merit.value)
+})
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
   clearInterval(autoTimer)

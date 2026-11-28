@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Volume2, VolumeX } from 'lucide-vue-next'
+import { reportScore } from '../../leaderboard'
 
 const EATEN_KEY = 'slime:eaten'
 
@@ -140,6 +141,7 @@ function poke() {
 function eat(food: Food) {
   eaten.value++
   localStorage.setItem(EATEN_KEY, String(eaten.value))
+  reportScore('slime', eaten.value)
   SOUNDS.gulp()
   SOUNDS[food.r]()
   navigator.vibrate?.(15)
@@ -201,6 +203,7 @@ function spawnFx(kind: React | 'burp') {
 // 慢慢消下去
 let deflate = 0
 onMounted(() => {
+  reportScore('slime', eaten.value)
   deflate = window.setInterval(() => (grow.value = Math.max(1, grow.value - 0.01)), 250)
 })
 onBeforeUnmount(() => {

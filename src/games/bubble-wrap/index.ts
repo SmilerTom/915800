@@ -7,6 +7,7 @@ const meta: GameMeta = {
   title: '捏泡泡纸',
   desc: '捏一个蹦一个小惊喜，按住滑过去一排全爆',
   cover: Cover,
+  board: { label: '累计捏爆', unit: '个' },
   icon: CircleDot,
   colors: ['#89f7fe', '#66a6ff'],
   tags: ['relax'],

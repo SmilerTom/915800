@@ -15,6 +15,8 @@ export interface Game {
   icon: Component
   /** 首页卡片上的动图（每个游戏文件夹里的 Cover.vue） */
   cover?: Component
+  /** 排行榜按什么排：比如 { label: '累计捏爆', unit: '个' } */
+  board?: { label: string; unit: string }
   /** 图标的渐变色 */
   colors: [string, string]
   tags: Tag[]

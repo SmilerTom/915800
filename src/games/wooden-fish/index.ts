@@ -7,6 +7,7 @@ const meta: GameMeta = {
   title: '电子木鱼',
   desc: '敲一下功德 +1，每次冒出的特效都不一样',
   cover: Cover,
+  board: { label: '功德', unit: '' },
   icon: Fish,
   colors: ['#f6d365', '#c0752f'],
   tags: ['relax'],

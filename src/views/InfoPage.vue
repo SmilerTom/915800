@@ -25,8 +25,10 @@ const TITLES = { about: '关于本站 · 联系我们', privacy: '隐私政策',
         <template v-else-if="page === 'privacy'">
           <h2>收集的信息</h2>
           <p>本站不要求注册，也不收集姓名、手机号等个人信息。</p>
+          <h2>排行榜</h2>
+          <p>为了显示排行榜，本站会把你的游戏分数、你设置的昵称，以及浏览器里随机生成的匿名玩家编号保存到我们的数据库（由 Supabase 提供服务）。昵称会公开显示在排行榜上，请不要使用真实姓名等个人信息。</p>
           <h2>本地存储</h2>
-          <p>「收藏」「最近玩过」和游戏内的计数（如功德数）只保存在你当前设备的浏览器（localStorage）中，不会上传到服务器，清除浏览器数据即可删除。</p>
+          <p>「收藏」「最近玩过」只保存在你当前设备的浏览器（localStorage）中，清除浏览器数据即可删除。游戏计数（如功德数）除了保存在本机，也会作为排行榜分数上传。</p>
           <h2>第三方服务</h2>
           <p>本站使用 Google Fonts 加载字体。</p>
           <p>本站使用 Google Analytics 统计访问情况（如访问量、来源、打开了哪些游戏），帮助我们改进网站。Google Analytics 会使用 Cookie 收集匿名的使用数据，不包含你的姓名或联系方式。你可以安装 <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener">Google Analytics 停用插件</a> 来拒绝统计。</p>

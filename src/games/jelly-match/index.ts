@@ -7,6 +7,7 @@ const meta: GameMeta = {
   title: '果冻消消乐',
   desc: '滑动交换果冻，三个连成一线就消掉，连四个变炸弹',
   cover: Cover,
+  board: { label: '最高分', unit: '分' },
   icon: Candy,
   colors: ['#ff9a8b', '#a66bff'],
   tags: ['relax'],

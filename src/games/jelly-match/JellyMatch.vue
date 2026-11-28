@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { Lightbulb, RotateCcw, Volume2, VolumeX } from 'lucide-vue-next'
+import { reportScore } from '../../leaderboard'
 
 // ---------------------------------------------------------------- 基础设置
 const N = 8
@@ -220,6 +221,7 @@ async function resolve(m: ReturnType<typeof findMatches>) {
     if (score.value > best.value) {
       best.value = score.value
       localStorage.setItem(BEST_KEY, String(best.value))
+      reportScore('jelly-match', best.value)
     }
 
     // 特效
@@ -404,6 +406,7 @@ function boom() {
 }
 
 onMounted(() => {
+  reportScore('jelly-match', best.value)
   newGame()
   window.addEventListener('pointermove', onMove)
   window.addEventListener('pointerup', onUp)

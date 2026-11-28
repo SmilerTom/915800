@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, watch } from 'vue'
-import { X, Star, Hammer, ArrowLeft } from 'lucide-vue-next'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { X, Star, Hammer, ArrowLeft, Trophy } from 'lucide-vue-next'
 import GameIcon from './GameIcon.vue'
+import Leaderboard from './Leaderboard.vue'
 import ShinyText from './vb/ShinyText.vue'
 import { GAMES, TAG_LABEL } from '../data/games'
 import { openSlug, favorites, toggleFav } from '../store'
@@ -10,8 +11,11 @@ const game = computed(() => GAMES.find(g => g.slug === openSlug.value))
 const playable = computed(() => game.value?.status === 'ready' && !!game.value.load)
 const Play = computed(() => (playable.value ? defineAsyncComponent(game.value!.load!) : null))
 const fav = computed(() => !!game.value && favorites.value.includes(game.value.slug))
+const showBoard = ref(false)
 const close = () => (openSlug.value = null)
-const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
+// Esc 先关榜单，再关游戏
+const onKey = (e: KeyboardEvent) => e.key === 'Escape' && (showBoard.value ? (showBoard.value = false) : close())
+watch(openSlug, () => (showBoard.value = false))
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 // 游戏全屏时锁住页面滚动
@@ -25,6 +29,9 @@ watch(playable, on => (document.documentElement.style.overflow = on ? 'hidden' :
       <header class="player__bar">
         <button type="button" class="player__btn" @click="close"><ArrowLeft :size="18" /> 返回</button>
         <span class="player__title"><GameIcon :game="game" :size="30" /> {{ game.title }}</span>
+        <button v-if="game.board" type="button" class="player__btn" aria-label="排行榜" @click="showBoard = true">
+          <Trophy :size="18" /><span class="player__label">榜单</span>
+        </button>
         <button
           type="button"
           class="player__btn"
@@ -38,6 +45,7 @@ watch(playable, on => (document.documentElement.style.overflow = on ? 'hidden' :
       <div class="player__stage">
         <component :is="Play" :key="game.slug" />
       </div>
+      <Leaderboard v-if="showBoard && game.board" :game="game" @close="showBoard = false" />
     </div>
 
     <!-- 开发中：介绍卡片 -->
@@ -83,6 +91,8 @@ watch(playable, on => (document.documentElement.style.overflow = on ? 'hidden' :
 }
 .player__btn:hover { background: rgba(255,255,255,.12); }
 .player__btn[data-on] { color: #ffd76a; border-color: rgba(255,215,106,.4); }
+.player__label { font-size: 14px; }
+@media (max-width: 480px) { .player__label { display: none; } }
 .player__stage { flex: 1; min-height: 0; width: min(960px, 100%); margin: 0 auto; }
 
 /* ---------- 开发中卡片 ---------- */
