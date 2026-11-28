@@ -9,10 +9,16 @@ import InfoPage from './views/InfoPage.vue'
 import GameModal from './components/GameModal.vue'
 import { PLAYABLE } from './data/games'
 import { favorites, recent, openGame } from './store'
+import { trackPage } from './analytics'
 
 // 极简 hash 路由：#/about #/privacy #/terms，其余为首页
 const hash = ref(location.hash)
-const onHash = () => { hash.value = location.hash; window.scrollTo({ top: 0 }) }
+const onHash = () => {
+  const prev = page.value
+  hash.value = location.hash
+  window.scrollTo({ top: 0 })
+  if (page.value !== prev) trackPage()
+}
 onMounted(() => window.addEventListener('hashchange', onHash))
 onBeforeUnmount(() => window.removeEventListener('hashchange', onHash))
 const page = computed(() => {

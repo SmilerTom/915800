@@ -1,4 +1,6 @@
 import { ref, watch } from 'vue'
+import { trackGame } from './analytics'
+import { GAMES } from './data/games'
 
 function load(key: string): string[] {
   try { return JSON.parse(localStorage.getItem(key) || '[]') } catch { return [] }
@@ -26,4 +28,5 @@ export const openSlug = ref<string | null>(null)
 export function openGame(slug: string) {
   markPlayed(slug)
   openSlug.value = slug
+  trackGame(slug, GAMES.find(g => g.slug === slug)?.title ?? slug)
 }

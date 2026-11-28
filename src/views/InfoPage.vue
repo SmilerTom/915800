@@ -29,6 +29,7 @@ const TITLES = { about: '关于本站 · 联系我们', privacy: '隐私政策',
           <p>「收藏」「最近玩过」和游戏内的计数（如功德数）只保存在你当前设备的浏览器（localStorage）中，不会上传到服务器，清除浏览器数据即可删除。</p>
           <h2>第三方服务</h2>
           <p>本站使用 Google Fonts 加载字体。</p>
+          <p>本站使用 Google Analytics 统计访问情况（如访问量、来源、打开了哪些游戏），帮助我们改进网站。Google Analytics 会使用 Cookie 收集匿名的使用数据，不包含你的姓名或联系方式。你可以安装 <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener">Google Analytics 停用插件</a> 来拒绝统计。</p>
           <p>本站使用 Google AdSense 展示广告。Google 等第三方供应商会使用 Cookie，根据你之前访问本站或其他网站的情况投放广告。你可以在 <a href="https://adssettings.google.com" target="_blank" rel="noopener">Google 广告设置</a> 中关闭个性化广告，详情见 <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener">Google 广告政策</a>。</p>
         </template>
         <template v-else>
