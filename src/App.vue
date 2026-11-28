@@ -7,7 +7,7 @@ import Dock from './components/vb/Dock.vue'
 import HomeView from './views/HomeView.vue'
 import InfoPage from './views/InfoPage.vue'
 import GameModal from './components/GameModal.vue'
-import { GAMES } from './data/games'
+import { PLAYABLE } from './data/games'
 import { favorites, recent, openGame } from './store'
 
 // 极简 hash 路由：#/about #/privacy #/terms，其余为首页
@@ -27,7 +27,7 @@ function goSection(id: string) {
   )
 }
 function randomGame() {
-  const g = GAMES[Math.floor(Math.random() * GAMES.length)]
+  const g = PLAYABLE[Math.floor(Math.random() * PLAYABLE.length)]
   openGame(g.slug)
 }
 

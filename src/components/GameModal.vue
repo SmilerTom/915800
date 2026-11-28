@@ -1,22 +1,47 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted } from 'vue'
-import { X, Star, Hammer } from 'lucide-vue-next'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, watch } from 'vue'
+import { X, Star, Hammer, ArrowLeft } from 'lucide-vue-next'
 import GameIcon from './GameIcon.vue'
 import ShinyText from './vb/ShinyText.vue'
 import { GAMES, TAG_LABEL } from '../data/games'
 import { openSlug, favorites, toggleFav } from '../store'
 
 const game = computed(() => GAMES.find(g => g.slug === openSlug.value))
+const playable = computed(() => game.value?.status === 'ready' && !!game.value.load)
+const Play = computed(() => (playable.value ? defineAsyncComponent(game.value!.load!) : null))
 const fav = computed(() => !!game.value && favorites.value.includes(game.value.slug))
 const close = () => (openSlug.value = null)
 const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+// 游戏全屏时锁住页面滚动
+watch(playable, on => (document.documentElement.style.overflow = on ? 'hidden' : ''))
 </script>
 
 <template>
   <Transition name="modal">
-    <div v-if="game" class="modal" role="dialog" aria-modal="true" :aria-label="game.title" @click.self="close">
+    <!-- 可玩：全屏游戏 -->
+    <div v-if="game && playable" class="player" role="dialog" aria-modal="true" :aria-label="game.title">
+      <header class="player__bar">
+        <button type="button" class="player__btn" @click="close"><ArrowLeft :size="18" /> 返回</button>
+        <span class="player__title"><GameIcon :game="game" :size="30" /> {{ game.title }}</span>
+        <button
+          type="button"
+          class="player__btn"
+          :data-on="fav || undefined"
+          :aria-label="fav ? '取消收藏' : '收藏'"
+          @click="toggleFav(game.slug)"
+        >
+          <Star :size="18" :fill="fav ? 'currentColor' : 'none'" />
+        </button>
+      </header>
+      <div class="player__stage">
+        <component :is="Play" :key="game.slug" />
+      </div>
+    </div>
+
+    <!-- 开发中：介绍卡片 -->
+    <div v-else-if="game" class="modal" role="dialog" aria-modal="true" :aria-label="game.title" @click.self="close">
       <div class="modal__card glass" :style="{ '--c1': game.colors[0], '--c2': game.colors[1] }">
         <button class="modal__x" type="button" aria-label="关闭" @click="close"><X :size="20" /></button>
         <div class="modal__stage">
@@ -29,7 +54,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         </div>
         <div class="modal__soon">
           <Hammer :size="18" />
-          <ShinyText text="游戏正在开发中，敬请期待" :speed="2.5" color="#cfc8ef" shine-color="#ffffff" />
+          <ShinyText text="这款游戏正在开发中，先收藏，做好了第一时间玩" :speed="2.5" color="#cfc8ef" shine-color="#ffffff" />
         </div>
         <div class="modal__actions">
           <button type="button" class="btn" :data-on="fav || undefined" @click="toggleFav(game.slug)">
@@ -43,6 +68,23 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </template>
 
 <style scoped>
+/* ---------- 全屏游戏 ---------- */
+.player {
+  position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column;
+  background: radial-gradient(ellipse at 50% 0%, #1b1535, #07060f 70%);
+  padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+}
+.player__bar { display: flex; align-items: center; gap: 12px; margin: 0 auto 12px; width: min(960px, 100%); }
+.player__title { flex: 1; display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 900; font-size: 18px; }
+.player__btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 12px;
+  border: 1px solid var(--line-strong); background: rgba(255,255,255,.06); cursor: pointer; font-weight: 700;
+}
+.player__btn:hover { background: rgba(255,255,255,.12); }
+.player__btn[data-on] { color: #ffd76a; border-color: rgba(255,215,106,.4); }
+.player__stage { flex: 1; min-height: 0; width: min(960px, 100%); margin: 0 auto; }
+
+/* ---------- 开发中卡片 ---------- */
 .modal {
   position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px;
   background: rgba(5, 4, 12, .6); backdrop-filter: blur(6px);

@@ -21,7 +21,8 @@ const fav = computed(() => favorites.value.includes(props.game.slug))
     <a :href="`#play/${game.slug}`" class="gcard__link" @click.prevent="openGame(game.slug)">
       <span class="gcard__art" :style="{ '--c1': game.colors[0], '--c2': game.colors[1] }">
         <GameIcon :game="game" :size="76" />
-        <span class="gcard__soon">敬请期待</span>
+        <span v-if="game.status === 'dev'" class="gcard__badge gcard__badge--dev">开发中</span>
+        <span v-else class="gcard__badge gcard__badge--play">▶ 开玩</span>
       </span>
       <span class="gcard__body">
         <span class="gcard__title">{{ game.title }}</span>
@@ -80,13 +81,15 @@ const fav = computed(() => favorites.value.includes(props.game.slug))
 }
 .gcard__art :deep(.gicon) { transition: transform .5s cubic-bezier(.2,.8,.2,1); }
 .gcard:hover .gcard__art :deep(.gicon) { transform: scale(1.1) rotate(-6deg); }
-.gcard__soon {
+.gcard__badge {
   position: absolute; left: 10px; bottom: 10px;
   font-size: 11px; font-weight: 700; letter-spacing: .08em;
   padding: 4px 9px; border-radius: 999px;
   background: rgba(0,0,0,.45); border: 1px solid var(--line-strong); color: #fff;
   backdrop-filter: blur(6px);
 }
+.gcard__badge--play { background: rgba(92,255,157,.16); border-color: rgba(92,255,157,.45); color: #b9ffd6; }
+.gcard__badge--dev { background: rgba(255,200,90,.16); border-color: rgba(255,200,90,.45); color: #ffe0a3; }
 .gcard__body { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 18px; flex: 1; }
 .gcard__title { font-weight: 900; font-size: 17px; letter-spacing: .01em; }
 .gcard__desc { font-size: 13.5px; line-height: 1.6; color: var(--muted); }
@@ -107,7 +110,7 @@ const fav = computed(() => favorites.value.includes(props.game.slug))
   .gcard__desc { font-size: 12.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .gcard__fav { top: 14px; right: 14px; width: 30px; height: 30px; border-radius: 10px; }
   .gcard__art :deep(.gicon) { width: 56px; height: 56px; }
-  .gcard__soon { display: none; }
+  .gcard__badge { left: 8px; bottom: 8px; font-size: 10.5px; padding: 3px 7px; }
 }
 .gcard__fav:hover { transform: scale(1.08); }
 .gcard__fav[data-on] { color: #ffd76a; background: rgba(255,215,106,.14); border-color: rgba(255,215,106,.4); }

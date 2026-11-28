@@ -13,7 +13,7 @@ import ScrollVelocity from '../components/vb/ScrollVelocity.vue'
 import FadeContent from '../components/vb/FadeContent.vue'
 import GameCard from '../components/GameCard.vue'
 import GameIcon from '../components/GameIcon.vue'
-import { GAMES, TAGS, type Tag } from '../data/games'
+import { GAMES, PLAYABLE, TAGS, type Tag } from '../data/games'
 import { favorites, recent, openGame } from '../store'
 
 const tagIndex = ref(0)
@@ -35,13 +35,14 @@ const favGames = computed(() => favorites.value.map(bySlug).filter(Boolean) as t
 const recentGames = computed(() => recent.value.map(bySlug).filter(Boolean) as typeof GAMES)
 
 function random() {
-  const pool = list.value.length ? list.value : GAMES
+  const ready = list.value.filter(g => g.status === 'ready')
+  const pool = ready.length ? ready : PLAYABLE
   openGame(pool[Math.floor(Math.random() * pool.length)].slug)
 }
 
 const marquee = [
-  GAMES.slice(0, 15).map(g => g.title).join('  ✦  '),
-  GAMES.slice(15).map(g => g.title).join('  ✦  '),
+  GAMES.map(g => g.title).join('  ✦  '),
+  ['随手就玩', '一键解压', '免安装', '手机电脑都能玩'].join('  ✦  '),
 ]
 </script>
 
@@ -52,7 +53,7 @@ const marquee = [
       <FadeContent :blur="true" :duration="900" trigger="mount">
         <a class="pill glass" href="#games">
           <span class="pill__dot" />
-          <ShinyText text="新游戏持续上线中 · 免安装 · 打开就玩" :speed="3" color="#c9c3e6" shine-color="#ffffff" />
+          <ShinyText text="解压小游戏 · 免安装 · 打开就玩" :speed="3" color="#c9c3e6" shine-color="#ffffff" />
         </a>
       </FadeContent>
 
@@ -66,7 +67,7 @@ const marquee = [
       <div class="hero__sub">
         <span>手机电脑都能玩的</span>
         <RotatingText
-          :texts="['沙雕挑战', '双人对战', '冲榜神作', '创意工坊', '图片整活']"
+          :texts="['解压神器', '摸鱼必备', '一键放松', '停不下来']"
           main-class-name="hero__rot"
           :stagger-duration="0.025"
           stagger-from="last"
@@ -78,8 +79,8 @@ const marquee = [
 
       <div class="hero__stats">
         <div class="stat glass">
-          <CountUp :to="GAMES.length" :duration="2" class-name="stat__n num" />
-          <span class="stat__l">款游戏</span>
+          <CountUp :to="PLAYABLE.length" :duration="2" class-name="stat__n num" />
+          <span class="stat__l">款可以玩</span>
         </div>
         <div class="stat glass">
           <CountUp :to="100" :from="0" direction="down" :duration="2.2" class-name="stat__n num" />

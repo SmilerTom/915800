@@ -16,7 +16,7 @@ const TITLES = { about: '关于本站 · 联系我们', privacy: '隐私政策',
         <template v-if="page === 'about'">
           <h2>关于本站</h2>
           <p>「915800 游乐场」是一个收录原创网页小游戏的个人站点。所有游戏免安装、免注册，手机和电脑打开浏览器就能玩。</p>
-          <p>这里专注于好玩、沙雕、能拿自己的图片整活的小游戏，正在一款一款慢慢做出来。</p>
+          <p>这里专注于简单好上手的解压小游戏，正在一款一款慢慢做出来。</p>
           <h2>运营者</h2>
           <p>915800.xyz</p>
           <h2>联系我们</h2>
@@ -26,17 +26,16 @@ const TITLES = { about: '关于本站 · 联系我们', privacy: '隐私政策',
           <h2>收集的信息</h2>
           <p>本站不要求注册，也不收集姓名、手机号等个人信息。</p>
           <h2>本地存储</h2>
-          <p>「收藏」和「最近玩过」只保存在你当前设备的浏览器（localStorage）中，不会上传到服务器，清除浏览器数据即可删除。</p>
+          <p>「收藏」「最近玩过」和游戏内的计数（如功德数）只保存在你当前设备的浏览器（localStorage）中，不会上传到服务器，清除浏览器数据即可删除。</p>
           <h2>第三方服务</h2>
-          <p>本站使用 Google Fonts 加载字体。如未来接入统计或广告服务，将在此页面更新说明。</p>
+          <p>本站使用 Google Fonts 加载字体。</p>
+          <p>本站使用 Google AdSense 展示广告。Google 等第三方供应商会使用 Cookie，根据你之前访问本站或其他网站的情况投放广告。你可以在 <a href="https://adssettings.google.com" target="_blank" rel="noopener">Google 广告设置</a> 中关闭个性化广告，详情见 <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener">Google 广告政策</a>。</p>
         </template>
         <template v-else>
           <h2>使用说明</h2>
           <p>本站游戏可免费游玩，仅供个人娱乐使用。</p>
           <h2>免责声明</h2>
           <p>本站尽力保证游戏正常运行，但不对因使用本站造成的任何损失承担责任。内容可能随时调整或下线。</p>
-          <h2>上传内容</h2>
-          <p>在「图片」类游戏中使用的图片仅在你的浏览器内处理，请勿使用侵犯他人权利的图片。</p>
         </template>
       </article>
     </FadeContent>
