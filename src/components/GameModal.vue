@@ -45,7 +45,8 @@ watch(playable, on => (document.documentElement.style.overflow = on ? 'hidden' :
       <div class="modal__card glass" :style="{ '--c1': game.colors[0], '--c2': game.colors[1] }">
         <button class="modal__x" type="button" aria-label="关闭" @click="close"><X :size="20" /></button>
         <div class="modal__stage">
-          <GameIcon :game="game" :size="120" />
+          <component :is="game.cover" v-if="game.cover" class="modal__cover" />
+          <GameIcon v-else :game="game" :size="120" />
         </div>
         <h3>{{ game.title }}</h3>
         <p class="modal__desc">{{ game.desc }}</p>
@@ -104,6 +105,8 @@ watch(playable, on => (document.documentElement.style.overflow = on ? 'hidden' :
     linear-gradient(160deg, color-mix(in srgb, var(--c1) 25%, #0e0c1d), #0b0a16);
   border: 1px solid var(--line);
 }
+.modal__stage { position: relative; overflow: hidden; }
+.modal__stage > :deep(.modal__cover) { position: absolute; inset: 0; }
 .modal__stage :deep(.gicon) { animation: bob 3s ease-in-out infinite; }
 @keyframes bob { 50% { transform: translateY(-8px) rotate(-4deg); } }
 h3 { margin: 0; font-size: 24px; font-weight: 900; }

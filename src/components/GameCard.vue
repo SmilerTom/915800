@@ -20,7 +20,8 @@ const fav = computed(() => favorites.value.includes(props.game.slug))
   >
     <a :href="`#play/${game.slug}`" class="gcard__link" @click.prevent="openGame(game.slug)">
       <span class="gcard__art" :style="{ '--c1': game.colors[0], '--c2': game.colors[1] }">
-        <GameIcon :game="game" :size="76" />
+        <component :is="game.cover" v-if="game.cover" class="gcard__cover" />
+        <GameIcon v-else :game="game" :size="76" />
         <span v-if="game.status === 'dev'" class="gcard__badge gcard__badge--dev">开发中</span>
         <span v-else class="gcard__badge gcard__badge--play">▶ 开玩</span>
       </span>
@@ -79,6 +80,9 @@ const fav = computed(() => favorites.value.includes(props.game.slug))
   background-size: 14px 14px;
   mask-image: radial-gradient(circle at 50% 50%, #000 20%, transparent 75%);
 }
+/* 动图铺满整个预览区，悬停时放大一点 */
+.gcard__art > :deep(.gcard__cover) { position: absolute; inset: 0; transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+.gcard:hover .gcard__art > :deep(.gcard__cover) { transform: scale(1.06); }
 .gcard__art :deep(.gicon) { transition: transform .5s cubic-bezier(.2,.8,.2,1); }
 .gcard:hover .gcard__art :deep(.gicon) { transform: scale(1.1) rotate(-6deg); }
 .gcard__badge {

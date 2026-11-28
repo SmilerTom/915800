@@ -1,10 +1,12 @@
 import { CircleDot } from 'lucide-vue-next'
 import type { GameMeta } from '../../data/games'
+import Cover from './Cover.vue'
 
 const meta: GameMeta = {
   slug: 'bubble-wrap',
   title: '捏泡泡纸',
-  desc: '一张捏不完的泡泡纸，按住滑过去一排全爆',
+  desc: '捏一个蹦一个小惊喜，按住滑过去一排全爆',
+  cover: Cover,
   icon: CircleDot,
   colors: ['#89f7fe', '#66a6ff'],
   tags: ['relax'],

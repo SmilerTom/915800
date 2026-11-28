@@ -13,6 +13,8 @@ export interface Game {
   title: string
   desc: string
   icon: Component
+  /** 首页卡片上的动图（每个游戏文件夹里的 Cover.vue） */
+  cover?: Component
   /** 图标的渐变色 */
   colors: [string, string]
   tags: Tag[]

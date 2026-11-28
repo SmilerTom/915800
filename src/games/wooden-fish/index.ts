@@ -1,10 +1,12 @@
 import { Fish } from 'lucide-vue-next'
 import type { GameMeta } from '../../data/games'
+import Cover from './Cover.vue'
 
 const meta: GameMeta = {
   slug: 'wooden-fish',
   title: '电子木鱼',
-  desc: '敲一下，功德 +1。烦了就多敲几下',
+  desc: '敲一下功德 +1，每次冒出的特效都不一样',
+  cover: Cover,
   icon: Fish,
   colors: ['#f6d365', '#c0752f'],
   tags: ['relax'],
