@@ -84,7 +84,7 @@ const en: Messages = {
   'privacy.h1': 'Information we collect',
   'privacy.p1': 'No sign-up is required, and we do not collect personal information such as your name or phone number.',
   'privacy.h2': 'Leaderboards',
-  'privacy.p2': 'To show leaderboards, we store your game scores, the nickname you choose and a random anonymous player ID generated in your browser in our database (hosted by Supabase). Nicknames are shown publicly, so please don’t use your real name or other personal information.',
+  'privacy.p2': 'To show leaderboards, we store your game scores, the nickname you choose and a random anonymous player ID generated in your browser in our database (hosted by Supabase). Nicknames are shown publicly, so please don’t use your real name or other personal information. When a score is submitted we also record your country (detected from your connection, country level only; your IP address is not stored).',
   'privacy.h3': 'Local storage',
   'privacy.p3': 'Favorites, recently played games and your language setting are saved only in your browser (localStorage) and can be removed by clearing browser data. Game counters (such as merit) are also uploaded as leaderboard scores.',
   'privacy.h4': 'Third-party services',

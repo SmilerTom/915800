@@ -12,6 +12,7 @@ import Magnet from '../components/vb/Magnet.vue'
 import ScrollVelocity from '../components/vb/ScrollVelocity.vue'
 import FadeContent from '../components/vb/FadeContent.vue'
 import GameCard from '../components/GameCard.vue'
+import HeroBg from '../components/HeroBg.vue'
 import GameIcon from '../components/GameIcon.vue'
 import { GAMES, PLAYABLE, TAGS, type Tag } from '../data/games'
 import { favorites, recent, openGame } from '../store'
@@ -51,6 +52,7 @@ const marquee = computed(() => [
   <main class="home">
     <!-- Hero -->
     <section class="hero wrap">
+      <HeroBg />
       <FadeContent :blur="true" :duration="900" trigger="mount">
         <a class="pill glass" href="#games">
           <span class="pill__dot" />
@@ -180,10 +182,13 @@ const marquee = computed(() => [
 
 /* ---------- hero ---------- */
 .hero {
+  position: relative;
   min-height: min(100svh, 900px);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   text-align: center; padding: 96px 0 64px; gap: 22px;
 }
+/* 首屏内容压在动画背景上面 */
+.hero > * { position: relative; z-index: 1; }
 .pill {
   display: inline-flex; align-items: center; gap: 10px;
   padding: 8px 16px; border-radius: 999px; text-decoration: none; font-size: 13.5px;

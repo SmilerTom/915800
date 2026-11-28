@@ -84,7 +84,7 @@ const de: Messages = {
   'privacy.h1': 'Erhobene Daten',
   'privacy.p1': 'Eine Anmeldung ist nicht nötig, und wir erheben keine personenbezogenen Daten wie Name oder Telefonnummer.',
   'privacy.h2': 'Bestenlisten',
-  'privacy.p2': 'Für die Bestenlisten speichern wir deine Punkte, deinen gewählten Spitznamen und eine im Browser erzeugte anonyme Spieler-ID in unserer Datenbank (betrieben von Supabase). Spitznamen sind öffentlich – bitte keine echten Namen oder andere persönliche Daten verwenden.',
+  'privacy.p2': 'Für die Bestenlisten speichern wir deine Punkte, deinen gewählten Spitznamen und eine im Browser erzeugte anonyme Spieler-ID in unserer Datenbank (betrieben von Supabase). Spitznamen sind öffentlich – bitte keine echten Namen oder andere persönliche Daten verwenden. Beim Senden eines Punktestands speichern wir außerdem dein Land (anhand der Verbindung ermittelt, nur auf Länderebene; deine IP-Adresse wird nicht gespeichert).',
   'privacy.h3': 'Lokale Speicherung',
   'privacy.p3': 'Favoriten, zuletzt gespielte Spiele und deine Sprache werden nur in deinem Browser (localStorage) gespeichert und beim Löschen der Browserdaten entfernt. Spielzähler werden außerdem als Punkte für die Bestenliste übertragen.',
   'privacy.h4': 'Dienste Dritter',

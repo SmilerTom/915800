@@ -123,3 +123,72 @@ revoke all on function public.get_my_rank(text, uuid) from public;
 grant execute on function public.submit_score(text, uuid, text, bigint) to anon, authenticated;
 grant execute on function public.get_leaderboard(text, uuid, int) to anon, authenticated;
 grant execute on function public.get_my_rank(text, uuid) to anon, authenticated;
+
+-- ================================================================
+-- 2026-11-29 新增：地区（国家）+ 东八区更新时间
+--   region         来自 Supabase/Cloudflare 的 cf-ipcountry 请求头，只到国家，如「中国」
+--   updated_at_cn  东八区时间文字，如「2026.10.12 18:20」，由触发器自动维护
+-- 可重复执行。
+-- ================================================================
+alter table public.scores add column if not exists region text;
+alter table public.scores add column if not exists updated_at_cn text;
+
+-- 国家代码 → 中文名（常见国家；其他直接显示代码）
+create or replace function public.country_name(p_code text)
+returns text
+language sql
+immutable
+as $$
+  select case upper(coalesce(p_code, ''))
+    when '' then '未知' when 'XX' then '未知' when 'T1' then '未知'
+    when 'CN' then '中国' when 'HK' then '中国香港' when 'MO' then '中国澳门' when 'TW' then '中国台湾'
+    when 'US' then '美国' when 'CA' then '加拿大' when 'MX' then '墨西哥' when 'BR' then '巴西' when 'AR' then '阿根廷'
+    when 'JP' then '日本' when 'KR' then '韩国' when 'SG' then '新加坡' when 'MY' then '马来西亚' when 'TH' then '泰国'
+    when 'VN' then '越南' when 'PH' then '菲律宾' when 'ID' then '印度尼西亚' when 'IN' then '印度' when 'KH' then '柬埔寨'
+    when 'MM' then '缅甸' when 'LA' then '老挝' when 'MN' then '蒙古' when 'KZ' then '哈萨克斯坦'
+    when 'GB' then '英国' when 'IE' then '爱尔兰' when 'DE' then '德国' when 'FR' then '法国' when 'IT' then '意大利'
+    when 'ES' then '西班牙' when 'PT' then '葡萄牙' when 'NL' then '荷兰' when 'BE' then '比利时' when 'CH' then '瑞士'
+    when 'AT' then '奥地利' when 'SE' then '瑞典' when 'NO' then '挪威' when 'FI' then '芬兰' when 'DK' then '丹麦'
+    when 'PL' then '波兰' when 'RU' then '俄罗斯' when 'UA' then '乌克兰' when 'TR' then '土耳其'
+    when 'AE' then '阿联酋' when 'SA' then '沙特阿拉伯' when 'IL' then '以色列' when 'EG' then '埃及' when 'ZA' then '南非'
+    when 'AU' then '澳大利亚' when 'NZ' then '新西兰'
+    else upper(p_code)
+  end;
+$$;
+
+-- 当前请求来自哪个国家（读不到就返回 null）
+create or replace function public.request_country()
+returns text
+language sql
+stable
+as $$
+  select case when h is null then null else public.country_name(h) end
+  from (select nullif(current_setting('request.headers', true), '')::json ->> 'cf-ipcountry' as h) s;
+$$;
+
+-- 每次插入/更新，自动写东八区时间文字，并记录地区
+create or replace function public.scores_fill_extra()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  new.updated_at_cn := to_char(new.updated_at at time zone 'Asia/Shanghai', 'YYYY.MM.DD HH24:MI');
+  new.region := coalesce(public.request_country(), new.region);
+  return new;
+end;
+$$;
+
+drop trigger if exists scores_fill_extra on public.scores;
+create trigger scores_fill_extra
+  before insert or update on public.scores
+  for each row execute function public.scores_fill_extra();
+
+-- 已有数据补上东八区时间
+update public.scores
+  set updated_at_cn = to_char(updated_at at time zone 'Asia/Shanghai', 'YYYY.MM.DD HH24:MI')
+  where updated_at_cn is null;
+
+revoke all on function public.country_name(text) from public;
+revoke all on function public.request_country() from public;
+revoke all on function public.scores_fill_extra() from public;

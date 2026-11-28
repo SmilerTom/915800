@@ -84,7 +84,7 @@ const pt: Messages = {
   'privacy.h1': 'Informações coletadas',
   'privacy.p1': 'Não é preciso cadastro e não coletamos dados pessoais como nome ou telefone.',
   'privacy.h2': 'Classificações',
-  'privacy.p2': 'Para exibir as classificações, guardamos em nosso banco de dados (hospedado pela Supabase) suas pontuações, o apelido que você escolher e um ID anônimo gerado no seu navegador. Os apelidos são públicos; não use seu nome real nem outros dados pessoais.',
+  'privacy.p2': 'Para exibir as classificações, guardamos em nosso banco de dados (hospedado pela Supabase) suas pontuações, o apelido que você escolher e um ID anônimo gerado no seu navegador. Os apelidos são públicos; não use seu nome real nem outros dados pessoais. Ao enviar uma pontuação, também registramos seu país (detectado pela conexão, apenas em nível de país; seu endereço IP não é armazenado).',
   'privacy.h3': 'Armazenamento local',
   'privacy.p3': 'Favoritos, jogos recentes e idioma ficam só no seu navegador (localStorage) e são apagados ao limpar os dados do navegador. Os contadores dos jogos também são enviados como pontuação.',
   'privacy.h4': 'Serviços de terceiros',

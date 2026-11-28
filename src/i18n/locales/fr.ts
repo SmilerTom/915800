@@ -84,7 +84,7 @@ const fr: Messages = {
   'privacy.h1': 'Données collectées',
   'privacy.p1': 'Aucune inscription n’est requise et nous ne collectons pas de données personnelles comme votre nom ou votre numéro de téléphone.',
   'privacy.h2': 'Classements',
-  'privacy.p2': 'Pour afficher les classements, nous enregistrons dans notre base de données (hébergée par Supabase) vos scores, le pseudo choisi et un identifiant anonyme généré dans votre navigateur. Les pseudos sont publics : n’utilisez pas votre vrai nom ni d’autres données personnelles.',
+  'privacy.p2': 'Pour afficher les classements, nous enregistrons dans notre base de données (hébergée par Supabase) vos scores, le pseudo choisi et un identifiant anonyme généré dans votre navigateur. Les pseudos sont publics : n’utilisez pas votre vrai nom ni d’autres données personnelles. Lors de l’envoi d’un score, nous enregistrons aussi votre pays (déterminé à partir de votre connexion, au niveau du pays uniquement ; votre adresse IP n’est pas conservée).',
   'privacy.h3': 'Stockage local',
   'privacy.p3': 'Vos favoris, jeux récents et votre langue sont enregistrés uniquement dans votre navigateur (localStorage) et supprimés si vous effacez les données du navigateur. Les compteurs des jeux sont aussi envoyés comme scores de classement.',
   'privacy.h4': 'Services tiers',
