@@ -1,0 +1,239 @@
+// 构建后执行：给每个语言 × 每个页面生成一份带完整文字的静态 HTML，
+// 再生成 sitemap.xml / robots.txt / 404.html。
+// 这样搜索引擎不运行 JS 也能看到标题、介绍和玩法；用户打开后 Vue 会接管页面。
+//
+// 用法：node scripts/prerender.ts（需要 Node 22.18+，原生支持 TypeScript）
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import zh from '../src/i18n/locales/zh.ts'
+import zhTW from '../src/i18n/locales/zh-TW.ts'
+import en from '../src/i18n/locales/en.ts'
+import ja from '../src/i18n/locales/ja.ts'
+import ko from '../src/i18n/locales/ko.ts'
+import es from '../src/i18n/locales/es.ts'
+import pt from '../src/i18n/locales/pt.ts'
+import fr from '../src/i18n/locales/fr.ts'
+import de from '../src/i18n/locales/de.ts'
+import ru from '../src/i18n/locales/ru.ts'
+
+const SITE = 'https://915800.xyz'
+const DIST = join(import.meta.dirname, '..', 'dist')
+const OG_IMAGE = `${SITE}/og.png`
+
+type Msg = typeof zh
+type Key = keyof Msg
+interface Lang { code: string; slug: string; hreflang: string; ogLocale: string; dict: Msg }
+const LANGS: Lang[] = [
+  { code: 'zh-CN', slug: '', hreflang: 'zh-Hans', ogLocale: 'zh_CN', dict: zh },
+  { code: 'zh-TW', slug: 'zh-tw', hreflang: 'zh-Hant', ogLocale: 'zh_TW', dict: zhTW },
+  { code: 'en', slug: 'en', hreflang: 'en', ogLocale: 'en_US', dict: en },
+  { code: 'ja', slug: 'ja', hreflang: 'ja', ogLocale: 'ja_JP', dict: ja },
+  { code: 'ko', slug: 'ko', hreflang: 'ko', ogLocale: 'ko_KR', dict: ko },
+  { code: 'es', slug: 'es', hreflang: 'es', ogLocale: 'es_ES', dict: es },
+  { code: 'pt', slug: 'pt', hreflang: 'pt', ogLocale: 'pt_BR', dict: pt },
+  { code: 'fr', slug: 'fr', hreflang: 'fr', ogLocale: 'fr_FR', dict: fr },
+  { code: 'de', slug: 'de', hreflang: 'de', ogLocale: 'de_DE', dict: de },
+  { code: 'ru', slug: 'ru', hreflang: 'ru', ogLocale: 'ru_RU', dict: ru },
+]
+
+// 和 src/data/games.ts 保持一致（只列可以玩的）
+const GAMES = ['jelly-match', 'bubble-wrap', 'wooden-fish', 'slime']
+const INFO = ['about', 'privacy', 'terms'] as const
+
+type Route = { name: 'home' } | { name: 'game'; slug: string } | { name: 'info'; page: (typeof INFO)[number] }
+const ROUTES: Route[] = [
+  { name: 'home' },
+  ...GAMES.map(slug => ({ name: 'game' as const, slug })),
+  ...INFO.map(page => ({ name: 'info' as const, page })),
+]
+
+const pathOf = (r: Route, l: Lang) => {
+  const p = l.slug ? `/${l.slug}` : ''
+  if (r.name === 'game') return `${p}/games/${r.slug}/`
+  if (r.name === 'info') return `${p}/${r.page}/`
+  return `${p}/`
+}
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+const cut = (s: string, n = 155) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s)
+const stripTags = (s: string) => s.replace(/<[^>]+>/g, '')
+/** 把简介和玩法拼成一句描述：中日文用句号直接接，其他语言用空格 */
+const CJK = new Set(['', 'zh-tw', 'ja'])
+function joinSentences(a: string, b: string, l: Lang) {
+  const end = /[。！？!?.…~]$/.test(a)
+  if (CJK.has(l.slug)) return a + (end ? '' : '。') + b
+  return a + (end ? ' ' : '. ') + b
+}
+
+function page(r: Route, l: Lang) {
+  const t = (k: string) => (l.dict as Record<string, string>)[k] ?? (zh as Record<string, string>)[k] ?? k
+  const brand = `915800 ${t('site.name')}`
+  const sep = l.slug === '' || l.slug === 'zh-tw' ? '｜' : ' | '
+  const url = SITE + pathOf(r, l)
+  const gameLink = (slug: string) =>
+    `<li><a href="${pathOf({ name: 'game', slug }, l)}">${esc(t(`game.${slug}.title`))}</a> — ${esc(t(`game.${slug}.desc`))}</li>`
+  const otherGames = (skip?: string) =>
+    `<ul>${GAMES.filter(g => g !== skip).map(gameLink).join('')}</ul>`
+
+  let title: string, desc: string, body: string, ld: object
+  if (r.name === 'game') {
+    const name = t(`game.${r.slug}.title`)
+    const howto = t(`game.${r.slug}.howto`)
+    title = `${name}${sep}${brand}`
+    desc = cut(joinSentences(t(`game.${r.slug}.desc`), howto, l))
+    body = `<h1>${esc(name)}</h1>
+<p>${esc(t(`game.${r.slug}.desc`))}</p>
+<p>${esc(t('gp.meta'))}</p>
+<p><a href="${pathOf(r, l)}">▶ ${esc(t('gp.play'))}</a></p>
+<h2>${esc(t('gp.howto'))}</h2>
+<p>${esc(howto)}</p>
+<h2>${esc(t('gp.more'))}</h2>
+${otherGames(r.slug)}`
+    ld = {
+      '@context': 'https://schema.org',
+      '@type': 'VideoGame',
+      name,
+      description: t(`game.${r.slug}.desc`),
+      url,
+      image: OG_IMAGE,
+      inLanguage: l.code,
+      genre: ['Casual', 'Relaxing'],
+      gamePlatform: ['Web browser', 'Mobile', 'Desktop'],
+      applicationCategory: 'Game',
+      operatingSystem: 'Any',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      publisher: { '@type': 'Organization', name: '915800', url: SITE },
+    }
+  } else if (r.name === 'info') {
+    const keys = Object.keys(l.dict).filter(k => k.startsWith(`${r.page}.`) && k !== `${r.page}.title`)
+    title = `${t(`${r.page}.title`)}${sep}${brand}`
+    desc = cut(stripTags(t(`${r.page}.p1`)))
+    body = `<h1>${esc(t(`${r.page}.title`))}</h1>\n` +
+      keys.map(k => (/\.h\d$/.test(k) ? `<h2>${esc(t(k))}</h2>` : `<p>${/<a /.test(t(k)) ? t(k) : esc(t(k))}</p>`)).join('\n')
+    ld = { '@context': 'https://schema.org', '@type': 'WebPage', name: t(`${r.page}.title`), url, inLanguage: l.code }
+  } else {
+    title = t('site.title')
+    desc = t('site.desc')
+    body = `<h1>${esc(brand)}</h1>
+<p>${esc(t('site.desc'))}</p>
+<p>${esc(t('home.pill'))}</p>
+<h2>${esc(t('home.list'))}</h2>
+${otherGames()}`
+    ld = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        { '@type': 'WebSite', name: brand, url: SITE + pathOf(r, l), inLanguage: l.code, description: t('site.desc') },
+        {
+          '@type': 'ItemList',
+          itemListElement: GAMES.map((slug, i) => ({
+            '@type': 'ListItem', position: i + 1, name: t(`game.${slug}.title`), url: SITE + pathOf({ name: 'game', slug }, l),
+          })),
+        },
+      ],
+    }
+  }
+
+  // 页脚：站内链接 + 其他语言版本（帮助爬虫发现所有页面）
+  const footer = `<footer>
+<nav>${INFO.map(p => `<a href="${pathOf({ name: 'info', page: p }, l)}">${esc(t(`footer.${p}`))}</a>`).join(' · ')}</nav>
+<nav>${LANGS.map(x => `<a href="${pathOf(r, x)}" hreflang="${x.hreflang}" lang="${x.code}">${esc(LABELS[x.code])}</a>`).join(' · ')}</nav>
+</footer>`
+
+  const alternates = LANGS.map(x => `<link rel="alternate" hreflang="${x.hreflang}" href="${SITE + pathOf(r, x)}" />`).join('\n    ') +
+    `\n    <link rel="alternate" hreflang="x-default" href="${SITE + pathOf(r, LANGS[0])}" />`
+
+  const head = `<title>${esc(title)}</title>
+    <meta name="description" content="${esc(desc)}" />
+    <link rel="canonical" href="${url}" />
+    ${alternates}
+    <meta property="og:type" content="${r.name === 'game' ? 'article' : 'website'}" />
+    <meta property="og:site_name" content="${esc(brand)}" />
+    <meta property="og:title" content="${esc(title)}" />
+    <meta property="og:description" content="${esc(desc)}" />
+    <meta property="og:url" content="${url}" />
+    <meta property="og:image" content="${OG_IMAGE}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="${l.ogLocale}" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="${esc(title)}" />
+    <meta name="twitter:description" content="${esc(desc)}" />
+    <meta name="twitter:image" content="${OG_IMAGE}" />
+    <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`
+
+  const content = `<div class="ssr">
+<header><a href="${pathOf({ name: 'home' }, l)}">${esc(brand)}</a></header>
+<main>
+${body}
+</main>
+${footer}
+</div>`
+  return { head, content, path: pathOf(r, l) }
+}
+
+const LABELS: Record<string, string> = {
+  'zh-CN': '简体中文', 'zh-TW': '繁體中文', en: 'English', ja: '日本語', ko: '한국어',
+  es: 'Español', pt: 'Português', fr: 'Français', de: 'Deutsch', ru: 'Русский',
+}
+
+// ---------------------------------------------------------------- 生成
+const template = readFileSync(join(DIST, 'index.html'), 'utf8')
+// 去掉模板里会被替换的旧标签
+const base = template
+  .replace(/<title>[\s\S]*?<\/title>\s*/, '')
+  .replace(/<meta name="description"[^>]*>\s*/, '')
+  .replace(/<link rel="canonical"[^>]*>\s*/, '')
+  .replace(/<meta property="og:[^>]*>\s*/g, '')
+
+function render(head: string, content: string, htmlLang: string) {
+  return base
+    .replace(/<html lang="[^"]*">/, `<html lang="${htmlLang}">`)
+    .replace('</head>', `    ${head}\n  </head>`)
+    .replace('<div id="app"></div>', `<div id="app">${content}</div>`)
+}
+
+let count = 0
+for (const r of ROUTES) {
+  for (const l of LANGS) {
+    const { head, content, path } = page(r, l)
+    const file = join(DIST, path, 'index.html')
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, render(head, content, l.code))
+    count++
+  }
+}
+
+// 404：单页应用兜底，不让搜索引擎收录
+const home = page({ name: 'home' }, LANGS[0])
+writeFileSync(
+  join(DIST, '404.html'),
+  render(`${home.head.match(/<title>.*?<\/title>/)![0]}\n    <meta name="robots" content="noindex" />`, '', 'zh-CN'),
+)
+
+// sitemap：每个网址都带上全部语言版本
+const today = new Date().toISOString().slice(0, 10)
+const entries = ROUTES.flatMap(r =>
+  LANGS.map(l => {
+    const links = LANGS.map(x => `    <xhtml:link rel="alternate" hreflang="${x.hreflang}" href="${SITE + pathOf(r, x)}"/>`).join('\n')
+    return `  <url>
+    <loc>${SITE + pathOf(r, l)}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>${r.name === 'info' ? 'monthly' : 'weekly'}</changefreq>
+    <priority>${r.name === 'home' ? '1.0' : r.name === 'game' ? '0.8' : '0.3'}</priority>
+${links}
+    <xhtml:link rel="alternate" hreflang="x-default" href="${SITE + pathOf(r, LANGS[0])}"/>
+  </url>`
+  }),
+)
+writeFileSync(
+  join(DIST, 'sitemap.xml'),
+  `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${entries.join('\n')}
+</urlset>
+`,
+)
+
+writeFileSync(join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`)
+
+console.log(`prerender: ${count} pages, sitemap ${entries.length} urls, robots.txt, 404.html`)

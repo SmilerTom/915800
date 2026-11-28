@@ -50,7 +50,25 @@ const TZ: Record<string, Lang> = {
   'America/Sao_Paulo': 'pt', 'Europe/Lisbon': 'pt', 'Europe/Paris': 'fr', 'Europe/Berlin': 'de', 'Europe/Vienna': 'de', 'Europe/Zurich': 'de',
 }
 
+/** 每种语言在网址里的前缀：简体中文是根目录，其余如 /en/ /zh-tw/ */
+export const LANG_SLUG: Record<Lang, string> = {
+  zh: '', 'zh-TW': 'zh-tw', en: 'en', ja: 'ja', ko: 'ko', es: 'es', pt: 'pt', fr: 'fr', de: 'de', ru: 'ru',
+}
+const SLUG_LANG = Object.fromEntries(Object.entries(LANG_SLUG).filter(([, v]) => v).map(([k, v]) => [v, k])) as Record<string, Lang>
+
+/** 从网址第一段读语言；根目录返回 null */
+export function langFromPath(path: string): Lang | null {
+  const first = path.split('/').filter(Boolean)[0]?.toLowerCase()
+  return (first && SLUG_LANG[first]) || null
+}
+
+/** 搜索引擎爬虫：不做自动切换，网址是什么语言就显示什么语言 */
+export const isBot = typeof navigator !== 'undefined' && /bot|crawl|spider|slurp|mediapartners|lighthouse|bingpreview/i.test(navigator.userAgent)
+
 function detect(): Lang {
+  const fromUrl = langFromPath(location.pathname)
+  if (fromUrl) return fromUrl
+  if (isBot) return 'zh'
   const saved = localStorage.getItem(KEY) as Lang | null
   if (saved && saved in DICT) return saved
   for (const tag of navigator.languages ?? [navigator.language]) {

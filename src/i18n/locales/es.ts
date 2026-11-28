@@ -166,5 +166,15 @@ const es: Messages = {
   'sl.w.spicy': '¡¡PICA!!|¡Fuego!',
   'sl.w.ice': 'Brrr~|Congelado…',
   'sl.w.crumbs': 'Crunch crunch|Crujiente~',
+
+  // ---------- 游戏详情页 ----------
+  'gp.play': 'Jugar ahora',
+  'gp.howto': 'Cómo jugar',
+  'gp.more': 'Más minijuegos gratis',
+  'gp.meta': 'Gratis · Sin descargas · En móvil y ordenador',
+  'game.jelly-match.howto': 'Desliza o toca dos gelatinas vecinas del tablero de 8×8 para intercambiarlas. Junta tres del mismo color en fila o columna para eliminarlas; las de arriba caen y pueden provocar combos en cadena. Si juntas cuatro a la vez queda una gelatina bomba brillante que, al eliminarla, hace explotar el área de 3×3 a su alrededor. Cuantos más combos, más puntos, y el tablero se baraja solo cuando no quedan jugadas. ¿Hasta dónde llegará tu récord?',
+  'game.bubble-wrap.howto': 'Toca una burbuja para explotarla o mantén y desliza para explotar una fila entera de golpe. Cada burbuja suelta una sorpresa al azar: estrellas, corazones, onomatopeyas o confeti. Las burbujas doradas de la suerte lanzan una lluvia de confeti, y al terminar la hoja entera cae confeti por toda la pantalla antes de que aparezca una nueva. No hay límite de tiempo: explota todas las que quieras.',
+  'game.wooden-fish.howto': 'Toca el pez de madera o pulsa Espacio para golpearlo con un «toc» nítido y ganar un punto de mérito. Cada golpe activa un efecto al azar —monedas, una flor de loto, anillos de luz, flores de cerezo, caracteres de la suerte, fuegos artificiales, un arcoíris o estrellas— y un buen deseo distinto. Cada 100 de mérito aparece una sorpresa radiante de «iluminación». Activa el modo automático para acumular mérito mientras trabajas.',
+  'game.slime.howto': 'Elige una comida de la bandeja o toca cualquier parte de la pantalla para lanzarla y mira cómo vuela en arco hasta la boca abierta del slime. Cada comida provoca una reacción: la guindilla lo pone rojo y echando humo, el hielo lo hace tiritar, las fresas le sacan corazones, la sandía le hace escupir pepitas y la hamburguesa lo infla; si come mucho, eructa. Tócale el cuerpo y verás cómo rebota.',
 }
 export default es

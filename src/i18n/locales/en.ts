@@ -166,5 +166,15 @@ const en: Messages = {
   'sl.w.spicy': 'SO SPICY!!|Hot hot hot!',
   'sl.w.ice': 'Brrr~|Frozen…',
   'sl.w.crumbs': 'Crunch crunch|So crispy~',
+
+  // ---------- 游戏详情页 ----------
+  'gp.play': 'Play now',
+  'gp.howto': 'How to play',
+  'gp.more': 'More free mini games',
+  'gp.meta': 'Free · No download · Works on phone and computer',
+  'game.jelly-match.howto': 'Swipe or tap two neighboring jellies on the 8×8 board to swap them. Line up three of the same color in a row or column to clear them; the jellies above fall into place and can set off chain combos. Match four at once to leave a glowing bomb jelly that blasts the surrounding 3×3 area when cleared. Bigger combos score more points, and the board reshuffles automatically when no moves are left. How high can you score?',
+  'game.bubble-wrap.howto': 'Tap a bubble to pop it, or hold and swipe to pop a whole row in one go. Every pop releases a random little surprise: stars, hearts, sound words or confetti. Golden lucky bubbles burst into a shower of confetti, and clearing a full sheet sets off a confetti rain before a fresh sheet appears. There is no timer — pop for as long as you like.',
+  'game.wooden-fish.howto': 'Tap the wooden fish or press Space to strike it with a crisp knock and gain one point of merit. Every tap triggers a random effect — coins, a lotus, glowing rings, cherry blossoms, lucky characters, fireworks, a rainbow or stars — along with a different blessing. Every 100 merit unlocks a radiant “enlightened” surprise. Turn on auto tap to collect merit while you work.',
+  'game.slime.howto': 'Pick a snack from the tray or tap anywhere on screen to toss one, and watch it arc into the slime’s open mouth. Each food gets its own reaction: chili turns it red and steaming, ice makes it shiver, strawberries make hearts pop out, watermelon makes it spit seeds, and burgers puff it up — eat enough and it burps. Poke its body to watch it wobble.',
 }
 export default en

@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, h } from 'vue'
+import { computed, watch, h } from 'vue'
 import { Home, Star, History, Dices, Info } from 'lucide-vue-next'
 import LiquidEther from './components/vb/LiquidEther.vue'
 import ClickSpark from './components/vb/ClickSpark.vue'
 import Dock from './components/vb/Dock.vue'
 import HomeView from './views/HomeView.vue'
 import InfoPage from './views/InfoPage.vue'
+import GamePage from './views/GamePage.vue'
+import { route, navigate, pathOf, onLink } from './router'
 import GameModal from './components/GameModal.vue'
 import { PLAYABLE } from './data/games'
 import { favorites, recent, openGame } from './store'
@@ -13,23 +15,12 @@ import { trackPage } from './analytics'
 import { t } from './i18n'
 import LangSwitch from './components/LangSwitch.vue'
 
-// 极简 hash 路由：#/about #/privacy #/terms，其余为首页
-const hash = ref(location.hash)
-const onHash = () => {
-  const prev = page.value
-  hash.value = location.hash
-  window.scrollTo({ top: 0 })
-  if (page.value !== prev) trackPage()
-}
-onMounted(() => window.addEventListener('hashchange', onHash))
-onBeforeUnmount(() => window.removeEventListener('hashchange', onHash))
-const page = computed(() => {
-  const m = hash.value.match(/^#\/(about|privacy|terms)$/)
-  return m ? (m[1] as 'about' | 'privacy' | 'terms') : 'home'
-})
+// 路由见 router.ts（真实网址，方便搜索引擎收录）
+const page = computed(() => (route.value.name === 'info' ? route.value.page : route.value.name))
+watch(route, () => trackPage())
 
 function goSection(id: string) {
-  if (page.value !== 'home') location.hash = ''
+  if (page.value !== 'home') navigate({ name: 'home' })
   requestAnimationFrame(() =>
     setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30),
   )
@@ -41,12 +32,12 @@ function randomGame() {
 
 const icon = (C: any) => () => h(C, { size: 22, strokeWidth: 2 })
 const dockItems = computed(() => [
-  { icon: icon(Home), label: t('nav.home'), onClick: () => { location.hash = ''; window.scrollTo({ top: 0, behavior: 'smooth' }) }, active: page.value === 'home' },
+  { icon: icon(Home), label: t('nav.home'), onClick: () => { navigate({ name: 'home' }); window.scrollTo({ top: 0, behavior: 'smooth' }) }, active: page.value === 'home' },
   { icon: icon(Star), label: t('nav.fav'), onClick: () => goSection('favorites'), badge: favorites.value.length || null },
   { icon: icon(History), label: t('nav.recent'), onClick: () => goSection('recent'), badge: recent.value.length || null },
   { separator: true },
   { icon: icon(Dices), label: t('nav.random'), onClick: randomGame },
-  { icon: icon(Info), label: t('nav.about'), onClick: () => { location.hash = '#/about' }, active: page.value === 'about' },
+  { icon: icon(Info), label: t('nav.about'), onClick: () => navigate({ name: 'info', page: 'about' }), active: page.value === 'about' },
 ])
 
 const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -69,16 +60,17 @@ const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduce
   </div>
 
   <ClickSpark :spark-color="['#FF9FFC', '#B19EEF', '#ffffff']" :spark-size="12" :spark-radius="22" :spark-count="10" :duration="450" :style="{ minHeight: '100vh', display: 'block' }">
-    <HomeView v-if="page === 'home'" />
-    <InfoPage v-else :page="page" />
+    <HomeView v-if="route.name === 'home'" />
+    <GamePage v-else-if="route.name === 'game'" :key="route.slug" :slug="route.slug" />
+    <InfoPage v-else :page="route.page" />
 
     <footer class="footer wrap">
       <nav>
-        <a href="#/about">{{ t('footer.about') }}</a>
+        <a :href="pathOf({ name: 'info', page: 'about' })" @click="onLink($event, { name: 'info', page: 'about' })">{{ t('footer.about') }}</a>
         <span>·</span>
-        <a href="#/privacy">{{ t('footer.privacy') }}</a>
+        <a :href="pathOf({ name: 'info', page: 'privacy' })" @click="onLink($event, { name: 'info', page: 'privacy' })">{{ t('footer.privacy') }}</a>
         <span>·</span>
-        <a href="#/terms">{{ t('footer.terms') }}</a>
+        <a :href="pathOf({ name: 'info', page: 'terms' })" @click="onLink($event, { name: 'info', page: 'terms' })">{{ t('footer.terms') }}</a>
       </nav>
       <p class="num">© {{ new Date().getFullYear() }} 915800.xyz</p>
     </footer>

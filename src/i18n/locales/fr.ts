@@ -166,5 +166,15 @@ const fr: Messages = {
   'sl.w.spicy': 'ÇA PIQUE !!|Au feu !',
   'sl.w.ice': 'Brrr~|Gelé…',
   'sl.w.crumbs': 'Crac crac|Croustillant~',
+
+  // ---------- 游戏详情页 ----------
+  'gp.play': 'Jouer maintenant',
+  'gp.howto': 'Comment jouer',
+  'gp.more': 'Plus de mini-jeux gratuits',
+  'gp.meta': 'Gratuit · Sans téléchargement · Sur mobile et ordinateur',
+  'game.jelly-match.howto': 'Glissez ou touchez deux gelées voisines sur le plateau 8×8 pour les échanger. Alignez-en trois de la même couleur en ligne ou en colonne pour les faire disparaître ; celles du dessus tombent et peuvent déclencher des combos en chaîne. En aligner quatre d’un coup laisse une gelée-bombe lumineuse qui fait exploser la zone 3×3 autour d’elle. Plus les combos sont grands, plus le score grimpe, et le plateau se mélange tout seul quand il n’y a plus de coup possible. Jusqu’où irez-vous ?',
+  'game.bubble-wrap.howto': 'Touchez une bulle pour l’éclater, ou maintenez et glissez pour éclater toute une rangée d’un coup. Chaque bulle libère une surprise au hasard : étoiles, cœurs, onomatopées ou confettis. Les bulles dorées porte-bonheur lâchent une gerbe de confettis, et une feuille terminée déclenche une pluie de confettis avant qu’une nouvelle n’apparaisse. Aucun chrono : éclatez-en autant que vous voulez.',
+  'game.wooden-fish.howto': 'Touchez le poisson de bois ou appuyez sur Espace pour le frapper d’un « toc » net et gagner un point de mérite. Chaque coup déclenche un effet au hasard — pièces, fleur de lotus, anneaux de lumière, fleurs de cerisier, caractères porte-bonheur, feu d’artifice, arc-en-ciel ou étoiles — accompagné d’un vœu différent. Tous les 100 mérites, une surprise lumineuse d’« illumination » apparaît. Activez le mode auto pour accumuler du mérite pendant que vous travaillez.',
+  'game.slime.howto': 'Choisissez un aliment dans le plateau ou touchez n’importe où pour en lancer un, et regardez-le filer en arc jusqu’à la bouche grande ouverte du slime. Chaque aliment a sa réaction : le piment le rend rouge et fumant, la glace le fait grelotter, la fraise fait jaillir des cœurs, la pastèque lui fait cracher des pépins et le burger le fait gonfler — s’il mange trop, il rote. Touchez son corps pour le voir gigoter.',
 }
 export default fr

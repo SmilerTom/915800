@@ -166,5 +166,15 @@ const pt: Messages = {
   'sl.w.spicy': 'ARDEU!!|Que fogo!',
   'sl.w.ice': 'Brrr~|Congelei…',
   'sl.w.crumbs': 'Crec crec|Crocante~',
+
+  // ---------- 游戏详情页 ----------
+  'gp.play': 'Jogar agora',
+  'gp.howto': 'Como jogar',
+  'gp.more': 'Mais minijogos grátis',
+  'gp.meta': 'Grátis · Sem download · No celular e no computador',
+  'game.jelly-match.howto': 'Deslize ou toque em duas gelatinas vizinhas no tabuleiro 8×8 para trocá-las. Junte três da mesma cor em linha ou coluna para eliminá-las; as de cima caem e podem gerar combos em cadeia. Juntando quatro de uma vez, sobra uma gelatina-bomba brilhante que, ao ser eliminada, explode a área 3×3 ao redor. Quanto mais combos, mais pontos, e o tabuleiro se embaralha sozinho quando não há jogadas. Até onde vai o seu recorde?',
+  'game.bubble-wrap.howto': 'Toque em uma bolha para estourá-la ou segure e deslize para estourar uma fileira inteira de uma vez. Cada bolha solta uma surpresa aleatória: estrelas, corações, onomatopeias ou confete. As bolhas douradas da sorte soltam uma chuva de confete, e ao terminar a folha inteira cai confete pela tela toda antes de surgir uma nova. Sem limite de tempo — estoure quanto quiser.',
+  'game.wooden-fish.howto': 'Toque no peixe de madeira ou aperte Espaço para bater com um «toc» limpo e ganhar um ponto de mérito. Cada batida ativa um efeito aleatório — moedas, uma flor de lótus, anéis de luz, flores de cerejeira, caracteres da sorte, fogos de artifício, um arco-íris ou estrelas — e uma bênção diferente. A cada 100 de mérito surge uma surpresa radiante de «iluminação». Ligue o modo automático para juntar mérito enquanto trabalha.',
+  'game.slime.howto': 'Escolha uma comida na bandeja ou toque em qualquer lugar da tela para jogar uma, e veja ela voar em arco até a boca aberta do slime. Cada comida gera uma reação: pimenta deixa ele vermelho e soltando fumaça, gelo faz tremer, morango faz brotar corações, melancia faz cuspir sementes e hambúrguer faz ele inchar — se comer muito, ele arrota. Cutuque o corpo dele para vê-lo balançar.',
 }
 export default pt

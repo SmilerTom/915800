@@ -1,6 +1,7 @@
 import { ref, watch } from 'vue'
 import { trackGame } from './analytics'
 import { GAMES } from './data/games'
+import { navigate, route } from './router'
 
 function load(key: string): string[] {
   try { return JSON.parse(localStorage.getItem(key) || '[]') } catch { return [] }
@@ -25,8 +26,28 @@ export function markPlayed(slug: string) {
 
 /** 当前打开的游戏（占位弹窗） */
 export const openSlug = ref<string | null>(null)
+let pushed = false // 打开游戏时是否新加了一条浏览记录（关闭时要退回去）
 export function openGame(slug: string) {
+  const g = GAMES.find(x => x.slug === slug)
+  if (!g) return
   markPlayed(slug)
+  // 开发中的游戏只弹介绍卡片，不换网址
+  if (g.status === 'ready' && !(route.value.name === 'game' && route.value.slug === slug)) {
+    navigate({ name: 'game', slug })
+    pushed = true
+  } else pushed = false
   openSlug.value = slug
-  trackGame(slug, GAMES.find(g => g.slug === slug)?.title ?? slug)
+  trackGame(slug, g.title)
 }
+export function closeGame() {
+  openSlug.value = null
+  if (pushed && history.state?.inApp) history.back()
+  pushed = false
+}
+// 浏览器“后退”离开游戏页时，顺手关掉游戏
+watch(route, r => {
+  if (openSlug.value && !(r.name === 'game' && r.slug === openSlug.value)) {
+    openSlug.value = null
+    pushed = false
+  }
+})

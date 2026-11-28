@@ -5,12 +5,13 @@ import FadeContent from '../components/vb/FadeContent.vue'
 
 defineProps<{ page: 'about' | 'privacy' | 'terms' }>()
 import { t, lang } from '../i18n'
+import { pathOf, onLink } from '../router'
 const title = (p: 'about' | 'privacy' | 'terms') => t(`${p}.title`)
 </script>
 
 <template>
   <main class="info wrap">
-    <a href="#" class="back"><ArrowLeft :size="18" /> {{ t('info.back') }}</a>
+    <a :href="pathOf({ name: 'home' })" class="back" @click="onLink($event, { name: 'home' })"><ArrowLeft :size="18" /> {{ t('info.back') }}</a>
     <SplitText :key="page + lang" :text="title(page)" tag="h1" class-name="info__h1" split-type="chars" :delay="30" trigger="load" text-align="left" />
     <FadeContent :key="page + lang" :blur="true" trigger="mount" :duration="800">
       <article class="info__card glass">

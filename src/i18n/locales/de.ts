@@ -166,5 +166,15 @@ const de: Messages = {
   'sl.w.spicy': 'SCHARF!!|Feuer!',
   'sl.w.ice': 'Brrr~|Eingefroren…',
   'sl.w.crumbs': 'Knusper knusper|So knusprig~',
+
+  // ---------- 游戏详情页 ----------
+  'gp.play': 'Jetzt spielen',
+  'gp.howto': 'So wird gespielt',
+  'gp.more': 'Weitere kostenlose Minispiele',
+  'gp.meta': 'Kostenlos · Kein Download · Auf Handy und Computer',
+  'game.jelly-match.howto': 'Wische oder tippe zwei benachbarte Gelees auf dem 8×8-Brett an, um sie zu tauschen. Drei gleichfarbige in einer Reihe oder Spalte verschwinden; die Gelees darüber rutschen nach und können Kettenkombos auslösen. Vier auf einmal hinterlassen ein leuchtendes Bomben-Gelee, das beim Auflösen die 3×3-Fläche drumherum sprengt. Je größer die Combo, desto mehr Punkte, und gibt es keinen Zug mehr, wird automatisch gemischt. Wie hoch kommst du?',
+  'game.bubble-wrap.howto': 'Tippe auf eine Blase, um sie platzen zu lassen, oder halte gedrückt und wische, um eine ganze Reihe auf einmal zu erwischen. Jede Blase setzt eine zufällige Überraschung frei: Sterne, Herzen, Lautmalereien oder Konfetti. Goldene Glücksblasen versprühen eine Ladung Konfetti, und eine geschaffte Folie lässt Konfetti regnen, bevor eine neue erscheint. Kein Zeitlimit – plopp so lange du willst.',
+  'game.wooden-fish.howto': 'Tippe auf den Holzfisch oder drücke die Leertaste, um ihn mit einem klaren „Tock“ anzuschlagen und einen Verdienstpunkt zu sammeln. Jeder Schlag löst einen zufälligen Effekt aus – Münzen, eine Lotusblüte, Lichtringe, Kirschblüten, Glückszeichen, Feuerwerk, einen Regenbogen oder Sterne – samt wechselndem Segenswunsch. Alle 100 Verdienst wartet eine strahlende „Erleuchtung“. Mit dem Automatikmodus sammelst du Verdienst nebenbei bei der Arbeit.',
+  'game.slime.howto': 'Wähle ein Essen aus der Leiste oder tippe irgendwo auf den Bildschirm, um eins zu werfen, und sieh zu, wie es im Bogen ins offene Maul des Schleims fliegt. Jedes Essen hat seine Reaktion: Chili macht ihn rot und dampfend, Eis lässt ihn zittern, Erdbeeren lassen Herzen sprühen, Wassermelone lässt ihn Kerne spucken und Burger blähen ihn auf – isst er zu viel, rülpst er. Stups ihn an, und er wackelt.',
 }
 export default de

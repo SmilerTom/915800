@@ -6,14 +6,14 @@ import Leaderboard from './Leaderboard.vue'
 import { t } from '../i18n'
 import ShinyText from './vb/ShinyText.vue'
 import { GAMES, TAG_LABEL } from '../data/games'
-import { openSlug, favorites, toggleFav } from '../store'
+import { openSlug, favorites, toggleFav, closeGame } from '../store'
 
 const game = computed(() => GAMES.find(g => g.slug === openSlug.value))
 const playable = computed(() => game.value?.status === 'ready' && !!game.value.load)
 const Play = computed(() => (playable.value ? defineAsyncComponent(game.value!.load!) : null))
 const fav = computed(() => !!game.value && favorites.value.includes(game.value.slug))
 const showBoard = ref(false)
-const close = () => (openSlug.value = null)
+const close = () => closeGame()
 // Esc 先关榜单，再关游戏
 const onKey = (e: KeyboardEvent) => e.key === 'Escape' && (showBoard.value ? (showBoard.value = false) : close())
 watch(openSlug, () => (showBoard.value = false))

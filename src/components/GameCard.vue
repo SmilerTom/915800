@@ -6,6 +6,7 @@ import GameIcon from './GameIcon.vue'
 import { TAG_LABEL, type Game } from '../data/games'
 import { favorites, toggleFav, openGame } from '../store'
 import { t } from '../i18n'
+import { pathOf } from '../router'
 
 const props = defineProps<{ game: Game }>()
 const fav = computed(() => favorites.value.includes(props.game.slug))
@@ -19,7 +20,7 @@ const fav = computed(() => favorites.value.includes(props.game.slug))
     :border-glow="0.8"
     theme="dark"
   >
-    <a :href="`#play/${game.slug}`" class="gcard__link" @click.prevent="openGame(game.slug)">
+    <a :href="pathOf({ name: 'game', slug: game.slug })" class="gcard__link" @click="(e: MouseEvent) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); openGame(game.slug) } }">
       <span class="gcard__art" :style="{ '--c1': game.colors[0], '--c2': game.colors[1] }">
         <component :is="game.cover" v-if="game.cover" class="gcard__cover" />
         <GameIcon v-else :game="game" :size="76" />
