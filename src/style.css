@@ -1,0 +1,52 @@
+:root {
+  --bg: #07060f;
+  --surface: rgba(18, 16, 34, 0.62);
+  --surface-strong: rgba(24, 21, 44, 0.86);
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  --text: #f3f1ff;
+  --muted: #a39fc0;
+  --accent: #b19eef;
+  --accent-2: #ff9ffc;
+  --accent-3: #5227ff;
+  --radius: 22px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans SC', system-ui, -apple-system, 'PingFang SC', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+::selection { background: rgba(177, 158, 239, 0.4); }
+.num { font-family: 'Space Grotesk', 'Noto Sans SC', sans-serif; }
+.wrap { width: min(1180px, 100% - 32px); margin-inline: auto; }
+.glass {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+/* Vue Bits 组件里用到的少量 Tailwind 工具类 */
+.relative { position: relative; }
+.absolute { position: absolute; }
+.isolate { isolation: isolate; }
+.inset-0 { inset: 0; }
+.h-full { height: 100%; }
+.w-full { width: 100%; }
+.pointer-events-none { pointer-events: none; }
+.overflow-visible { overflow: visible; }
+.z-\[1\] { z-index: 1; }
+.z-\[-1\] { z-index: -1; }

@@ -1,0 +1,54 @@
+<script setup lang="ts">
+import { ArrowLeft } from 'lucide-vue-next'
+import SplitText from '../components/vb/SplitText.vue'
+import FadeContent from '../components/vb/FadeContent.vue'
+
+defineProps<{ page: 'about' | 'privacy' | 'terms' }>()
+const TITLES = { about: '关于本站 · 联系我们', privacy: '隐私政策', terms: '用户协议' }
+</script>
+
+<template>
+  <main class="info wrap">
+    <a href="#" class="back"><ArrowLeft :size="18" /> 返回首页</a>
+    <SplitText :key="page" :text="TITLES[page]" tag="h1" class-name="info__h1" split-type="chars" :delay="30" trigger="load" text-align="left" />
+    <FadeContent :key="page" :blur="true" trigger="mount" :duration="800">
+      <article class="info__card glass">
+        <template v-if="page === 'about'">
+          <h2>关于本站</h2>
+          <p>「915800 游乐场」是一个收录原创网页小游戏的个人站点。所有游戏免安装、免注册，手机和电脑打开浏览器就能玩。</p>
+          <p>这里专注于好玩、沙雕、能拿自己的图片整活的小游戏，正在一款一款慢慢做出来。</p>
+          <h2>运营者</h2>
+          <p>915800.xyz</p>
+          <h2>联系我们</h2>
+          <p>意见、建议或 Bug 反馈，欢迎通过邮件联系（邮箱待补充）。</p>
+        </template>
+        <template v-else-if="page === 'privacy'">
+          <h2>收集的信息</h2>
+          <p>本站不要求注册，也不收集姓名、手机号等个人信息。</p>
+          <h2>本地存储</h2>
+          <p>「收藏」和「最近玩过」只保存在你当前设备的浏览器（localStorage）中，不会上传到服务器，清除浏览器数据即可删除。</p>
+          <h2>第三方服务</h2>
+          <p>本站使用 Google Fonts 加载字体。如未来接入统计或广告服务，将在此页面更新说明。</p>
+        </template>
+        <template v-else>
+          <h2>使用说明</h2>
+          <p>本站游戏可免费游玩，仅供个人娱乐使用。</p>
+          <h2>免责声明</h2>
+          <p>本站尽力保证游戏正常运行，但不对因使用本站造成的任何损失承担责任。内容可能随时调整或下线。</p>
+          <h2>上传内容</h2>
+          <p>在「图片」类游戏中使用的图片仅在你的浏览器内处理，请勿使用侵犯他人权利的图片。</p>
+        </template>
+      </article>
+    </FadeContent>
+  </main>
+</template>
+
+<style scoped>
+.info { position: relative; z-index: 1; padding: 64px 0 0; max-width: 760px; }
+.back { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); text-decoration: none; font-weight: 700; }
+.back:hover { color: var(--text); }
+.info :deep(.info__h1) { font-size: clamp(30px, 5vw, 48px); font-weight: 900; margin: 22px 0 24px; }
+.info__card { border-radius: var(--radius); padding: 8px 28px 24px; }
+h2 { font-size: 18px; margin: 24px 0 8px; }
+p { color: #cdc8e6; line-height: 1.85; margin: 0; }
+</style>
