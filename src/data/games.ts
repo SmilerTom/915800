@@ -1,4 +1,5 @@
 import type { Component } from 'vue'
+import jellyMatch from '../games/jelly-match'
 import bubbleWrap from '../games/bubble-wrap'
 import woodenFish from '../games/wooden-fish'
 import slime from '../games/slime'
@@ -34,7 +35,7 @@ export const TAGS: { key: '' | Tag; label: string }[] = [
 
 export const TAG_LABEL: Record<Tag, string> = { relax: '解压' }
 
-const raw: GameMeta[] = [bubbleWrap, woodenFish, slime]
+const raw: GameMeta[] = [jellyMatch, bubbleWrap, woodenFish, slime]
 
 // 列表顺序 = 新到旧
 export const GAMES: Game[] = raw.map((g, i) => ({ ...g, added: raw.length - i }))
