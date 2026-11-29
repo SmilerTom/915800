@@ -37,6 +37,7 @@ const en: Messages = {
   'home.empty': 'No games found. Try another keyword?',
   'tag.all': 'All',
   'tag.relax': 'Relaxing',
+  'tag.action': 'Action',
 
   'card.dev': 'Coming soon',
   'card.play': '▶ Play',
@@ -113,6 +114,8 @@ const en: Messages = {
   'game.slime.desc': 'Feed the slime! Chili makes it steam, ice makes it shiver, and it burps when full',
   'game.slime.board': 'Snacks fed',
   'game.slime.unit': '',
+  'game.port-strike.title': 'Port Strike',
+  'game.port-strike.desc': 'A 3D first-person shooter: cut three relays, break the dock lockdown and reach the evac boat',
 
   'jm.score': 'Score',
   'jm.best': 'Best',
@@ -176,5 +179,6 @@ const en: Messages = {
   'game.bubble-wrap.howto': 'Tap a bubble to pop it, or hold and swipe to pop a whole row in one go. Every pop releases a random little surprise: stars, hearts, sound words or confetti. Golden lucky bubbles burst into a shower of confetti, and clearing a full sheet sets off a confetti rain before a fresh sheet appears. There is no timer — pop for as long as you like.',
   'game.wooden-fish.howto': 'Tap the wooden fish or press Space to strike it with a crisp knock and gain one point of merit. Every tap triggers a random effect — coins, a lotus, glowing rings, cherry blossoms, lucky characters, fireworks, a rainbow or stars — along with a different blessing. Every 100 merit unlocks a radiant “enlightened” surprise. Turn on auto tap to collect merit while you work.',
   'game.slime.howto': 'Pick a snack from the tray or tap anywhere on screen to toss one, and watch it arc into the slime’s open mouth. Each food gets its own reaction: chili turns it red and steaming, ice makes it shiver, strawberries make hearts pop out, watermelon makes it spit seeds, and burgers puff it up — eat enough and it burps. Poke its body to watch it wobble.',
+  'game.port-strike.howto': 'The port’s defense system has gone rogue and you are the only operative of Squad 915. Move through the docks, container yard and warehouse, shoot down patrolling drones, and hold the interact key at each of the three relays to cut them, then race to the end of the berth and board the evac boat. On desktop: WASD to move, mouse to aim, left click to fire, right click to aim down sights, R to reload, E to cut a relay, Shift to sprint. On phones: left thumb moves, drag on the right to look, and on-screen buttons fire, aim, reload and jump. Gamepads work too, and settings let you change quality, sensitivity and field of view.',
 }
 export default en

@@ -37,6 +37,7 @@ const es: Messages = {
   'home.empty': 'No hay juegos. ¿Pruebas con otra palabra?',
   'tag.all': 'Todos',
   'tag.relax': 'Relax',
+  'tag.action': 'Acción',
 
   'card.dev': 'Próximamente',
   'card.play': '▶ Jugar',
@@ -113,6 +114,8 @@ const es: Messages = {
   'game.slime.desc': 'Dale de comer al slime: con picante echa humo, con hielo tirita y lleno eructa',
   'game.slime.board': 'Bocados',
   'game.slime.unit': '',
+  'game.port-strike.title': 'Asalto al puerto',
+  'game.port-strike.desc': 'Shooter 3D en primera persona: corta tres relés, rompe el bloqueo del puerto y sube al bote de evacuación',
 
   'jm.score': 'Puntos',
   'jm.best': 'Récord',
@@ -176,5 +179,6 @@ const es: Messages = {
   'game.bubble-wrap.howto': 'Toca una burbuja para explotarla o mantén y desliza para explotar una fila entera de golpe. Cada burbuja suelta una sorpresa al azar: estrellas, corazones, onomatopeyas o confeti. Las burbujas doradas de la suerte lanzan una lluvia de confeti, y al terminar la hoja entera cae confeti por toda la pantalla antes de que aparezca una nueva. No hay límite de tiempo: explota todas las que quieras.',
   'game.wooden-fish.howto': 'Toca el pez de madera o pulsa Espacio para golpearlo con un «toc» nítido y ganar un punto de mérito. Cada golpe activa un efecto al azar —monedas, una flor de loto, anillos de luz, flores de cerezo, caracteres de la suerte, fuegos artificiales, un arcoíris o estrellas— y un buen deseo distinto. Cada 100 de mérito aparece una sorpresa radiante de «iluminación». Activa el modo automático para acumular mérito mientras trabajas.',
   'game.slime.howto': 'Elige una comida de la bandeja o toca cualquier parte de la pantalla para lanzarla y mira cómo vuela en arco hasta la boca abierta del slime. Cada comida provoca una reacción: la guindilla lo pone rojo y echando humo, el hielo lo hace tiritar, las fresas le sacan corazones, la sandía le hace escupir pepitas y la hamburguesa lo infla; si come mucho, eructa. Tócale el cuerpo y verás cómo rebota.',
+  'game.port-strike.howto': 'El sistema de defensa del puerto se ha descontrolado y eres el único agente del Escuadrón 915. Recorre muelles, patio de contenedores y almacén, derriba los drones de patrulla y mantén pulsada la tecla de interacción en cada uno de los tres relés para cortarlos; después corre al final del atracadero y sube al bote de evacuación. En ordenador: WASD para moverte, ratón para apuntar, clic izquierdo para disparar, clic derecho para apuntar con la mira, R para recargar, E para cortar un relé y Shift para correr. En móvil: el pulgar izquierdo mueve, arrastra a la derecha para mirar y los botones en pantalla disparan, apuntan, recargan y saltan. También admite mando, y en ajustes puedes cambiar calidad, sensibilidad y campo de visión.',
 }
 export default es

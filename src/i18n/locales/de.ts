@@ -37,6 +37,7 @@ const de: Messages = {
   'home.empty': 'Keine Spiele gefunden. Anderes Stichwort probieren?',
   'tag.all': 'Alle',
   'tag.relax': 'Entspannung',
+  'tag.action': 'Action',
 
   'card.dev': 'Bald',
   'card.play': '▶ Spielen',
@@ -113,6 +114,8 @@ const de: Messages = {
   'game.slime.desc': 'Füttere den Schleim: Chili lässt ihn dampfen, Eis zittern – und satt rülpst er',
   'game.slime.board': 'Happen',
   'game.slime.unit': '',
+  'game.port-strike.title': 'Hafen-Ausbruch',
+  'game.port-strike.desc': '3D-Ego-Shooter: Kappe drei Relais, durchbrich die Hafensperre und erreiche das Evakuierungsboot',
 
   'jm.score': 'Punkte',
   'jm.best': 'Rekord',
@@ -176,5 +179,6 @@ const de: Messages = {
   'game.bubble-wrap.howto': 'Tippe auf eine Blase, um sie platzen zu lassen, oder halte gedrückt und wische, um eine ganze Reihe auf einmal zu erwischen. Jede Blase setzt eine zufällige Überraschung frei: Sterne, Herzen, Lautmalereien oder Konfetti. Goldene Glücksblasen versprühen eine Ladung Konfetti, und eine geschaffte Folie lässt Konfetti regnen, bevor eine neue erscheint. Kein Zeitlimit – plopp so lange du willst.',
   'game.wooden-fish.howto': 'Tippe auf den Holzfisch oder drücke die Leertaste, um ihn mit einem klaren „Tock“ anzuschlagen und einen Verdienstpunkt zu sammeln. Jeder Schlag löst einen zufälligen Effekt aus – Münzen, eine Lotusblüte, Lichtringe, Kirschblüten, Glückszeichen, Feuerwerk, einen Regenbogen oder Sterne – samt wechselndem Segenswunsch. Alle 100 Verdienst wartet eine strahlende „Erleuchtung“. Mit dem Automatikmodus sammelst du Verdienst nebenbei bei der Arbeit.',
   'game.slime.howto': 'Wähle ein Essen aus der Leiste oder tippe irgendwo auf den Bildschirm, um eins zu werfen, und sieh zu, wie es im Bogen ins offene Maul des Schleims fliegt. Jedes Essen hat seine Reaktion: Chili macht ihn rot und dampfend, Eis lässt ihn zittern, Erdbeeren lassen Herzen sprühen, Wassermelone lässt ihn Kerne spucken und Burger blähen ihn auf – isst er zu viel, rülpst er. Stups ihn an, und er wackelt.',
+  'game.port-strike.howto': 'Das Verteidigungssystem des Hafens ist außer Kontrolle und du bist der einzige Agent von Trupp 915. Kämpf dich durch Kai, Containerlager und Lagerhalle, schieß Patrouillendrohnen ab und halte an jedem der drei Relais die Interaktionstaste, um es zu kappen – dann ab zum Ende des Liegeplatzes ins Evakuierungsboot. Am PC: WASD zum Laufen, Maus zum Zielen, Linksklick schießt, Rechtsklick zielt über Kimme, R lädt nach, E kappt ein Relais, Shift sprintet. Am Handy: linker Daumen bewegt, rechts ziehen zum Umsehen, Bildschirmtasten schießen, zielen, laden nach und springen. Gamepads werden unterstützt; in den Einstellungen lassen sich Grafik, Empfindlichkeit und Sichtfeld ändern.',
 }
 export default de

@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { X, Pencil, Check, RotateCw } from 'lucide-vue-next'
 import type { Game } from '../data/games'
-import { boardEnabled, flushScore, getBoard, getMyRank, nickname, type BoardRow, type MyRank } from '../leaderboard'
+import { boardEnabled, flushScore, getBoard, nickname, type BoardRow, type MyRank } from '../leaderboard'
 import { t, fmt } from '../i18n'
 
 const props = defineProps<{ game: Game }>()
@@ -14,14 +14,14 @@ const state = ref<'loading' | 'ok' | 'error'>('loading')
 const editing = ref(false)
 const draft = ref(nickname.value)
 
-async function load() {
+async function load(force = false) {
   if (!boardEnabled) return
   state.value = 'loading'
   try {
-    await flushScore(props.game.slug)
-    const [b, m] = await Promise.all([getBoard(props.game.slug), getMyRank(props.game.slug)])
+    await flushScore()
+    const { rows: b, mine } = await getBoard(props.game.slug, force)
     rows.value = b
-    me.value = m
+    me.value = mine
     state.value = 'ok'
   } catch {
     state.value = 'error'
@@ -33,13 +33,13 @@ async function saveNick() {
   if (v && v !== nickname.value) nickname.value = v
   draft.value = nickname.value
   editing.value = false
-  setTimeout(load, 600) // 等改名请求发完再刷新
+  setTimeout(() => load(true), 600) // 等改名请求发完再刷新
 }
 
 const medal = (r: number) => (r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : '')
 const meInTop = () => rows.value.some(r => r.is_me)
 
-onMounted(load)
+onMounted(() => load())
 </script>
 
 <template>
@@ -47,7 +47,7 @@ onMounted(load)
     <div class="lb__card">
       <header class="lb__head">
         <h3>🏆 {{ t('lb.title', { game: game.title }) }}</h3>
-        <button type="button" class="lb__icon" :aria-label="t('lb.refresh')" @click="load"><RotateCw :size="16" /></button>
+        <button type="button" class="lb__icon" :aria-label="t('lb.refresh')" @click="load(true)"><RotateCw :size="16" /></button>
         <button type="button" class="lb__icon" :aria-label="t('common.close')" @click="emit('close')"><X :size="18" /></button>
       </header>
       <p class="lb__sub">{{ t('lb.by', { label: game.board?.label ?? '' }) }}</p>
@@ -66,7 +66,7 @@ onMounted(load)
 
       <p v-if="!boardEnabled" class="lb__msg">{{ t('lb.soon') }}</p>
       <p v-else-if="state === 'loading'" class="lb__msg">{{ t('lb.loading') }}</p>
-      <p v-else-if="state === 'error'" class="lb__msg">{{ t('lb.error') }}<button type="button" class="lb__link" @click="load">{{ t('lb.retry') }}</button></p>
+      <p v-else-if="state === 'error'" class="lb__msg">{{ t('lb.error') }}<button type="button" class="lb__link" @click="load(true)">{{ t('lb.retry') }}</button></p>
       <template v-else>
         <p v-if="!rows.length" class="lb__msg">{{ t('lb.empty') }}</p>
         <ol v-else class="lb__list">

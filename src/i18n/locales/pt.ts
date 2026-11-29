@@ -37,6 +37,7 @@ const pt: Messages = {
   'home.empty': 'Nenhum jogo encontrado. Tente outra palavra?',
   'tag.all': 'Todos',
   'tag.relax': 'Relaxar',
+  'tag.action': 'Ação',
 
   'card.dev': 'Em breve',
   'card.play': '▶ Jogar',
@@ -113,6 +114,8 @@ const pt: Messages = {
   'game.slime.desc': 'Alimente o slime: pimenta faz soltar fumaça, gelo faz tremer e cheio ele arrota',
   'game.slime.board': 'Mordidas',
   'game.slime.unit': '',
+  'game.port-strike.title': 'Assalto ao Porto',
+  'game.port-strike.desc': 'Tiro 3D em primeira pessoa: corte três relés, rompa o bloqueio do porto e embarque no bote de fuga',
 
   'jm.score': 'Pontos',
   'jm.best': 'Recorde',
@@ -176,5 +179,6 @@ const pt: Messages = {
   'game.bubble-wrap.howto': 'Toque em uma bolha para estourá-la ou segure e deslize para estourar uma fileira inteira de uma vez. Cada bolha solta uma surpresa aleatória: estrelas, corações, onomatopeias ou confete. As bolhas douradas da sorte soltam uma chuva de confete, e ao terminar a folha inteira cai confete pela tela toda antes de surgir uma nova. Sem limite de tempo — estoure quanto quiser.',
   'game.wooden-fish.howto': 'Toque no peixe de madeira ou aperte Espaço para bater com um «toc» limpo e ganhar um ponto de mérito. Cada batida ativa um efeito aleatório — moedas, uma flor de lótus, anéis de luz, flores de cerejeira, caracteres da sorte, fogos de artifício, um arco-íris ou estrelas — e uma bênção diferente. A cada 100 de mérito surge uma surpresa radiante de «iluminação». Ligue o modo automático para juntar mérito enquanto trabalha.',
   'game.slime.howto': 'Escolha uma comida na bandeja ou toque em qualquer lugar da tela para jogar uma, e veja ela voar em arco até a boca aberta do slime. Cada comida gera uma reação: pimenta deixa ele vermelho e soltando fumaça, gelo faz tremer, morango faz brotar corações, melancia faz cuspir sementes e hambúrguer faz ele inchar — se comer muito, ele arrota. Cutuque o corpo dele para vê-lo balançar.',
+  'game.port-strike.howto': 'O sistema de defesa do porto saiu do controle e você é o único agente do Esquadrão 915. Atravesse cais, pátio de contêineres e armazém, derrube os drones de patrulha e segure a tecla de interação em cada um dos três relés para cortá-los; depois corra até o fim do berço e embarque no bote de fuga. No computador: WASD para mover, mouse para mirar, clique esquerdo para atirar, clique direito para mirar com a mira, R para recarregar, E para cortar um relé e Shift para correr. No celular: o polegar esquerdo move, arraste à direita para olhar e os botões na tela atiram, miram, recarregam e pulam. Também funciona com controle, e nas configurações dá para mudar qualidade, sensibilidade e campo de visão.',
 }
 export default pt

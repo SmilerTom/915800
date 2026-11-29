@@ -5,7 +5,7 @@
 
 /** 需要备份的键：排行榜身份 + 各游戏的计数 + 语言 */
 export const KEEP = [
-  'lb:player', 'lb:nick', 'lang',
+  'lb:player', 'lb:nick', 'lb:seen', 'lang',
   'wooden-fish:merit', 'bubble-wrap:total', 'slime:eaten', 'jelly-match:best',
 ] as const
 

@@ -4,8 +4,9 @@ import jellyMatch from '../games/jelly-match'
 import bubbleWrap from '../games/bubble-wrap'
 import woodenFish from '../games/wooden-fish'
 import slime from '../games/slime'
+import portStrike from '../games/port-strike'
 
-export type Tag = 'relax'
+export type Tag = 'relax' | 'action'
 /** ready = 可以玩；dev = 开发中，只展示卡片 */
 export type GameStatus = 'ready' | 'dev'
 
@@ -37,11 +38,15 @@ export type GameMeta = Omit<Game, 'added'>
 export const TAGS: { key: '' | Tag; label: string }[] = [
   { key: '', get label() { return t('tag.all') } },
   { key: 'relax', get label() { return t('tag.relax') } },
+  { key: 'action', get label() { return t('tag.action') } },
 ]
 
-export const TAG_LABEL: Record<Tag, string> = { get relax() { return t('tag.relax') } }
+export const TAG_LABEL: Record<Tag, string> = {
+  get relax() { return t('tag.relax') },
+  get action() { return t('tag.action') },
+}
 
-const raw: GameMeta[] = [jellyMatch, bubbleWrap, woodenFish, slime]
+const raw: GameMeta[] = [portStrike, jellyMatch, bubbleWrap, woodenFish, slime]
 
 // 列表顺序 = 新到旧
 export const GAMES: Game[] = raw.map((g, i) => {

@@ -37,6 +37,7 @@ const fr: Messages = {
   'home.empty': 'Aucun jeu trouvé. Essayez un autre mot ?',
   'tag.all': 'Tous',
   'tag.relax': 'Détente',
+  'tag.action': 'Action',
 
   'card.dev': 'Bientôt',
   'card.play': '▶ Jouer',
@@ -113,6 +114,8 @@ const fr: Messages = {
   'game.slime.desc': 'Nourrissez le slime : le piment le fait fumer, la glace le fait grelotter, et repu il rote',
   'game.slime.board': 'Bouchées',
   'game.slime.unit': '',
+  'game.port-strike.title': 'Assaut sur le port',
+  'game.port-strike.desc': 'FPS en 3D : coupez trois relais, brisez le blocus du port et rejoignez le canot d’évacuation',
 
   'jm.score': 'Score',
   'jm.best': 'Record',
@@ -176,5 +179,6 @@ const fr: Messages = {
   'game.bubble-wrap.howto': 'Touchez une bulle pour l’éclater, ou maintenez et glissez pour éclater toute une rangée d’un coup. Chaque bulle libère une surprise au hasard : étoiles, cœurs, onomatopées ou confettis. Les bulles dorées porte-bonheur lâchent une gerbe de confettis, et une feuille terminée déclenche une pluie de confettis avant qu’une nouvelle n’apparaisse. Aucun chrono : éclatez-en autant que vous voulez.',
   'game.wooden-fish.howto': 'Touchez le poisson de bois ou appuyez sur Espace pour le frapper d’un « toc » net et gagner un point de mérite. Chaque coup déclenche un effet au hasard — pièces, fleur de lotus, anneaux de lumière, fleurs de cerisier, caractères porte-bonheur, feu d’artifice, arc-en-ciel ou étoiles — accompagné d’un vœu différent. Tous les 100 mérites, une surprise lumineuse d’« illumination » apparaît. Activez le mode auto pour accumuler du mérite pendant que vous travaillez.',
   'game.slime.howto': 'Choisissez un aliment dans le plateau ou touchez n’importe où pour en lancer un, et regardez-le filer en arc jusqu’à la bouche grande ouverte du slime. Chaque aliment a sa réaction : le piment le rend rouge et fumant, la glace le fait grelotter, la fraise fait jaillir des cœurs, la pastèque lui fait cracher des pépins et le burger le fait gonfler — s’il mange trop, il rote. Touchez son corps pour le voir gigoter.',
+  'game.port-strike.howto': 'Le système de défense du port s’est déréglé et vous êtes le seul agent de l’escouade 915. Traversez quais, parc à conteneurs et entrepôt, abattez les drones de patrouille et maintenez la touche d’interaction sur chacun des trois relais pour les couper, puis foncez au bout du poste d’amarrage pour embarquer. Sur ordinateur : WASD pour bouger, souris pour viser, clic gauche pour tirer, clic droit pour viser à la lunette, R pour recharger, E pour couper un relais, Maj pour sprinter. Sur mobile : le pouce gauche déplace, glissez à droite pour regarder, et les boutons à l’écran tirent, visent, rechargent et sautent. Manette prise en charge ; les réglages permettent de changer qualité, sensibilité et champ de vision.',
 }
 export default fr

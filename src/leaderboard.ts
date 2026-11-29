@@ -17,6 +17,8 @@ export interface MyRank { rank: number; score: number; total: number }
 // ---------------------------------------------------------------- 玩家身份（只在本机）
 const PLAYER_KEY = 'lb:player'
 const NICK_KEY = 'lb:nick'
+const SEEN_KEY = 'lb:seen' // 这台设备上过榜（服务器上有我的那一行）
+const SYNC_KEY = 'lb:sync' // 上次从服务器找回数据的时间
 
 function uuid() {
   if (crypto.randomUUID) return crypto.randomUUID()
@@ -62,17 +64,32 @@ async function rpc<T>(fn: string, body: Record<string, unknown>, keepalive = fal
   return res.status === 204 ? (undefined as T) : res.json()
 }
 
-// ---------------------------------------------------------------- 上报分数（节流：每个游戏 3 秒最多发一次）
+// ---------------------------------------------------------------- 上报分数
+// 省资源：所有游戏的新分数攒在一起，最多每 20 秒发一次请求；切后台 / 离开页面 / 打开榜单时立刻发
+const SEND_EVERY = 20_000
 const known = new Map<string, number>() // 本机已知的每个游戏的分数
 const dirty = new Set<string>()
-const timers = new Map<string, number>()
+let timer = 0
+let nickDirty = false
 
-function send(game: string, keepalive = false) {
-  if (!dirty.has(game)) return Promise.resolve()
-  dirty.delete(game)
-  return rpc<void>('submit_score', {
-    p_game: game, p_player: playerId(), p_nickname: nickname.value, p_score: known.get(game) ?? 0,
-  }, keepalive).catch(() => dirty.add(game)) // 失败了下次再试
+function send(keepalive = false) {
+  clearTimeout(timer)
+  timer = 0
+  if (!dirty.size && !nickDirty) return Promise.resolve()
+  const games = [...dirty]
+  dirty.clear()
+  nickDirty = false
+  const scores = Object.fromEntries(games.map(g => [g, known.get(g) ?? 0]))
+  return rpc<void>('submit_scores', { p_player: playerId(), p_nick: nickname.value, p_scores: scores }, keepalive)
+    .then(() => {
+      games.forEach(g => boardCache.delete(g))
+      if (games.length) localStorage.setItem(SEEN_KEY, '1')
+    })
+    .catch(() => games.forEach(g => dirty.add(g))) // 失败了下次再试
+}
+
+function schedule() {
+  if (!timer) timer = window.setTimeout(() => send(), SEND_EVERY)
 }
 
 export function reportScore(game: string, score: number) {
@@ -80,43 +97,43 @@ export function reportScore(game: string, score: number) {
   if (score <= (known.get(game) ?? -1)) return
   known.set(game, Math.floor(score))
   dirty.add(game)
-  if (timers.has(game)) return
-  timers.set(game, window.setTimeout(() => {
-    timers.delete(game)
-    send(game)
-  }, 3000))
+  schedule()
 }
 
 /** 立刻把还没发出去的分数发掉（打开榜单前调用） */
-export async function flushScore(game: string) {
-  clearTimeout(timers.get(game))
-  timers.delete(game)
-  await send(game)
+export async function flushScore() {
+  await send()
 }
 
-// 离开页面时用 keepalive 把剩下的发出去
 if (typeof window !== 'undefined') {
-  window.addEventListener('pagehide', () => [...dirty].forEach(g => send(g, true)))
+  window.addEventListener('pagehide', () => send(true))
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && send(true))
 }
 
-// 改名后，把每个已知分数重新提交一次，让榜上的名字跟着变
+// 改名：只发一次请求（不带分数），服务器只改昵称
 watch(nickname, v => {
   localStorage.setItem(NICK_KEY, v)
-  if (!boardEnabled) return
-  for (const g of known.keys()) {
-    dirty.add(g)
-    send(g)
-  }
+  if (!boardEnabled || !localStorage.getItem(SEEN_KEY)) return
+  nickDirty = true
+  send()
 })
 
-// ---------------------------------------------------------------- 读取
-export function getBoard(game: string) {
-  return rpc<BoardRow[]>('get_leaderboard', { p_game: game, p_player: playerId(), p_limit: 20 })
-}
+// ---------------------------------------------------------------- 读取：前 50 名 + 我的名次，一次请求，60 秒缓存
+interface BoardRes { top: [string, number][]; me: [number, number, number] | null }
+const BOARD_TTL = 60_000
+const boardCache = new Map<string, { at: number; data: { rows: BoardRow[]; mine: MyRank | null } }>()
 
-export async function getMyRank(game: string): Promise<MyRank | null> {
-  const rows = await rpc<MyRank[]>('get_my_rank', { p_game: game, p_player: playerId() })
-  return rows[0] ?? null
+export async function getBoard(game: string, force = false) {
+  const hit = boardCache.get(game)
+  // 手动刷新也至少隔 10 秒，防止狂点
+  if (hit && Date.now() - hit.at < (force ? 10_000 : BOARD_TTL)) return hit.data
+  const res = await rpc<BoardRes>('get_board', { p_game: game, p_player: playerId() })
+  const mine = res.me ? { rank: res.me[0], score: res.me[1], total: res.me[2] } : null
+  if (mine) localStorage.setItem(SEEN_KEY, '1')
+  const rows = res.top.map(([nickname, score], i) => ({ rank: i + 1, nickname, score, is_me: mine?.rank === i + 1 }))
+  const data = { rows, mine }
+  boardCache.set(game, { at: Date.now(), data })
+  return data
 }
 
 // ---------------------------------------------------------------- 本地计数丢了，从服务器找回
@@ -128,16 +145,23 @@ const LOCAL_KEY: Record<string, string> = {
   slime: 'slime:eaten',
 }
 
-/** 服务器上的分数比本地大（比如手机浏览器清了数据），就用服务器的补回本地 */
+/** 上过榜的设备，最多每 7 天问一次服务器：一次主键查询拿回所有游戏的分数，比本地大就补回 */
 async function restoreFromServer() {
   if (!boardEnabled || !localStorage.getItem(PLAYER_KEY)) return
-  await Promise.all(Object.entries(LOCAL_KEY).map(async ([game, key]) => {
-    try {
-      const mine = await getMyRank(game)
-      const local = Number(localStorage.getItem(key)) || 0
-      if (mine && mine.score > local) localStorage.setItem(key, String(mine.score))
-      if (mine) known.set(game, Math.max(known.get(game) ?? 0, mine.score))
-    } catch { /* 网络不好就算了，下次再试 */ }
-  }))
+  // 旧版本升级上来的玩家：本地有分数，说明服务器上也有
+  if (Object.values(LOCAL_KEY).some(k => Number(localStorage.getItem(k)) > 0)) localStorage.setItem(SEEN_KEY, '1')
+  if (!localStorage.getItem(SEEN_KEY)) return
+  if (Date.now() - (Number(localStorage.getItem(SYNC_KEY)) || 0) < 7 * 86_400_000) return
+  localStorage.setItem(SYNC_KEY, String(Date.now()))
+  try {
+    const mine = await rpc<Record<string, [number, number]> | null>('get_me', { p_player: playerId() })
+    if (!mine) return
+    for (const [game, key] of Object.entries(LOCAL_KEY)) {
+      const sc = mine[game]?.[0]
+      if (!sc) continue
+      if (sc > (Number(localStorage.getItem(key)) || 0)) localStorage.setItem(key, String(sc))
+      known.set(game, Math.max(known.get(game) ?? 0, sc))
+    }
+  } catch { /* 网络不好就算了，下次再试 */ }
 }
 if (typeof window !== 'undefined') restoreFromServer()
