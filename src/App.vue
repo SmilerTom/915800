@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, watch, h } from 'vue'
-import { Home, Star, History, Dices, Info, Grid3x3, Gift } from 'lucide-vue-next'
+import { Home, Star, History, Dices, Info, Grid3x3, FerrisWheel, Gift, ScrollText } from 'lucide-vue-next'
 import LiquidEther from './components/vb/LiquidEther.vue'
 import ClickSpark from './components/vb/ClickSpark.vue'
 import Dock from './components/vb/Dock.vue'
@@ -43,7 +43,9 @@ const dockItems = computed(() => [
 // 页脚友情链接：新增一项就在这里加一行（label / desc 是 i18n 的 key，tint 是图标底色）
 const FRIEND_LINKS = [
   { label: 'footer.pindou', desc: 'footer.pindou.desc', href: '/pindou/', icon: Grid3x3, tint: '#F2306F' },
-  { label: 'footer.lucky', desc: 'footer.lucky.desc', href: '/lucky/', icon: Gift, tint: '#C3362F' },
+  { label: 'footer.wheel', desc: 'footer.wheel.desc', href: '/wheel/', icon: FerrisWheel, tint: '#E07A3A' },
+  { label: 'footer.blindbox', desc: 'footer.blindbox.desc', href: '/blindbox/', icon: Gift, tint: '#C3362F' },
+  { label: 'footer.fortune', desc: 'footer.fortune.desc', href: '/fortune/', icon: ScrollText, tint: '#B9821F' },
 ] as const
 
 const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -121,10 +123,15 @@ const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduce
 .footer p { margin: 14px 0 0; opacity: .7; }
 .footer .friends { margin-top: 22px; flex-direction: column; align-items: center; gap: 10px; }
 .friends__label { font-size: 12px; letter-spacing: .14em; opacity: .6; }
-.friends__list { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; }
+.friends__list {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+  width: min(620px, 100%);
+}
+@media (min-width: 1100px) { .friends__list { grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; } }
+@media (max-width: 520px) { .friends__list { grid-template-columns: minmax(0, 1fr); } }
 .friend {
-  display: flex; align-items: center; gap: 12px; text-align: left;
-  width: min(300px, 100%); padding: 10px 16px 10px 10px; border-radius: 16px;
+  display: flex; align-items: center; gap: 12px; text-align: left; min-width: 0;
+  padding: 10px 16px 10px 10px; border-radius: 16px;
   transition: border-color .2s, transform .2s, color .2s;
 }
 .friend:hover { border-color: var(--line-strong); transform: translateY(-2px); }

@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>幸运大转盘｜在线抽奖转盘，奖项自定义</title>
+<meta name="description" content="免费在线幸运大转盘：自己填奖项，一键开转，带灯珠、音效和彩纸特效，抽奖、选午饭、做决定都好用。">
+<link rel="canonical" href="https://915800.xyz/wheel/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="theme-color" content="#3f0a0f">
+<meta property="og:type" content="website">
+<meta property="og:title" content="幸运大转盘">
+<meta property="og:description" content="免费在线幸运大转盘：自己填奖项，一键开转，带灯珠、音效和彩纸特效，抽奖、选午饭、做决定都好用。">
+<meta property="og:url" content="https://915800.xyz/wheel/">
+<meta property="og:image" content="https://915800.xyz/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;500;700&family=ZCOOL+XiaoWei&display=swap">
+</head>
+<body>
+<style>
+html,body{margin:0}img{max-width:100%}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+/* Layout: lacquer-red night-market stall. One sticky header with three "rooms" (wheel / blind box / fortune),
+   each room a centered column that splits into stage + side panel on wide screens. Single deliberate dark theme. */
+:root{
+  --lacquer:#8c1c22;
+  --lacquer-deep:#3f0a0f;
+  --ember:#c3362f;
+  --gold:#f3c45a;
+  --gold-deep:#b9821f;
+  --paper:#fbf2dc;
+  --paper-2:#f0dfb6;
+  --ink:#2a1610;
+  --ink-soft:#7a5640;
+  --jade:#3aa483;
+  --azure:#5b8fd6;
+  --line:rgba(243,196,90,.28);
+  --f-display:"ZCOOL XiaoWei","Songti SC","STSong","Noto Serif SC",serif;
+  --f-brush:"Ma Shan Zheng","Kaiti SC","STKaiti","KaiTi",cursive;
+  --f-body:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{min-height:100%}
+body{
+  background:var(--lacquer-deep);
+  background-image:
+    radial-gradient(ellipse 120% 60% at 50% -10%, rgba(195,54,47,.55), transparent 60%),
+    radial-gradient(circle at 15% 80%, rgba(243,196,90,.07), transparent 40%);
+  background-attachment:fixed;
+  color:var(--paper);
+  font-family:var(--f-body);
+  font-size:15px;
+  line-height:1.6;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+  padding-block:0 48px;
+}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--lacquer-deep)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
+/* ---------- header ---------- */
+.top{
+  position:sticky;top:env(safe-area-inset-top,0px);z-index:20;
+  margin-inline:calc(-1 * max(16px, env(safe-area-inset-left, 0px))) calc(-1 * max(16px, env(safe-area-inset-right, 0px)));
+  padding:12px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px));
+  background:rgba(63,10,15,.86);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.top-inner{max-width:1040px;margin:0 auto;display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px}
+.seal{width:36px;height:36px;border-radius:8px;background:var(--ember);color:var(--paper);display:grid;place-items:center;font-family:var(--f-brush);font-size:22px;box-shadow:inset 0 0 0 2px rgba(251,242,220,.5)}
+.brand{text-decoration:none}
+.brand-name{margin:0;font-family:var(--f-display);font-weight:400;font-size:24px;letter-spacing:.08em;color:var(--gold)}
+.tabs{display:flex;gap:4px;padding:4px;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:999px}
+.tabs a{padding:6px 16px;border-radius:999px;color:var(--paper-2);text-decoration:none;font-size:14px;white-space:nowrap;transition:background .2s,color .2s}
+.tabs a[aria-current="page"]{background:var(--gold);color:var(--ink);font-weight:700}
+.sound{border:1px solid var(--line);background:transparent;border-radius:999px;padding:5px 12px;font-size:13px;color:var(--paper-2)}
+
+/* ---------- rooms ---------- */
+main{max-width:1040px;margin:0 auto}
+.room{padding-top:28px}
+.room-head{text-align:center;margin-bottom:22px}
+.room-head h1{margin:0;font-family:var(--f-display);font-weight:400;font-size:clamp(30px,6vw,44px);letter-spacing:.12em;color:var(--paper);text-wrap:balance}
+.room-head p{margin:4px 0 0;color:var(--paper-2);opacity:.8}
+.split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:28px;align-items:start}
+@media (max-width:820px){.split{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--paper);color:var(--ink);border-radius:14px;padding:20px;box-shadow:0 18px 40px rgba(0,0,0,.35);min-width:0}
+.panel h3{margin:0 0 10px;font-family:var(--f-display);font-weight:400;font-size:20px;letter-spacing:.06em}
+.panel + .panel{margin-top:18px}
+.label{font-size:12px;letter-spacing:.14em;color:var(--ink-soft)}
+.btn{border:0;border-radius:999px;padding:10px 22px;font-weight:700;background:var(--ember);color:var(--paper);box-shadow:0 4px 0 #7a1a18;transition:transform .1s,box-shadow .1s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #7a1a18}
+.btn.gold{background:var(--gold);color:var(--ink);box-shadow:0 4px 0 var(--gold-deep)}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink-soft)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.note{font-size:12px;color:var(--ink-soft)}
+
+.site-foot{max-width:1040px;margin:40px auto 0;padding-top:16px;border-top:1px solid var(--line);display:flex;gap:6px 14px;flex-wrap:wrap;justify-content:center;font-size:13px;color:var(--paper-2)}
+.site-foot a{color:var(--gold);text-decoration:none}
+.site-foot a:hover{text-decoration:underline}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0ms!important}
+}
+/* ---------- wheel ---------- */
+.wheel-stage{display:grid;place-items:center;padding:8px 0}
+.wheel-wrap{position:relative;width:min(86vw,440px);max-width:100%;aspect-ratio:1}
+.wheel-rim{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,#d99b2b 0 62%,#8a5a12 100%);box-shadow:0 0 0 6px var(--lacquer),0 0 0 8px var(--gold-deep),0 24px 60px rgba(0,0,0,.55)}
+.bulb{position:absolute;width:3.2%;height:3.2%;border-radius:50%;background:#fff6d6;box-shadow:0 0 8px 2px rgba(255,230,150,.9);transform:translate(-50%,-50%);animation:blink 1s steps(1) infinite}
+.bulb.alt{animation-delay:.5s}
+.wheel-wrap.spinning .bulb{animation-duration:.25s}
+@keyframes blink{50%{background:#a4741c;box-shadow:none}}
+#wheel{position:absolute;inset:6%;width:88%;height:88%;border-radius:50%;will-change:transform}
+.hub{position:absolute;left:50%;top:50%;width:24%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:0;background:radial-gradient(circle at 40% 35%,#ff6b57,var(--ember) 55%,#7c1717);color:var(--paper);font-family:var(--f-display);font-size:clamp(18px,4.6vw,24px);letter-spacing:.1em;box-shadow:0 0 0 5px var(--gold),0 8px 18px rgba(0,0,0,.45);z-index:2}
+.hub::before{content:"";position:absolute;left:50%;top:-38%;transform:translateX(-50%);border-left:14px solid transparent;border-right:14px solid transparent;border-bottom:34px solid var(--gold);filter:drop-shadow(0 -2px 0 #fff3c4)}
+.hub:disabled{cursor:wait}
+.hub:not(:disabled):hover{filter:brightness(1.08)}
+.history{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:220px;overflow:auto}
+.history li{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;background:var(--paper-2);border-radius:8px}
+.history time{color:var(--ink-soft);font-variant-numeric:tabular-nums;font-size:13px}
+.history .empty{background:transparent;color:var(--ink-soft);padding:0}
+textarea{width:100%;min-height:170px;resize:vertical;border:1.5px solid var(--paper-2);border-radius:10px;padding:10px 12px;font:inherit;line-height:1.7;background:#fffaf0;color:var(--ink)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+
+/* ---------- modal ---------- */
+.modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(20,4,6,.72);padding:24px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));animation:fade .25s ease}
+.modal-card{width:min(360px,100%);background:var(--paper);color:var(--ink);border-radius:18px;padding:28px 24px 22px;text-align:center;box-shadow:0 0 0 6px var(--gold),0 30px 80px rgba(0,0,0,.6);animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+.modal-card .label{display:block}
+.modal-card strong{display:block;margin:6px 0 16px;font-family:var(--f-display);font-weight:400;font-size:34px;line-height:1.25;color:var(--ember);text-wrap:balance}
+@keyframes fade{from{opacity:0}}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+
+</style>
+
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="/"><div class="seal">转</div><span class="brand-name">915800 游乐场</span></a>
+    <button class="sound" id="soundBtn" type="button" aria-pressed="true">声音：开</button>
+  </div>
+</header>
+
+<main>
+  <section class="room" id="room-wheel">
+    <div class="room-head"><h1>幸运大转盘</h1><p>点中间的「开转」，看看今天手气</p></div>
+    <div class="split">
+      <div class="wheel-stage">
+        <div class="wheel-wrap" id="wheelWrap">
+          <div class="wheel-rim"></div>
+          <canvas id="wheel" aria-label="转盘"></canvas>
+          <button class="hub" id="spinBtn" type="button">开转</button>
+        </div>
+      </div>
+      <div>
+        <div class="panel">
+          <h3>抽奖记录</h3>
+          <ul class="history" id="history"><li class="empty">还没转过，先来一次吧。</li></ul>
+        </div>
+        <div class="panel">
+          <h3>自定义奖项</h3>
+          <label class="label" for="prizeInput">一行一个，2 到 12 项</label>
+          <textarea id="prizeInput" spellcheck="false"></textarea>
+          <div class="row">
+            <button class="btn" id="applyPrizes" type="button">更新转盘</button>
+            <button class="btn ghost" id="resetPrizes" type="button">恢复默认</button>
+            <span class="note" id="prizeMsg" role="status"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot"><span>更多好玩</span><a href="/blindbox/">拆盲盒</a><a href="/fortune/">今日运势</a><a href="/">915800 游乐场 · 免费在线小游戏</a></footer>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalText">
+    <span class="label" id="modalLabel">恭喜抽中</span>
+    <strong id="modalText"></strong>
+    <button class="btn" id="modalOk" type="button">收下</button>
+  </div>
+</div>
+
+<canvas id="confetti"></canvas>
+
+<script>
+const $ = s => document.querySelector(s);
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- sound ---------- */
+let audio = null, soundOn = store.get('lucky.sound', true);
+const soundBtn = $('#soundBtn');
+function paintSound(){ soundBtn.textContent = '声音：' + (soundOn ? '开' : '关'); soundBtn.setAttribute('aria-pressed', soundOn); }
+paintSound();
+soundBtn.onclick = () => { soundOn = !soundOn; store.set('lucky.sound', soundOn); paintSound(); };
+function ensureAudio(){ if(!audio){ try{ audio = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} } if(audio && audio.state === 'suspended') audio.resume(); }
+function tone(freq, dur = .04, vol = .05, type = 'square'){
+  if(!soundOn || !audio) return;
+  const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur + .02);
+}
+function fanfare(){ [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, .18, .06, 'triangle'), i * 110)); }
+
+/* ---------- confetti ---------- */
+const cf = $('#confetti'), cx = cf.getContext('2d');
+let bits = [], cfRunning = false;
+function confetti(count = 140, colors = ['#f3c45a', '#c3362f', '#fbf2dc', '#3aa483', '#ff8a5c']){
+  if(reduceMotion) return;
+  const dpr = devicePixelRatio || 1;
+  cf.width = innerWidth * dpr; cf.height = innerHeight * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  for(let i = 0; i < count; i++){
+    bits.push({ x: innerWidth / 2 + (Math.random() - .5) * 80, y: innerHeight * .42, vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4,
+      w: 6 + Math.random() * 6, h: 8 + Math.random() * 8, r: Math.random() * 6, vr: (Math.random() - .5) * .3, c: colors[i % colors.length], life: 0 });
+  }
+  if(!cfRunning){ cfRunning = true; requestAnimationFrame(cfTick); }
+}
+function cfTick(){
+  cx.clearRect(0, 0, innerWidth, innerHeight);
+  bits = bits.filter(b => b.y < innerHeight + 40 && b.life < 260);
+  for(const b of bits){
+    b.vy += .32; b.vx *= .985; b.x += b.vx; b.y += b.vy; b.r += b.vr; b.life++;
+    cx.save(); cx.translate(b.x, b.y); cx.rotate(b.r); cx.scale(1, Math.cos(b.life * .2));
+    cx.fillStyle = b.c; cx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); cx.restore();
+  }
+  if(bits.length) requestAnimationFrame(cfTick); else { cfRunning = false; cx.clearRect(0, 0, innerWidth, innerHeight); }
+}
+
+/* ---------- modal ---------- */
+function showModal(label, text){
+  $('#modalLabel').textContent = label; $('#modalText').textContent = text;
+  $('#modal').hidden = false; $('#modalOk').focus();
+}
+$('#modalOk').onclick = () => { $('#modal').hidden = true; $('#spinBtn').focus(); };
+
+/* =================== WHEEL =================== */
+const DEFAULT_PRIZES = ['奶茶一杯', '再转一次', '红包 8.88', '谢谢参与', '零食大礼包', '今天不洗碗', '摸鱼半小时', '一等奖 · 免单'];
+const W = { list: store.get('lucky.prizes', DEFAULT_PRIZES), rot: 0, spinning: false, history: [] };
+const cvs = $('#wheel'), ctx = cvs.getContext('2d');
+const SEG = [['#c3362f', '#fbf2dc'], ['#fbe7b5', '#8c1c22'], ['#a21f26', '#f3c45a'], ['#f3c45a', '#5a0f13']];
+
+function segStyle(i, n){
+  if(n % 2 === 1 && i === n - 1) return ['#e07a3a', '#fff6e0'];
+  return SEG[i % (n % 4 === 2 ? 2 : 4)];
+}
+function splitLabel(s){
+  s = s.trim();
+  if(s.length <= 5) return [s];
+  const sp = s.search(/[\s·・]/);
+  if(sp > 0) return [s.slice(0, sp).trim(), s.slice(sp + 1).replace(/^[\s·・]+/, '').trim()].map(t => t.slice(0, 6));
+  const mid = Math.ceil(s.length / 2);
+  return [s.slice(0, mid), s.slice(mid, mid + 6)];
+}
+function drawWheel(){
+  const size = cvs.clientWidth; if(!size) return;
+  const dpr = devicePixelRatio || 1;
+  cvs.width = size * dpr; cvs.height = size * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const r = size / 2, n = W.list.length, seg = Math.PI * 2 / n;
+  ctx.clearRect(0, 0, size, size);
+  for(let i = 0; i < n; i++){
+    const a0 = -Math.PI / 2 + i * seg, [bg, fg] = segStyle(i, n);
+    ctx.beginPath(); ctx.moveTo(r, r); ctx.arc(r, r, r, a0, a0 + seg); ctx.closePath();
+    ctx.fillStyle = bg; ctx.fill();
+    ctx.strokeStyle = 'rgba(185,130,31,.9)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.save(); ctx.translate(r, r); ctx.rotate(a0 + seg / 2 + Math.PI / 2);
+    const lines = splitLabel(W.list[i]);
+    const fs = Math.max(12, Math.min(r * .11, (r * seg * .62) / Math.max(...lines.map(l => l.length)) ));
+    ctx.font = `${fs}px ${getComputedStyle(document.documentElement).getPropertyValue('--f-display')}`;
+    ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    lines.forEach((l, k) => ctx.fillText(l, 0, -r * .74 + k * fs * 1.15));
+    ctx.restore();
+  }
+  ctx.beginPath(); ctx.arc(r, r, r - 1, 0, Math.PI * 2); ctx.strokeStyle = '#b9821f'; ctx.lineWidth = 3; ctx.stroke();
+}
+function placeBulbs(){
+  const wrap = $('#wheelWrap'), N = 20;
+  for(let i = 0; i < N; i++){
+    const a = i / N * Math.PI * 2, b = document.createElement('span');
+    b.className = 'bulb' + (i % 2 ? ' alt' : '');
+    b.style.left = (50 + 47 * Math.cos(a)) + '%'; b.style.top = (50 + 47 * Math.sin(a)) + '%';
+    wrap.appendChild(b);
+  }
+}
+function pointerIndex(rot){ const n = W.list.length, a = ((-rot % 360) + 360) % 360; return Math.floor(a / (360 / n)) % n; }
+function spin(){
+  if(W.spinning || W.list.length < 2) return;
+  ensureAudio();
+  const n = W.list.length, seg = 360 / n, idx = Math.floor(Math.random() * n);
+  const jitter = (.15 + Math.random() * .7) * seg;
+  const target = ((-(idx * seg + jitter)) % 360 + 360) % 360;
+  const cur = ((W.rot % 360) + 360) % 360;
+  const start = W.rot, end = W.rot + 360 * 6 + ((target - cur) + 360) % 360;
+  const dur = reduceMotion ? 600 : 5200, t0 = performance.now();
+  let last = pointerIndex(start);
+  W.spinning = true; $('#spinBtn').disabled = true; $('#wheelWrap').classList.add('spinning');
+  const ease = t => 1 - Math.pow(1 - t, 4);
+  (function frame(now){
+    const t = Math.min(1, (now - t0) / dur), rot = start + (end - start) * ease(t);
+    cvs.style.transform = `rotate(${rot}deg)`;
+    const pi = pointerIndex(rot); if(pi !== last){ last = pi; tone(1300, .025, .04); }
+    if(t < 1) return requestAnimationFrame(frame);
+    W.rot = end; W.spinning = false; $('#spinBtn').disabled = false; $('#wheelWrap').classList.remove('spinning');
+    landed(W.list[pointerIndex(end)]);
+  })(t0);
+}
+function landed(prize){
+  const miss = /谢谢|没中|再接再厉/.test(prize);
+  W.history.unshift({ prize, at: new Date() }); W.history = W.history.slice(0, 20);
+  renderHistory();
+  if(miss){ tone(220, .3, .05, 'sawtooth'); showModal('差一点点', prize); }
+  else { fanfare(); confetti(); showModal('恭喜抽中', prize); }
+}
+function renderHistory(){
+  const ul = $('#history'); ul.innerHTML = '';
+  if(!W.history.length){ ul.innerHTML = '<li class="empty">还没转过，先来一次吧。</li>'; return; }
+  W.history.forEach(h => {
+    const li = document.createElement('li'), s = document.createElement('span'), t = document.createElement('time');
+    s.textContent = h.prize; t.textContent = h.at.toTimeString().slice(0, 8);
+    li.append(s, t); ul.appendChild(li);
+  });
+}
+function fillPrizeInput(){ $('#prizeInput').value = W.list.join('\n'); }
+$('#applyPrizes').onclick = () => {
+  const list = $('#prizeInput').value.split('\n').map(s => s.trim()).filter(Boolean);
+  const msg = $('#prizeMsg');
+  if(list.length < 2){ msg.textContent = '至少要 2 项。'; return; }
+  if(list.length > 12){ msg.textContent = `最多 12 项，现在有 ${list.length} 项。`; return; }
+  W.list = list; store.set('lucky.prizes', list); drawWheel(); msg.textContent = '转盘已更新。';
+};
+$('#resetPrizes').onclick = () => { W.list = DEFAULT_PRIZES.slice(); store.set('lucky.prizes', W.list); fillPrizeInput(); drawWheel(); $('#prizeMsg').textContent = '已恢复默认。'; };
+$('#spinBtn').onclick = spin;
+placeBulbs(); fillPrizeInput();
+addEventListener('resize', () => { if(!$('#room-wheel').hidden) drawWheel(); });
+
+addEventListener('keydown', e => { if(e.key === 'Escape' && !$('#modal').hidden) $('#modal').hidden = true; });
+drawWheel();
+(document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(drawWheel);
+</script>
+</body>
+</html>
