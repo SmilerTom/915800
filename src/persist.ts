@@ -6,7 +6,7 @@
 /** 需要备份的键：排行榜身份 + 各游戏的计数 + 语言 */
 export const KEEP = [
   'lb:player', 'lb:nick', 'lb:seen', 'lang',
-  'wooden-fish:merit', 'bubble-wrap:total', 'slime:eaten', 'jelly-match:best', 'football-bounce:best',
+  'wooden-fish:merit', 'bubble-wrap:total', 'slime:eaten', 'jelly-match:best', 'football-bounce:best', 'greedy-dragon:best',
 ] as const
 
 const COOKIE = 'p915'

@@ -141,6 +141,7 @@ export async function getBoard(game: string, force = false) {
 const LOCAL_KEY: Record<string, string> = {
   'jelly-match': 'jelly-match:best',
   'football-bounce': 'football-bounce:best',
+  'greedy-dragon': 'greedy-dragon:best',
   'bubble-wrap': 'bubble-wrap:total',
   'wooden-fish': 'wooden-fish:merit',
   slime: 'slime:eaten',

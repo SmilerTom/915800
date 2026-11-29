@@ -121,6 +121,22 @@ const de: Messages = {
   'game.football-bounce.board': 'Highscore',
   'game.football-bounce.unit': '',
 
+  'game.greedy-dragon.title': 'Gieriger Drache',
+  'game.greedy-dragon.desc': 'Steuere einen chinesischen Drachen zu leuchtenden Perlen, schnapp dir Goldbarren und beiß dich nicht selbst',
+  'game.greedy-dragon.board': 'Highscore',
+  'game.greedy-dragon.unit': '',
+  // ---------- greedy-dragon ----------
+  'gd.score': 'Punkte',
+  'gd.best': 'Rekord',
+  'gd.length': 'Länge',
+  'gd.restart': 'Neu starten',
+  'gd.tip': 'Pfeiltasten / WASD oder wischen zum Lenken · Leertaste für Pause · Durch die Ränder fliegen geht, nur nicht selbst beißen',
+  'gd.start': 'Pfeiltaste drücken oder wischen zum Losfliegen',
+  'gd.over': 'Der Drache ist müde',
+  'gd.again': 'Punkte {n} · Tippen für ein neues Spiel',
+  'gd.paused': 'Pause',
+  'gd.resume': 'Tippen zum Weiterspielen',
+
   // ---------- football-bounce ----------
   'fb.score': 'Punkte',
   'fb.best': 'Rekord',
@@ -201,5 +217,6 @@ const de: Messages = {
   'game.slime.howto': 'Wähle ein Essen aus der Leiste oder tippe irgendwo auf den Bildschirm, um eins zu werfen, und sieh zu, wie es im Bogen ins offene Maul des Schleims fliegt. Jedes Essen hat seine Reaktion: Chili macht ihn rot und dampfend, Eis lässt ihn zittern, Erdbeeren lassen Herzen sprühen, Wassermelone lässt ihn Kerne spucken und Burger blähen ihn auf – isst er zu viel, rülpst er. Stups ihn an, und er wackelt.',
   'game.port-strike.howto': 'Das Verteidigungssystem des Hafens ist außer Kontrolle und du bist der einzige Agent von Trupp 915. Kämpf dich durch Kai, Containerlager und Lagerhalle, schieß Patrouillendrohnen ab und halte an jedem der drei Relais die Interaktionstaste, um es zu kappen – dann ab zum Ende des Liegeplatzes ins Evakuierungsboot. Am PC: WASD zum Laufen, Maus zum Zielen, Linksklick schießt, Rechtsklick zielt über Kimme, R lädt nach, E kappt ein Relais, Shift sprintet. Am Handy: linker Daumen bewegt, rechts ziehen zum Umsehen, Bildschirmtasten schießen, zielen, laden nach und springen. Gamepads werden unterstützt; in den Einstellungen lassen sich Grafik, Empfindlichkeit und Sichtfeld ändern.',
   'game.football-bounce.howto': 'Der Ball liegt unten auf deinem Schläger. Bewege Maus oder Finger, um den Winkel festzulegen – die gepunktete Linie zeigt die Flugbahn samt Abprallern an den Wänden – und tippe zum Schießen. Trifft der Ball einen bunten Balken, prallt er zurück, also schiebe den Schläger hin und her, um ihn zu fangen. Je näher am Rand des Schlägers er landet, desto schräger fliegt er weg. Weiße, blaue und goldene Balken brechen mit einem Treffer und bringen 10, 20 und 30 Punkte. Orange Balken brauchen 2 Treffer für 60 Punkte, rote 3 Treffer für 120; die Punkte auf einem Balken zeigen, wie viele Treffer noch fehlen. Zerstöre 3 oder mehr Balken hintereinander, ohne den Schläger zu berühren, und deine Punkte verdoppeln sich. Du hast 3 Leben, und mit jedem Level wird der Ball etwas schneller. Am Computer gehen auch Pfeiltasten und Leertaste, P pausiert.',
+  'game.greedy-dragon.howto': 'Lenke den Drachen mit den Pfeiltasten, WASD oder durch Wischen über das Spielfeld. Jede leuchtende Perle bringt 10 Punkte und macht den Körper ein Glied länger. Nach ein paar Perlen tauchen ab und zu Goldbarren auf: Schnapp sie dir innerhalb von 7 Sekunden für 50 Punkte und zwei zusätzliche Glieder. Der goldene Ring um den Barren zeigt die verbleibende Zeit und blinkt kurz bevor er verschwindet. Der Drache kann über einen Rand hinaus fliegen und auf der anderen Seite wieder auftauchen, aber er kann nicht direkt umkehren und darf sich nie selbst beißen. Je mehr er frisst, desto schneller fliegt er. Leertaste oder P pausiert, ebenso ein Wechsel zu einer anderen Seite.',
 }
 export default de

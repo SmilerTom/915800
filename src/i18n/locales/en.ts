@@ -121,6 +121,22 @@ const en: Messages = {
   'game.football-bounce.board': 'Best score',
   'game.football-bounce.unit': '',
 
+  'game.greedy-dragon.title': 'Greedy Dragon',
+  'game.greedy-dragon.desc': 'Guide a Chinese dragon to gobble pearls, grab gold ingots fast and never bite your own tail',
+  'game.greedy-dragon.board': 'Best score',
+  'game.greedy-dragon.unit': '',
+  // ---------- greedy-dragon ----------
+  'gd.score': 'Score',
+  'gd.best': 'Best',
+  'gd.length': 'Length',
+  'gd.restart': 'Restart',
+  'gd.tip': 'Arrow keys / WASD or swipe to turn · Space to pause · Fly through walls, but don’t bite yourself',
+  'gd.start': 'Press an arrow key or swipe to fly',
+  'gd.over': 'The dragon is tired',
+  'gd.again': 'Score {n} · Tap to play again',
+  'gd.paused': 'Paused',
+  'gd.resume': 'Tap to resume',
+
   // ---------- football-bounce ----------
   'fb.score': 'Score',
   'fb.best': 'Best',
@@ -201,5 +217,6 @@ const en: Messages = {
   'game.slime.howto': 'Pick a snack from the tray or tap anywhere on screen to toss one, and watch it arc into the slime’s open mouth. Each food gets its own reaction: chili turns it red and steaming, ice makes it shiver, strawberries make hearts pop out, watermelon makes it spit seeds, and burgers puff it up — eat enough and it burps. Poke its body to watch it wobble.',
   'game.port-strike.howto': 'The port’s defense system has gone rogue and you are the only operative of Squad 915. Move through the docks, container yard and warehouse, shoot down patrolling drones, and hold the interact key at each of the three relays to cut them, then race to the end of the berth and board the evac boat. On desktop: WASD to move, mouse to aim, left click to fire, right click to aim down sights, R to reload, E to cut a relay, Shift to sprint. On phones: left thumb moves, drag on the right to look, and on-screen buttons fire, aim, reload and jump. Gamepads work too, and settings let you change quality, sensitivity and field of view.',
   'game.football-bounce.howto': 'The football sits on your paddle at the bottom. Move the mouse or your finger to set the angle — the dotted line shows the path, including bounces off the walls — then tap to shoot. When the ball hits a colored bar it bounces back, so slide your paddle to catch it; the closer to the paddle’s edge it lands, the sharper it flies off. White, blue and gold bars break in one hit for 10, 20 and 30 points. Orange bars take 2 hits for 60 points and red bars take 3 hits for 120; the dots on a bar show how many hits are left. Break 3 or more bars in a row without touching the paddle to double your points. You have 3 lives, and each cleared level makes the ball a little faster. On a computer you can also use the arrow keys and Space, and P pauses.',
+  'game.greedy-dragon.howto': 'Steer the dragon with the arrow keys, WASD, or by swiping on the board. Each glowing pearl is worth 10 points and adds one segment to its body. After a few pearls, gold ingots start to appear: grab one within 7 seconds for 50 points and two extra segments. The gold ring around an ingot shows the time left, and it blinks just before it vanishes. The dragon can fly off one edge and come back on the other, but it can’t turn straight back and it must never bite its own body. The more it eats, the faster it flies. Press Space or P to pause; switching away from the page pauses too.',
 }
 export default en

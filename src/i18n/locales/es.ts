@@ -121,6 +121,22 @@ const es: Messages = {
   'game.football-bounce.board': 'Mejor puntuación',
   'game.football-bounce.unit': '',
 
+  'game.greedy-dragon.title': 'Dragón Glotón',
+  'game.greedy-dragon.desc': 'Guía a un dragón chino para comer perlas, atrapa los lingotes de oro a tiempo y no te muerdas la cola',
+  'game.greedy-dragon.board': 'Mejor puntuación',
+  'game.greedy-dragon.unit': '',
+  // ---------- greedy-dragon ----------
+  'gd.score': 'Puntos',
+  'gd.best': 'Récord',
+  'gd.length': 'Largo',
+  'gd.restart': 'Reiniciar',
+  'gd.tip': 'Flechas / WASD o desliza para girar · Espacio para pausar · Atraviesa los bordes, pero no te muerdas',
+  'gd.start': 'Pulsa una flecha o desliza para volar',
+  'gd.over': 'El dragón está cansado',
+  'gd.again': 'Puntos {n} · Toca para jugar otra vez',
+  'gd.paused': 'Pausa',
+  'gd.resume': 'Toca para seguir',
+
   // ---------- football-bounce ----------
   'fb.score': 'Puntos',
   'fb.best': 'Récord',
@@ -201,5 +217,6 @@ const es: Messages = {
   'game.slime.howto': 'Elige una comida de la bandeja o toca cualquier parte de la pantalla para lanzarla y mira cómo vuela en arco hasta la boca abierta del slime. Cada comida provoca una reacción: la guindilla lo pone rojo y echando humo, el hielo lo hace tiritar, las fresas le sacan corazones, la sandía le hace escupir pepitas y la hamburguesa lo infla; si come mucho, eructa. Tócale el cuerpo y verás cómo rebota.',
   'game.port-strike.howto': 'El sistema de defensa del puerto se ha descontrolado y eres el único agente del Escuadrón 915. Recorre muelles, patio de contenedores y almacén, derriba los drones de patrulla y mantén pulsada la tecla de interacción en cada uno de los tres relés para cortarlos; después corre al final del atracadero y sube al bote de evacuación. En ordenador: WASD para moverte, ratón para apuntar, clic izquierdo para disparar, clic derecho para apuntar con la mira, R para recargar, E para cortar un relé y Shift para correr. En móvil: el pulgar izquierdo mueve, arrastra a la derecha para mirar y los botones en pantalla disparan, apuntan, recargan y saltan. También admite mando, y en ajustes puedes cambiar calidad, sensibilidad y campo de visión.',
   'game.football-bounce.howto': 'El balón está sobre tu pala en la parte de abajo. Mueve el ratón o el dedo para elegir el ángulo: la línea de puntos muestra la trayectoria, incluidos los rebotes en las paredes, y toca para disparar. Cuando el balón golpea una barra de color rebota, así que mueve la pala para atraparlo; cuanto más cerca del borde de la pala lo recibas, más inclinado saldrá. Las barras blancas, azules y doradas se rompen de un golpe y dan 10, 20 y 30 puntos. Las naranjas necesitan 2 golpes y dan 60, y las rojas 3 golpes y dan 120; los puntitos de cada barra indican los golpes que faltan. Rompe 3 o más barras seguidas sin tocar la pala para duplicar los puntos. Tienes 3 vidas y el balón va un poco más rápido en cada nivel. En el ordenador también puedes usar las flechas y Espacio, y P pausa el juego.',
+  'game.greedy-dragon.howto': 'Dirige al dragón con las flechas, WASD o deslizando el dedo sobre el tablero. Cada perla brillante vale 10 puntos y añade un segmento a su cuerpo. Tras unas cuantas perlas empiezan a aparecer lingotes de oro: atrápalos en 7 segundos para ganar 50 puntos y dos segmentos más. El aro dorado alrededor del lingote marca el tiempo restante y parpadea justo antes de desaparecer. El dragón puede salir por un borde y volver por el contrario, pero no puede dar media vuelta ni morder su propio cuerpo. Cuanto más come, más rápido vuela. Pulsa Espacio o P para pausar; cambiar de página también lo pausa.',
 }
 export default es

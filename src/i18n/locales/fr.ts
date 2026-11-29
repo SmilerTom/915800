@@ -121,6 +121,22 @@ const fr: Messages = {
   'game.football-bounce.board': 'Meilleur score',
   'game.football-bounce.unit': '',
 
+  'game.greedy-dragon.title': 'Dragon Glouton',
+  'game.greedy-dragon.desc': 'Guidez un dragon chinois pour avaler des perles, attrapez les lingots d’or à temps et ne vous mordez pas la queue',
+  'game.greedy-dragon.board': 'Meilleur score',
+  'game.greedy-dragon.unit': '',
+  // ---------- greedy-dragon ----------
+  'gd.score': 'Score',
+  'gd.best': 'Record',
+  'gd.length': 'Longueur',
+  'gd.restart': 'Recommencer',
+  'gd.tip': 'Flèches / WASD ou glissez pour tourner · Espace pour la pause · Traversez les bords, mais ne vous mordez pas',
+  'gd.start': 'Appuyez sur une flèche ou glissez pour décoller',
+  'gd.over': 'Le dragon est fatigué',
+  'gd.again': 'Score {n} · Touchez pour rejouer',
+  'gd.paused': 'Pause',
+  'gd.resume': 'Touchez pour reprendre',
+
   // ---------- football-bounce ----------
   'fb.score': 'Score',
   'fb.best': 'Record',
@@ -201,5 +217,6 @@ const fr: Messages = {
   'game.slime.howto': 'Choisissez un aliment dans le plateau ou touchez n’importe où pour en lancer un, et regardez-le filer en arc jusqu’à la bouche grande ouverte du slime. Chaque aliment a sa réaction : le piment le rend rouge et fumant, la glace le fait grelotter, la fraise fait jaillir des cœurs, la pastèque lui fait cracher des pépins et le burger le fait gonfler — s’il mange trop, il rote. Touchez son corps pour le voir gigoter.',
   'game.port-strike.howto': 'Le système de défense du port s’est déréglé et vous êtes le seul agent de l’escouade 915. Traversez quais, parc à conteneurs et entrepôt, abattez les drones de patrouille et maintenez la touche d’interaction sur chacun des trois relais pour les couper, puis foncez au bout du poste d’amarrage pour embarquer. Sur ordinateur : WASD pour bouger, souris pour viser, clic gauche pour tirer, clic droit pour viser à la lunette, R pour recharger, E pour couper un relais, Maj pour sprinter. Sur mobile : le pouce gauche déplace, glissez à droite pour regarder, et les boutons à l’écran tirent, visent, rechargent et sautent. Manette prise en charge ; les réglages permettent de changer qualité, sensibilité et champ de vision.',
   'game.football-bounce.howto': 'Le ballon est posé sur votre raquette en bas de l’écran. Bougez la souris ou le doigt pour choisir l’angle : la ligne pointillée montre la trajectoire, rebonds sur les murs compris, puis touchez pour tirer. Quand le ballon frappe une barre colorée, il revient : déplacez la raquette pour le rattraper. Plus il touche près du bord de la raquette, plus il repart en biais. Les barres blanches, bleues et dorées se cassent en un coup et rapportent 10, 20 et 30 points. Les orange demandent 2 coups pour 60 points et les rouges 3 coups pour 120 ; les points sur une barre indiquent les coups restants. Cassez 3 barres ou plus d’affilée sans toucher la raquette pour doubler vos points. Vous avez 3 vies et le ballon accélère un peu à chaque niveau. Sur ordinateur, les flèches et la barre Espace marchent aussi, et P met en pause.',
+  'game.greedy-dragon.howto': 'Dirigez le dragon avec les flèches, WASD ou en glissant sur le plateau. Chaque perle lumineuse rapporte 10 points et ajoute un segment au corps. Après quelques perles, des lingots d’or apparaissent : attrapez-les en moins de 7 secondes pour 50 points et deux segments de plus. L’anneau doré autour du lingot indique le temps restant et clignote juste avant qu’il disparaisse. Le dragon peut sortir par un bord et revenir par l’autre, mais il ne peut pas faire demi-tour ni mordre son propre corps. Plus il mange, plus il vole vite. Espace ou P met en pause, et changer de page aussi.',
 }
 export default fr

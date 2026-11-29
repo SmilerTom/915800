@@ -121,6 +121,22 @@ const pt: Messages = {
   'game.football-bounce.board': 'Melhor pontuação',
   'game.football-bounce.unit': '',
 
+  'game.greedy-dragon.title': 'Dragão Guloso',
+  'game.greedy-dragon.desc': 'Guie um dragão chinês para comer pérolas, pegue os lingotes de ouro a tempo e não morda a própria cauda',
+  'game.greedy-dragon.board': 'Melhor pontuação',
+  'game.greedy-dragon.unit': '',
+  // ---------- greedy-dragon ----------
+  'gd.score': 'Pontos',
+  'gd.best': 'Recorde',
+  'gd.length': 'Tamanho',
+  'gd.restart': 'Reiniciar',
+  'gd.tip': 'Setas / WASD ou deslize para virar · Espaço para pausar · Atravesse as bordas, mas não se morda',
+  'gd.start': 'Aperte uma seta ou deslize para voar',
+  'gd.over': 'O dragão cansou',
+  'gd.again': 'Pontos {n} · Toque para jogar de novo',
+  'gd.paused': 'Pausado',
+  'gd.resume': 'Toque para continuar',
+
   // ---------- football-bounce ----------
   'fb.score': 'Pontos',
   'fb.best': 'Recorde',
@@ -201,5 +217,6 @@ const pt: Messages = {
   'game.slime.howto': 'Escolha uma comida na bandeja ou toque em qualquer lugar da tela para jogar uma, e veja ela voar em arco até a boca aberta do slime. Cada comida gera uma reação: pimenta deixa ele vermelho e soltando fumaça, gelo faz tremer, morango faz brotar corações, melancia faz cuspir sementes e hambúrguer faz ele inchar — se comer muito, ele arrota. Cutuque o corpo dele para vê-lo balançar.',
   'game.port-strike.howto': 'O sistema de defesa do porto saiu do controle e você é o único agente do Esquadrão 915. Atravesse cais, pátio de contêineres e armazém, derrube os drones de patrulha e segure a tecla de interação em cada um dos três relés para cortá-los; depois corra até o fim do berço e embarque no bote de fuga. No computador: WASD para mover, mouse para mirar, clique esquerdo para atirar, clique direito para mirar com a mira, R para recarregar, E para cortar um relé e Shift para correr. No celular: o polegar esquerdo move, arraste à direita para olhar e os botões na tela atiram, miram, recarregam e pulam. Também funciona com controle, e nas configurações dá para mudar qualidade, sensibilidade e campo de visão.',
   'game.football-bounce.howto': 'A bola fica sobre a sua raquete, na parte de baixo. Mova o mouse ou o dedo para escolher o ângulo: a linha pontilhada mostra o caminho, incluindo os quiques nas paredes, e toque para chutar. Quando a bola acerta uma barra colorida ela volta, então mova a raquete para pegá-la; quanto mais perto da ponta da raquete, mais inclinada ela sai. Barras brancas, azuis e douradas quebram com um toque e valem 10, 20 e 30 pontos. As laranjas precisam de 2 toques e valem 60, e as vermelhas de 3 toques e valem 120; os pontinhos na barra mostram quantos toques faltam. Quebre 3 ou mais barras seguidas sem tocar na raquete para dobrar os pontos. Você tem 3 vidas e a bola fica um pouco mais rápida a cada fase. No computador também dá para usar as setas e o Espaço, e P pausa.',
+  'game.greedy-dragon.howto': 'Controle o dragão com as setas, WASD ou deslizando o dedo no tabuleiro. Cada pérola brilhante vale 10 pontos e aumenta o corpo em um segmento. Depois de algumas pérolas, lingotes de ouro começam a aparecer: pegue em até 7 segundos para ganhar 50 pontos e dois segmentos. O anel dourado em volta do lingote mostra o tempo restante e pisca antes de sumir. O dragão pode sair por uma borda e voltar pela outra, mas não pode dar meia-volta nem morder o próprio corpo. Quanto mais come, mais rápido voa. Aperte Espaço ou P para pausar; trocar de página também pausa.',
 }
 export default pt
