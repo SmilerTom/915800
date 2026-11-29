@@ -16,6 +16,7 @@ const es: Messages = {
   'footer.terms': 'Términos de uso',
   'footer.links': 'Enlaces',
   'footer.pindou': 'Creador de patrones de cuentas',
+  'footer.lucky': 'Ruleta de la suerte y caja sorpresa',
 
   'home.pill': 'Juegos antiestrés · Sin descargas · Juega ya',
   'home.sub1': 'Minijuegos para móvil y PC',

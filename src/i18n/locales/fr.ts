@@ -16,6 +16,7 @@ const fr: Messages = {
   'footer.terms': 'Conditions d’utilisation',
   'footer.links': 'Liens',
   'footer.pindou': 'Créateur de motifs en perles',
+  'footer.lucky': 'Roue de la fortune et boîte mystère',
 
   'home.pill': 'Jeux anti-stress · Sans téléchargement · On joue direct',
   'home.sub1': 'Des mini-jeux pour mobile et PC',

@@ -137,7 +137,7 @@ ${otherGames()}`
   const footer = `<footer>
 <nav>${INFO.map(p => `<a href="${pathOf({ name: 'info', page: p }, l)}">${esc(t(`footer.${p}`))}</a>`).join(' · ')}</nav>
 <nav>${LANGS.map(x => `<a href="${pathOf(r, x)}" hreflang="${x.hreflang}" lang="${x.code}">${esc(LABELS[x.code])}</a>`).join(' · ')}</nav>
-<nav>${esc(t('footer.links'))}：<a href="/pindou/">${esc(t('footer.pindou'))}</a></nav>
+<nav>${esc(t('footer.links'))}：<a href="/pindou/">${esc(t('footer.pindou'))}</a> · <a href="/lucky/">${esc(t('footer.lucky'))}</a></nav>
 </footer>`
 
   const alternates = LANGS.map(x => `<link rel="alternate" hreflang="${x.hreflang}" href="${SITE + pathOf(r, x)}" />`).join('\n    ') +
@@ -226,9 +226,9 @@ ${links}
   </url>`
   }),
 )
-// 独立工具页（public/pindou/，不走 Vue 路由）
-entries.push(`  <url>
-    <loc>${SITE}/pindou/</loc>
+// 独立工具页（public/pindou/、public/lucky/，不走 Vue 路由）
+for (const p of ['pindou', 'lucky']) entries.push(`  <url>
+    <loc>${SITE}/${p}/</loc>
     <lastmod>${today}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>

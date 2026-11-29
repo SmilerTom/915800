@@ -16,6 +16,7 @@ const zhTW: Messages = {
   'footer.terms': '使用條款',
   'footer.links': '友情連結',
   'footer.pindou': '豆格拼豆工坊',
+  'footer.lucky': '好運小舖 · 轉盤盲盒運勢',
 
   'home.pill': '紓壓小遊戲 · 免安裝 · 打開就玩',
   'home.sub1': '手機電腦都能玩的',

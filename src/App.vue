@@ -43,6 +43,7 @@ const dockItems = computed(() => [
 // 页脚友情链接：新增一项就在这里加一行（label 是 i18n 的 key）
 const FRIEND_LINKS = [
   { label: 'footer.pindou', href: '/pindou/' },
+  { label: 'footer.lucky', href: '/lucky/' },
 ] as const
 
 const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches

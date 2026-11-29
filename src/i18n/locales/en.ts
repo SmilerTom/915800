@@ -16,6 +16,7 @@ const en: Messages = {
   'footer.terms': 'Terms of Use',
   'footer.links': 'Links',
   'footer.pindou': 'Bead Pattern Maker',
+  'footer.lucky': 'Lucky Wheel & Blind Box',
 
   'home.pill': 'Stress-relief games · No download · Just play',
   'home.sub1': 'Mini games for phone & PC that are',
