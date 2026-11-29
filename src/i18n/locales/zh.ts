@@ -88,7 +88,7 @@ const zh = {
   'about.p2': '这里专注于简单好上手的解压小游戏，正在一款一款慢慢做出来。',
   'about.h2': '运营者',
   'about.h3': '联系我们',
-  'about.p3': '意见、建议或 Bug 反馈，欢迎通过邮件联系（邮箱待补充）。',
+  'about.p3': '意见、建议或 Bug 反馈，欢迎发邮件到 <a href="mailto:cc377121930@gmail.com">cc377121930@gmail.com</a>，我们会尽快回复。',
   'privacy.title': '隐私政策',
   'privacy.h1': '收集的信息',
   'privacy.p1': '本站不要求注册，也不收集姓名、手机号等个人信息。',

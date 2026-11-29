@@ -89,7 +89,7 @@ const pt: Messages = {
   'about.p2': 'Focamos em jogos antiestresse simples, feitos um de cada vez.',
   'about.h2': 'Responsável',
   'about.h3': 'Contato',
-  'about.p3': 'Sugestões, ideias ou bugs: fale com a gente por e-mail (endereço em breve).',
+  'about.p3': 'Sugestões, ideias ou bugs: escreva para <a href="mailto:cc377121930@gmail.com">cc377121930@gmail.com</a>. Respondemos o mais rápido possível.',
   'privacy.title': 'Política de privacidade',
   'privacy.h1': 'Informações coletadas',
   'privacy.p1': 'Não é preciso cadastro e não coletamos dados pessoais como nome ou telefone.',

@@ -89,7 +89,7 @@ const de: Messages = {
   'about.p2': 'Wir konzentrieren uns auf einfache Anti-Stress-Spiele und bauen sie eins nach dem anderen.',
   'about.h2': 'Betreiber',
   'about.h3': 'Kontakt',
-  'about.p3': 'Feedback, Ideen oder Fehlerberichte gerne per E-Mail (Adresse folgt).',
+  'about.p3': 'Feedback, Ideen oder Fehlerberichte gerne an <a href="mailto:cc377121930@gmail.com">cc377121930@gmail.com</a>. Wir antworten so schnell wie möglich.',
   'privacy.title': 'Datenschutzerklärung',
   'privacy.h1': 'Erhobene Daten',
   'privacy.p1': 'Eine Anmeldung ist nicht nötig, und wir erheben keine personenbezogenen Daten wie Name oder Telefonnummer.',

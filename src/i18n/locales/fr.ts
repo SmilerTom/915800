@@ -89,7 +89,7 @@ const fr: Messages = {
   'about.p2': 'Nous créons des jeux anti-stress simples, un par un.',
   'about.h2': 'Éditeur',
   'about.h3': 'Contact',
-  'about.p3': 'Avis, idées ou bugs : écrivez-nous par e-mail (adresse bientôt disponible).',
+  'about.p3': 'Avis, idées ou bugs : écrivez-nous à <a href="mailto:cc377121930@gmail.com">cc377121930@gmail.com</a>. Nous répondons dès que possible.',
   'privacy.title': 'Politique de confidentialité',
   'privacy.h1': 'Données collectées',
   'privacy.p1': 'Aucune inscription n’est requise et nous ne collectons pas de données personnelles comme votre nom ou votre numéro de téléphone.',

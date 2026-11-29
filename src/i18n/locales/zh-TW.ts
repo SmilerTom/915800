@@ -89,7 +89,7 @@ const zhTW: Messages = {
   'about.p2': '這裡專注於簡單好上手的紓壓小遊戲，正一款一款慢慢做出來。',
   'about.h2': '經營者',
   'about.h3': '聯絡我們',
-  'about.p3': '意見、建議或 Bug 回報，歡迎透過電子郵件聯絡（信箱待補充）。',
+  'about.p3': '意見、建議或 Bug 回報，歡迎寄信到 <a href="mailto:cc377121930@gmail.com">cc377121930@gmail.com</a>，我們會盡快回覆。',
   'privacy.title': '隱私權政策',
   'privacy.h1': '蒐集的資訊',
   'privacy.p1': '本站不需要註冊，也不蒐集姓名、電話等個人資訊。',

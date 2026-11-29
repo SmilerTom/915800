@@ -89,7 +89,7 @@ const en: Messages = {
   'about.p2': 'We focus on simple, easy-to-pick-up stress-relief games, built one at a time.',
   'about.h2': 'Operator',
   'about.h3': 'Contact',
-  'about.p3': 'Feedback, ideas or bug reports are welcome by email (address coming soon).',
+  'about.p3': 'Feedback, ideas or bug reports are welcome at <a href="mailto:cc377121930@gmail.com">cc377121930@gmail.com</a>. We reply as soon as we can.',
   'privacy.title': 'Privacy Policy',
   'privacy.h1': 'Information we collect',
   'privacy.p1': 'No sign-up is required, and we do not collect personal information such as your name or phone number.',

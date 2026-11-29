@@ -22,7 +22,7 @@ const title = (p: 'about' | 'privacy' | 'terms') => t(`${p}.title`)
           <h2>{{ t('about.h2') }}</h2>
           <p>915800.xyz</p>
           <h2>{{ t('about.h3') }}</h2>
-          <p>{{ t('about.p3') }}</p>
+          <p v-html="t('about.p3')" />
         </template>
         <template v-else-if="page === 'privacy'">
           <h2>{{ t('privacy.h1') }}</h2>
