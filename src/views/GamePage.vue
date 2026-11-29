@@ -6,7 +6,7 @@ import GameIcon from '../components/GameIcon.vue'
 import { GAMES, TAG_LABEL, type Game } from '../data/games'
 import { openGame } from '../store'
 import { t, type MsgKey } from '../i18n'
-import { pathOf, onLink } from '../router'
+import { pathOf, onLink, navigate } from '../router'
 
 const props = defineProps<{ slug: string }>()
 const game = computed<Game | undefined>(() => GAMES.find(g => g.slug === props.slug))
@@ -49,13 +49,13 @@ const howto = computed(() => t(`game.${props.slug}.howto` as MsgKey))
         <h2>{{ t('gp.more') }}</h2>
         <ul>
           <li v-for="g in others" :key="g.slug">
-            <a :href="pathOf({ name: 'game', slug: g.slug })" class="gp__card glass" @click="onLink($event, { name: 'game', slug: g.slug })">
+            <div role="link" tabindex="0" class="gp__card glass" @click="navigate({ name: 'game', slug: g.slug })" @keydown.enter.prevent="navigate({ name: 'game', slug: g.slug })">
               <GameIcon :game="g" :size="48" />
               <span>
                 <b>{{ g.title }}</b>
                 <small>{{ g.desc }}</small>
               </span>
-            </a>
+            </div>
           </li>
         </ul>
       </section>
@@ -99,7 +99,7 @@ const howto = computed(() => t(`game.${props.slug}.howto` as MsgKey))
 .gp__text p { margin: 0; color: #cdc8e6; line-height: 1.9; }
 .gp__more { margin-top: 12px; }
 .gp__more ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-.gp__card { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; text-decoration: none; transition: transform .2s, border-color .2s; }
+.gp__card { cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; text-decoration: none; transition: transform .2s, border-color .2s; }
 .gp__card:hover { transform: translateY(-2px); border-color: var(--line-strong); }
 .gp__card span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .gp__card small { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

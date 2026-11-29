@@ -6,7 +6,6 @@ import GameIcon from './GameIcon.vue'
 import { TAG_LABEL, type Game } from '../data/games'
 import { favorites, toggleFav, openGame } from '../store'
 import { t } from '../i18n'
-import { pathOf } from '../router'
 
 const props = defineProps<{ game: Game }>()
 const fav = computed(() => favorites.value.includes(props.game.slug))
@@ -20,7 +19,15 @@ const fav = computed(() => favorites.value.includes(props.game.slug))
     :border-glow="0.8"
     theme="dark"
   >
-    <a :href="pathOf({ name: 'game', slug: game.slug })" class="gcard__link" @click="(e: MouseEvent) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); openGame(game.slug) } }">
+    <!-- 不用 <a href>：鼠标悬停时浏览器角落不显示网址（给搜索引擎的链接在构建生成的静态页和 sitemap 里） -->
+    <div
+      role="link"
+      tabindex="0"
+      class="gcard__link"
+      :aria-label="game.title"
+      @click="openGame(game.slug)"
+      @keydown.enter.prevent="openGame(game.slug)"
+    >
       <span class="gcard__art" :style="{ '--c1': game.colors[0], '--c2': game.colors[1] }">
         <component :is="game.cover" v-if="game.cover" class="gcard__cover" />
         <GameIcon v-else :game="game" :size="76" />
@@ -34,7 +41,7 @@ const fav = computed(() => favorites.value.includes(props.game.slug))
           <span v-for="tg in game.tags" :key="tg" class="gcard__tag">{{ TAG_LABEL[tg] }}</span>
         </span>
       </span>
-    </a>
+    </div>
     <button
       type="button"
       class="gcard__fav"
@@ -59,7 +66,10 @@ const fav = computed(() => favorites.value.includes(props.game.slug))
   transition: transform .35s cubic-bezier(.2,.8,.2,1);
 }
 .gcard:hover { transform: translateY(-4px); }
+/* 键盘 Tab 选中时有描边 */
+.gcard__link:focus-visible { box-shadow: inset 0 0 0 2px var(--accent-2); }
 .gcard__link {
+  cursor: pointer; outline: none; border-radius: var(--radius);
   position: relative; z-index: 2;
   display: flex; flex-direction: column; height: 100%;
   text-decoration: none; color: inherit;

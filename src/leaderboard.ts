@@ -118,3 +118,26 @@ export async function getMyRank(game: string): Promise<MyRank | null> {
   const rows = await rpc<MyRank[]>('get_my_rank', { p_game: game, p_player: playerId() })
   return rows[0] ?? null
 }
+
+// ---------------------------------------------------------------- 本地计数丢了，从服务器找回
+// 每个游戏在本地存计数的键（和各游戏组件里保持一致）
+const LOCAL_KEY: Record<string, string> = {
+  'jelly-match': 'jelly-match:best',
+  'bubble-wrap': 'bubble-wrap:total',
+  'wooden-fish': 'wooden-fish:merit',
+  slime: 'slime:eaten',
+}
+
+/** 服务器上的分数比本地大（比如手机浏览器清了数据），就用服务器的补回本地 */
+async function restoreFromServer() {
+  if (!boardEnabled || !localStorage.getItem(PLAYER_KEY)) return
+  await Promise.all(Object.entries(LOCAL_KEY).map(async ([game, key]) => {
+    try {
+      const mine = await getMyRank(game)
+      const local = Number(localStorage.getItem(key)) || 0
+      if (mine && mine.score > local) localStorage.setItem(key, String(mine.score))
+      if (mine) known.set(game, Math.max(known.get(game) ?? 0, mine.score))
+    } catch { /* 网络不好就算了，下次再试 */ }
+  }))
+}
+if (typeof window !== 'undefined') restoreFromServer()
