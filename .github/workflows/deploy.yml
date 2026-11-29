@@ -25,6 +25,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # 和线上旧版对比，记下内容变了的页面（部署后推给搜索引擎）
+      - run: node scripts/search-ping.ts diff
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: changed-urls
+          path: changed-urls.txt
+          if-no-files-found: ignore
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
@@ -37,3 +45,20 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+  ping:
+    # 部署好以后通知搜索引擎（IndexNow；配置了 BAIDU_TOKEN 时也推百度）。推送失败不影响部署结果
+    needs: deploy
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: changed-urls
+        continue-on-error: true
+      - run: node scripts/search-ping.ts push
+        env:
+          BAIDU_TOKEN: ${{ secrets.BAIDU_TOKEN }}
