@@ -10,9 +10,8 @@
 --   * 两张表都开 RLS 且不写策略 → 浏览器只能调用下面的函数，不能直接读写表
 --   * 玩家 ID 是浏览器本地随机生成的 UUID，任何接口都不返回别人的 ID
 --
--- 旧版 scores 表（每个游戏每个玩家一行）会自动搬进 players，旧表保留作备份。
--- 旧接口 submit_score / get_leaderboard / get_my_rank 暂时保留为“转接”，
--- 新前端上线一两天后可以执行文件最后被注释掉的清理语句。
+-- 旧版 scores 表如果还在，会自动搬进 players。
+-- 2026-11-29 已执行 cleanup_v1.sql：旧表和旧接口都已删除。
 
 -- ================================================================ 游戏清单
 create table if not exists public.games (
@@ -230,49 +229,3 @@ revoke all on function public.get_me(uuid) from public;
 grant execute on function public.submit_scores(uuid, text, jsonb) to anon, authenticated;
 grant execute on function public.get_board(text, uuid) to anon, authenticated;
 grant execute on function public.get_me(uuid) to anon, authenticated;
-
--- ================================================================ 旧接口转接（过渡用）
--- 执行完本文件到新前端上线之间，旧网页还在调用这三个函数，这里改成读写 players，分数不会丢。
-create or replace function public.submit_score(p_game text, p_player uuid, p_nickname text, p_score bigint)
-returns void
-language sql
-security definer
-set search_path = public
-as $$
-  select public.submit_scores(p_player, p_nickname, jsonb_build_object(p_game, p_score));
-$$;
-
-create or replace function public.get_leaderboard(p_game text, p_player uuid default null, p_limit int default 20)
-returns table (rank bigint, nickname text, score bigint, is_me boolean)
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select row_number() over (order by (s -> p_game ->> 0)::bigint desc, (s -> p_game ->> 1)::bigint),
-         nick, (s -> p_game ->> 0)::bigint, (p_player is not null and player = p_player)
-  from players
-  where s ? p_game
-  order by (s -> p_game ->> 0)::bigint desc, (s -> p_game ->> 1)::bigint
-  limit least(greatest(p_limit, 1), 50);
-$$;
-
-create or replace function public.get_my_rank(p_game text, p_player uuid)
-returns table (rank bigint, score bigint, total bigint)
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select (x -> 'me' ->> 0)::bigint, (x -> 'me' ->> 1)::bigint, (x -> 'me' ->> 2)::bigint
-  from (select public.get_board(p_game, p_player) as x) q
-  where x -> 'me' is not null and x -> 'me' <> 'null'::jsonb;
-$$;
-
--- ================================================================ 新前端上线后再执行（可选清理）
--- drop function if exists public.submit_score(text, uuid, text, bigint);
--- drop function if exists public.get_leaderboard(text, uuid, int);
--- drop function if exists public.get_my_rank(text, uuid);
--- drop trigger if exists scores_fill_extra on public.scores;
--- drop function if exists public.scores_fill_extra();
--- drop table if exists public.scores;   -- 确认 players 里数据都在之后再删
