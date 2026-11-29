@@ -43,7 +43,9 @@ insert into public.games (slug, rate, cap) values
   ('wooden-fish', 20,   100000000),
   ('slime',       6,    100000000),
   ('football-bounce', null, 5000000),
-  ('greedy-dragon',   null, 5000000)
+  ('greedy-dragon',   null, 5000000),
+  ('sichuan-mahjong', null, 100000000),
+  ('texas-holdem',    null, 1000000000)
 on conflict (slug) do update set rate = excluded.rate, cap = excluded.cap;
 
 -- ================================================================ 玩家（一人一行）

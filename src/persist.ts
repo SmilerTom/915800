@@ -7,6 +7,7 @@
 export const KEEP = [
   'lb:player', 'lb:nick', 'lb:seen', 'lang',
   'wooden-fish:merit', 'bubble-wrap:total', 'slime:eaten', 'jelly-match:best', 'football-bounce:best', 'greedy-dragon:best',
+  'sichuan-mahjong:best', 'texas-holdem:best',
 ] as const
 
 const COOKIE = 'p915'
