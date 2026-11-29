@@ -14,6 +14,8 @@ const ja: Messages = {
   'footer.about': 'サイトについて · お問い合わせ',
   'footer.privacy': 'プライバシーポリシー',
   'footer.terms': '利用規約',
+  'footer.links': 'リンク',
+  'footer.pindou': 'アイロンビーズ図案メーカー',
 
   'home.pill': 'ストレス解消ゲーム · インストール不要 · すぐ遊べる',
   'home.sub1': 'スマホでもPCでも遊べる',

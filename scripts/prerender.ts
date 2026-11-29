@@ -137,6 +137,7 @@ ${otherGames()}`
   const footer = `<footer>
 <nav>${INFO.map(p => `<a href="${pathOf({ name: 'info', page: p }, l)}">${esc(t(`footer.${p}`))}</a>`).join(' · ')}</nav>
 <nav>${LANGS.map(x => `<a href="${pathOf(r, x)}" hreflang="${x.hreflang}" lang="${x.code}">${esc(LABELS[x.code])}</a>`).join(' · ')}</nav>
+<nav>${esc(t('footer.links'))}：<a href="/pindou/">${esc(t('footer.pindou'))}</a></nav>
 </footer>`
 
   const alternates = LANGS.map(x => `<link rel="alternate" hreflang="${x.hreflang}" href="${SITE + pathOf(r, x)}" />`).join('\n    ') +
@@ -225,6 +226,13 @@ ${links}
   </url>`
   }),
 )
+// 独立工具页（public/pindou/，不走 Vue 路由）
+entries.push(`  <url>
+    <loc>${SITE}/pindou/</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>`)
 writeFileSync(
   join(DIST, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>

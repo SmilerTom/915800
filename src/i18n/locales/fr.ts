@@ -14,6 +14,8 @@ const fr: Messages = {
   'footer.about': 'À propos · Contact',
   'footer.privacy': 'Confidentialité',
   'footer.terms': 'Conditions d’utilisation',
+  'footer.links': 'Liens',
+  'footer.pindou': 'Créateur de motifs en perles',
 
   'home.pill': 'Jeux anti-stress · Sans téléchargement · On joue direct',
   'home.sub1': 'Des mini-jeux pour mobile et PC',

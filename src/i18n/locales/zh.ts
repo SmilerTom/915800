@@ -13,6 +13,8 @@ const zh = {
   'footer.about': '关于本站 · 联系我们',
   'footer.privacy': '隐私政策',
   'footer.terms': '用户协议',
+  'footer.links': '友情链接',
+  'footer.pindou': '豆格拼豆工坊',
 
   'home.pill': '解压小游戏 · 免安装 · 打开就玩',
   'home.sub1': '手机电脑都能玩的',

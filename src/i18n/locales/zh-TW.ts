@@ -14,6 +14,8 @@ const zhTW: Messages = {
   'footer.about': '關於本站 · 聯絡我們',
   'footer.privacy': '隱私權政策',
   'footer.terms': '使用條款',
+  'footer.links': '友情連結',
+  'footer.pindou': '豆格拼豆工坊',
 
   'home.pill': '紓壓小遊戲 · 免安裝 · 打開就玩',
   'home.sub1': '手機電腦都能玩的',

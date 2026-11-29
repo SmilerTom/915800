@@ -14,6 +14,8 @@ const es: Messages = {
   'footer.about': 'Acerca de · Contacto',
   'footer.privacy': 'Política de privacidad',
   'footer.terms': 'Términos de uso',
+  'footer.links': 'Enlaces',
+  'footer.pindou': 'Creador de patrones de cuentas',
 
   'home.pill': 'Juegos antiestrés · Sin descargas · Juega ya',
   'home.sub1': 'Minijuegos para móvil y PC',

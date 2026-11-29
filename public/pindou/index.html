@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>豆格拼豆工坊</title>
+<meta name="description" content="免费在线拼豆图纸生成器：上传图片，选择拼豆规格、色板和尺寸，生成带坐标刻度的图纸、逐行拼装指引和用色清单，可下载 PNG / CSV / TXT。">
+<link rel="canonical" href="https://915800.xyz/pindou/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta property="og:title" content="豆格拼豆工坊">
+<meta property="og:url" content="https://915800.xyz/pindou/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=DM+Mono:wght@400;500&display=swap">
+</head>
+<body>
+<style>
+html,body{margin:0}img{max-width:100%}
+/* Layout: tool bench — controls column on the left as numbered steps, the pegboard stage on the right. */
+:root{
+  --bg:#F3F5FA; --panel:#FFFFFF; --ink:#181B2A; --muted:#5E6478; --line:#DDE2EC;
+  --accent:#F2306F; --accent-ink:#FFFFFF; --soft:#FFE4EE;
+  --board:#E6EAF2; --peg:#C7CEDC; --ok:#1E9A4B;
+  --bgrid:rgba(24,27,42,.22); --bgrid5:rgba(24,27,42,.38); --bgrid10:rgba(24,27,42,.6);
+  --display:"ZCOOL KuaiLe","PingFang SC","Hiragino Sans GB",system-ui,sans-serif;
+  --body:system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111320; --panel:#1A1D2B; --ink:#ECEEF6; --muted:#9BA2B7; --line:#2B3043;
+  --accent:#FF5A92; --accent-ink:#1A0710; --soft:#3B1C2A; --board:#222636; --peg:#363C52; --ok:#4DCB7A; --bgrid:rgba(236,238,246,.2); --bgrid5:rgba(236,238,246,.34); --bgrid10:rgba(236,238,246,.55); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111320; --panel:#1A1D2B; --ink:#ECEEF6; --muted:#9BA2B7; --line:#2B3043;
+  --accent:#FF5A92; --accent-ink:#1A0710; --soft:#3B1C2A; --board:#222636; --peg:#363C52; --ok:#4DCB7A; --bgrid:rgba(236,238,246,.2); --bgrid5:rgba(236,238,246,.34); --bgrid10:rgba(236,238,246,.55); color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.5}
+.wrap{max-width:1280px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{display:grid;grid-template-columns:repeat(3,12px);gap:3px}
+.logo i{width:12px;height:12px;border-radius:50%;position:relative}
+.logo i::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--bg)}
+.top h1{font-family:var(--display);font-weight:400;font-size:30px;margin:0;letter-spacing:.02em;text-wrap:balance}
+.top p{margin:0;color:var(--muted);flex:1 1 260px}
+
+.app{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:880px){.app{grid-template-columns:minmax(0,1fr)}}
+
+.controls{display:flex;flex-direction:column;gap:12px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.step h2{margin:0;font-size:15px;font-weight:650;display:flex;align-items:center;gap:8px}
+.step h2 .n{width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:500 12px var(--mono)}
+.label{font-size:12px;color:var(--muted);letter-spacing:.06em;margin-top:2px}
+.hint{color:var(--muted);font-size:12px;margin:0}
+
+.drop{border:1.5px dashed var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;transition:border-color .15s,background .15s}
+.drop.over{border-color:var(--accent);background:var(--soft)}
+.drop p{margin:0}
+
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 16px;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.06)}
+
+.beads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.bead-opt{border:1.5px solid var(--line);border-radius:12px;padding:10px 6px;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.bead-opt .dot{border-radius:50%;background:var(--accent);position:relative;flex:none}
+.bead-opt .dot::after{content:"";position:absolute;inset:32%;border-radius:50%;background:var(--panel)}
+.bead-opt .dotbox{height:28px;display:grid;place-items:center}
+.bead-opt b{font-size:13px}
+.bead-opt span{font:12px var(--mono);color:var(--muted)}
+.bead-opt.on{border-color:var(--accent);background:var(--soft)}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:5px 11px;background:transparent;cursor:pointer;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.chip.on{border-color:var(--accent);background:var(--soft);color:var(--ink);font-weight:600}
+.chip .sw{display:inline-flex}
+.chip .sw i{width:9px;height:9px;border-radius:50%;margin-left:-2px;border:1px solid rgba(0,0,0,.12)}
+
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:7px 4px;cursor:pointer;font-size:13px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--ink);color:var(--bg);font-weight:600}
+
+.row{display:flex;gap:10px;align-items:center}
+.row input[type=range]{flex:1;min-width:0}
+.row input[type=number]{width:72px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-family:var(--mono)}
+input[type=range]{accent-color:var(--accent)}
+.sizeinfo{margin:0;font-size:13px;background:var(--bg);border-radius:10px;padding:8px 10px;font-variant-numeric:tabular-nums}
+.sizeinfo b{font-family:var(--mono);font-weight:500}
+
+.slider{display:grid;grid-template-columns:72px minmax(0,1fr) 40px;align-items:center;gap:8px;font-size:13px}
+.slider output{font:12px var(--mono);text-align:right;color:var(--muted)}
+.tog{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+.tog input{accent-color:var(--accent);width:16px;height:16px}
+.sub{padding-left:24px}
+
+.work{display:flex;flex-direction:column;gap:14px;min-width:0}
+.viewbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.tabs{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
+.tabs button{border:0;background:transparent;border-radius:999px;padding:6px 12px;white-space:nowrap;cursor:pointer;font-weight:600;color:var(--muted)}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+.hover{font:12px var(--mono);color:var(--muted);min-height:18px}
+.stage{background:var(--board);border:1px solid var(--line);border-radius:16px;padding:16px;overflow:auto;max-height:72vh;display:flex;min-height:280px}
+.stage canvas{margin:auto;display:block;image-rendering:auto;cursor:crosshair}
+.stage{position:relative}
+.vtools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.zoom{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--panel)}
+.zoom button{border:0;background:transparent;padding:5px 12px;cursor:pointer;font-weight:600}
+.zoom button+button{border-left:1px solid var(--line)}
+.guide{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:14px}
+.ghead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:560px){.ghead{grid-template-columns:minmax(0,1fr)}}
+.ghead ol{margin:4px 0 0;padding-left:18px;color:var(--muted);font-size:13px;display:flex;flex-direction:column;gap:2px}
+.boards{display:grid;gap:4px;margin-top:4px;justify-content:start}
+.boards button{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:4px 6px;font:500 12px var(--mono);cursor:pointer;min-width:46px;display:flex;flex-direction:column;align-items:center;line-height:1.25}
+.boards button small{font-size:10px;color:var(--muted)}
+.boards button.on{border-color:var(--accent);background:var(--soft)}
+.boards button.full small{color:var(--ok)}
+.rownav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.rowtitle{text-align:center;min-width:0}
+.rowtitle b{display:block;font:500 22px var(--mono)}
+.rowtitle span{font-size:12px;color:var(--muted)}
+.segs{display:flex;flex-wrap:wrap;gap:6px;counter-reset:sg}
+.sg{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 11px 4px 5px;font-size:13px;background:var(--bg)}
+.sg .sw{width:18px;height:18px;border-radius:50%;border:1px solid rgba(0,0,0,.15);flex:none}
+.sg .pos{font:12px var(--mono);color:var(--muted)}
+.sg code{font:500 12px var(--mono)}
+.sg em{font:600 13px var(--mono);font-style:normal}
+.sg.gap{border-style:dashed;color:var(--muted)}
+.sg.gap .sw{background:transparent;border-style:dashed}
+.gfoot{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.progress{flex:1;min-width:120px;height:6px;border-radius:3px;background:var(--bg);overflow:hidden}
+.progress i{display:block;height:100%;background:var(--ok);width:0;transition:width .2s}
+#progText{font:12px var(--mono);color:var(--muted)}
+
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:560px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat span{display:block;font-size:12px;color:var(--muted);letter-spacing:.04em}
+.stat b{font:500 clamp(15px,4vw,20px) var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stat small{font-size:12px;color:var(--muted);margin-left:2px}
+
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+
+.colors{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.colors h3{margin:0 0 10px;font-size:15px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.colors h3 small{font-weight:400;color:var(--muted);font-size:12px}
+.clist{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;max-height:320px;overflow:auto}
+.crow{display:grid;grid-template-columns:22px 40px minmax(0,1fr) auto;align-items:center;gap:8px;border:1px solid transparent;border-radius:9px;padding:5px 8px;background:var(--bg);cursor:pointer;text-align:left}
+.crow:hover{border-color:var(--line)}
+.crow.on{border-color:var(--accent);background:var(--soft)}
+.crow .sw{width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.15);position:relative}
+.crow .sw::after{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--bg);opacity:.9}
+.crow code{font:500 12px var(--mono)}
+.crow .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.crow .ct{font:12px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+
+.works{display:flex;flex-direction:column;gap:12px}
+.works h2{font-family:var(--display);font-weight:400;font-size:22px;margin:0}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.wcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.wcard .thumb{background:var(--board);border-radius:10px;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;max-width:100%}
+.wcard img{max-width:92%;max-height:92%;image-rendering:pixelated}
+.wcard .meta{font-size:12px;color:var(--muted);font-family:var(--mono)}
+.wcard .nm{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wcard .wb{display:flex;gap:6px}
+.wcard .wb .btn{padding:4px 10px;font-size:12px}
+.wcard .wb .del.arm{border-color:var(--accent);color:var(--accent)}
+.empty{color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:14px;padding:18px;margin:0}
+
+.foot{border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:13px}
+.foot nav{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.foot nav span{opacity:.75}
+.foot a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
+.foot a:hover{border-color:var(--accent)}
+.foot p{margin:0;font-size:12px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100% - 32px)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="logo" aria-hidden="true">
+      <i style="background:#F2306F"></i><i style="background:#FFD60A"></i><i style="background:#2D7FF9"></i>
+      <i style="background:#4DBB4A"></i><i style="background:#FF7A1A"></i><i style="background:#8A4FD1"></i>
+      <i style="background:#19B5C9"></i><i style="background:#FF9EC4"></i><i style="background:#141417"></i>
+    </div>
+    <h1>豆格拼豆工坊</h1>
+    <p>上传一张图，挑好豆子和尺寸，马上得到可以照着摆的拼豆图纸和用色清单。</p>
+  </header>
+
+  <main class="app">
+    <aside class="controls">
+      <section class="step">
+        <h2><span class="n">1</span>上传图片</h2>
+        <div class="drop" id="drop">
+          <input type="file" id="file" accept="image/*" hidden>
+          <p>把图片拖到这里，或直接粘贴</p>
+          <button class="btn primary" id="pick" type="button">选择图片</button>
+          <p class="hint" id="srcInfo">当前：示例图片（草莓）</p>
+        </div>
+      </section>
+
+      <section class="step">
+        <h2><span class="n">2</span>选择拼豆</h2>
+        <div class="label">豆子规格</div>
+        <div class="beads" id="beadOpts"></div>
+        <div class="label">色板</div>
+        <div class="chips" id="palOpts"></div>
+        <div class="label">效果</div>
+        <div class="seg" id="finishOpts"></div>
+      </section>
+
+      <section class="step">
+        <h2><span class="n">3</span>设计尺寸</h2>
+        <div class="chips" id="sizeOpts"></div>
+        <div class="row">
+          <input type="range" id="width" min="10" max="150" aria-label="横向豆数">
+          <input type="number" id="widthNum" min="10" max="150" aria-label="横向豆数">
+        </div>
+        <p class="sizeinfo" id="sizeInfo"></p>
+      </section>
+
+      <section class="step">
+        <h2><span class="n">4</span>细调</h2>
+        <div class="slider"><label for="maxColors">最多颜色</label><input type="range" id="maxColors" min="2" max="48"><output id="maxColorsOut"></output></div>
+        <div class="slider"><label for="bright">亮度</label><input type="range" id="bright" min="-50" max="50"><output id="brightOut"></output></div>
+        <div class="slider"><label for="contrast">对比度</label><input type="range" id="contrast" min="-50" max="50"><output id="contrastOut"></output></div>
+        <div class="slider"><label for="sat">饱和度</label><input type="range" id="sat" min="-60" max="60"><output id="satOut"></output></div>
+        <label class="tog"><input type="checkbox" id="dither">抖动混色（渐变更细腻，豆子更碎）</label>
+        <label class="tog"><input type="checkbox" id="removeBg">去掉背景（从边缘识别底色）</label>
+        <div class="slider sub" id="tolRow"><label for="tol">容差</label><input type="range" id="tol" min="4" max="50"><output id="tolOut"></output></div>
+        <label class="tog"><input type="checkbox" id="grid">显示虚线网格（5 格细线、10 格粗线）</label>
+        <label class="tog"><input type="checkbox" id="codes">图纸显示色号</label>
+      </section>
+    </aside>
+
+    <section class="work">
+      <div class="viewbar">
+        <div class="tabs" id="tabs" role="tablist">
+          <button data-v="bead" type="button">拼豆效果</button>
+          <button data-v="pattern" type="button">图纸</button>
+          <button data-v="guide" type="button">拼装指引</button>
+          <button data-v="source" type="button">原图</button>
+        </div>
+        <div class="vtools">
+          <div class="hover" id="hover">列从左往右数，行从上往下数</div>
+          <div class="zoom" id="zoom"><button id="zOut" type="button" aria-label="缩小">−</button><button id="zFit" type="button">适应</button><button id="zIn" type="button" aria-label="放大">＋</button></div>
+        </div>
+      </div>
+      <div class="stage" id="stage"><canvas id="view"></canvas></div>
+      <div class="guide" id="guide" hidden>
+        <div class="ghead">
+          <div><div class="label">选择拼板</div><div class="boards" id="boards"></div></div>
+          <div><div class="label">怎么拼</div>
+            <ol>
+              <li>一块 29×29 方板对应图纸上粉线围出的一块，先选左边的板。</li>
+              <li>从第 1 行开始，按下面的提示从左往右放豆子，空的位置跳过。</li>
+              <li>一行放完勾选“这一行拼好了”，自动跳到下一行。键盘 ↑ ↓ 也能切换。</li>
+              <li>全部放好后垫上熨烫纸，低温熨平两面。</li>
+            </ol>
+          </div>
+        </div>
+        <div class="rownav">
+          <button class="btn" id="prevRow" type="button">↑ 上一行</button>
+          <div class="rowtitle" id="rowTitle"></div>
+          <button class="btn primary" id="nextRow" type="button">下一行 ↓</button>
+        </div>
+        <div class="segs" id="segs"></div>
+        <div class="gfoot">
+          <label class="tog"><input type="checkbox" id="rowDone">这一行拼好了</label>
+          <div class="progress"><i id="progBar"></i></div><span id="progText"></span>
+        </div>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div class="actions">
+        <button class="btn primary" id="dlPattern" type="button">下载图纸 PNG</button>
+        <button class="btn" id="dlBead" type="button">下载效果图 PNG</button>
+        <button class="btn" id="dlCsv" type="button">下载用色清单 CSV</button>
+        <button class="btn" id="dlTxt" type="button">下载逐行说明 TXT</button>
+        <button class="btn" id="saveWork" type="button">保存到我的作品</button>
+      </div>
+      <div class="colors">
+        <h3>用色清单 <small id="clistHint">点一个颜色，只看这种豆子摆在哪</small></h3>
+        <div class="clist" id="colorList"></div>
+      </div>
+    </section>
+  </main>
+
+  <section class="works">
+    <h2>我的作品</h2>
+    <div id="works"></div>
+  </section>
+
+  <footer class="foot">
+    <nav aria-label="友情链接"><span>友情链接</span><a href="https://915800.xyz/" target="_blank" rel="noopener">915800 游乐场 · 免费在线小游戏</a></nav>
+    <p>© 2026 豆格拼豆工坊 · 色号为通用近似色，下单前请对照所用品牌色卡</p>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s);
+
+/* ---------- 色板 ---------- */
+const PALETTE=[
+ ["A01","白","#FFFFFF"],["A02","奶油","#F3E9D2"],["A03","浅黄","#FFF27A"],["A04","柠檬黄","#FFD60A"],
+ ["A05","橙黄","#FFB000"],["A06","橙","#FF7A1A"],["A07","蜜桃","#FFB38A"],["A08","肤色","#F2C6A0"],
+ ["A09","深肤","#C98B5E"],["A10","棕","#8A5A3B"],["A11","深棕","#5A3A26"],["A12","焦糖","#B5651D"],
+ ["B01","浅粉","#FFD1DC"],["B02","粉","#FF9EC4"],["B03","玫红","#FF4F8B"],["B04","洋红","#D6006E"],
+ ["B05","红","#E5232E"],["B06","深红","#A3121F"],["B07","酒红","#6E0F2A"],["B08","珊瑚","#FF6F61"],
+ ["C01","浅紫","#D9C3F0"],["C02","薰衣草","#B69CE6"],["C03","紫","#8A4FD1"],["C04","深紫","#4E2A84"],
+ ["C05","葡萄","#6B2D5C"],["C06","紫红","#B03A8C"],
+ ["D01","浅蓝","#BFE3FF"],["D02","天蓝","#6EC6FF"],["D03","蓝","#2D7FF9"],["D04","宝蓝","#1C4FBF"],
+ ["D05","藏青","#1B2A5C"],["D06","青","#19B5C9"],["D07","蓝绿","#0E8C8C"],["D08","冰蓝","#DDF4F7"],
+ ["E01","薄荷","#BFF0D4"],["E02","浅绿","#8EE08A"],["E03","草绿","#4DBB4A"],["E04","绿","#1E9A4B"],
+ ["E05","深绿","#0F5E33"],["E06","橄榄","#7A8B2E"],["E07","黄绿","#C4E04A"],
+ ["F01","浅灰","#D9D9DE"],["F02","灰","#A6A7AD"],["F03","深灰","#6B6C73"],["F04","炭灰","#3B3C42"],
+ ["F05","黑","#141417"],["F06","沙色","#D8C08F"],["F07","卡其","#A89067"]
+].map(([code,name,hex])=>{const rgb=hex2rgb(hex);return{code,name,hex,rgb,lab:rgb2lab(...rgb)}});
+const byCode=Object.fromEntries(PALETTE.map((p,i)=>[p.code,i]));
+const PALETTES={
+ classic:{name:"全色 48",codes:PALETTE.map(p=>p.code)},
+ macaron:{name:"马卡龙",codes:["A01","A02","A03","A07","A08","B01","B02","C01","C02","D01","D02","D08","E01","E02","E07","F01"]},
+ retro:{name:"复古像素",codes:["A01","A04","A06","A11","A12","B05","B07","C04","D03","D05","D07","E04","E05","E06","F03","F05"]},
+ mono:{name:"黑白灰",codes:["A01","F01","F02","F03","F04","F05"]}
+};
+const BEADS={
+ maxi:{name:"大颗豆",mm:10,dot:24},
+ std:{name:"标准豆",mm:5,dot:16},
+ mini:{name:"迷你豆",mm:2.6,dot:10}
+};
+const FINISH={round:"圆豆",fused:"熨烫后",square:"方块"};
+const SIZES=[[29,"29 · 1 板"],[40,"40"],[58,"58 · 4 板"],[87,"87 · 9 板"],[116,"116"]];
+const BOARD=29;
+
+/* ---------- 状态 ---------- */
+const DEFAULTS={bead:"std",palette:"classic",finish:"round",width:29,maxColors:16,dither:false,removeBg:true,tol:18,bright:0,contrast:0,sat:10,grid:true,codes:true};
+const state=Object.assign({},DEFAULTS,{view:"bead",highlight:null,zoom:1,bx:0,by:0,row:0});
+let srcCanvas=null,srcName="示例图片（草莓）",result=null,geom=null,lastDims="";
+const done=new Set();
+
+/* ---------- 颜色工具 ---------- */
+function hex2rgb(h){const n=parseInt(h.slice(1),16);return[(n>>16)&255,(n>>8)&255,n&255]}
+function lin(c){c/=255;return c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4)}
+function rgb2lab(r,g,b){r=lin(r);g=lin(g);b=lin(b);
+ let x=(r*0.4124+g*0.3576+b*0.1805)/0.95047,y=r*0.2126+g*0.7152+b*0.0722,z=(r*0.0193+g*0.1192+b*0.9505)/1.08883;
+ const f=t=>t>0.008856?Math.cbrt(t):7.787*t+16/116;x=f(x);y=f(y);z=f(z);
+ return[116*y-16,500*(x-y),200*(y-z)]}
+function dist2(a,b){const d0=a[0]-b[0],d1=a[1]-b[1],d2=a[2]-b[2];return d0*d0+d1*d1+d2*d2}
+function lum(rgb){return(0.299*rgb[0]+0.587*rgb[1]+0.114*rgb[2])/255}
+function nearest(lab,allowed){let best=allowed[0],bd=Infinity;for(const k of allowed){const d=dist2(lab,PALETTE[k].lab);if(d<bd){bd=d;best=k}}return best}
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+
+/* ---------- 示例图 ---------- */
+function makeSample(){
+ const c=document.createElement("canvas");c.width=c.height=320;const x=c.getContext("2d");
+ x.fillStyle="#CFEAFF";x.fillRect(0,0,320,320);
+ const body=new Path2D();body.moveTo(160,84);body.bezierCurveTo(270,70,282,186,160,282);body.bezierCurveTo(38,186,50,70,160,84);
+ x.fillStyle="#E5232E";x.fill(body);
+ x.fillStyle="#FFD60A";
+ for(let yy=110;yy<270;yy+=26)for(let xx=70;xx<260;xx+=30){const ox=xx+((yy/26)%2?15:0);if(x.isPointInPath(body,ox,yy)&&Math.hypot(ox-160,yy-170)>48){x.beginPath();x.ellipse(ox,yy,4,6,0,0,7);x.fill()}}
+ x.fillStyle="#1E9A4B";
+ for(let i=0;i<5;i++){x.save();x.translate(160,86);x.rotate(-Math.PI/2+(i-2)*0.62);x.beginPath();x.ellipse(0,-24,12,28,0,0,7);x.fill();x.restore()}
+ x.fillStyle="#5A3A26";x.fillRect(154,40,12,32);
+ x.fillStyle="#141417";x.beginPath();x.arc(132,170,11,0,7);x.arc(188,170,11,0,7);x.fill();
+ x.fillStyle="#FFFFFF";x.beginPath();x.arc(136,166,4,0,7);x.arc(192,166,4,0,7);x.fill();
+ x.fillStyle="#FF9EC4";x.beginPath();x.ellipse(112,196,13,8,0,0,7);x.ellipse(208,196,13,8,0,0,7);x.fill();
+ x.strokeStyle="#141417";x.lineWidth=6;x.lineCap="round";x.beginPath();x.arc(160,190,16,0.2*Math.PI,0.8*Math.PI);x.stroke();
+ return c;
+}
+
+/* ---------- 处理 ---------- */
+function process(){
+ if(!srcCanvas)return;
+ const W=state.width,H=Math.max(1,Math.round(W*srcCanvas.height/srcCanvas.width)),N=W*H;
+ // 清晰模式：每格采样 SS×SS 个像素，先逐像素匹配豆色，再按多数票决定这一格（避免边缘混色变粉）
+ const SS=state.dither?1:clamp(Math.floor(720/Math.max(W,H)),2,8),SW=W*SS,SH=H*SS,NP=SW*SH;
+ let tmp=srcCanvas;
+ while(tmp.width/2>=SW*2&&tmp.height/2>=SH*2){const t=document.createElement("canvas");t.width=Math.round(tmp.width/2);t.height=Math.round(tmp.height/2);const tx=t.getContext("2d");tx.imageSmoothingQuality="high";tx.drawImage(tmp,0,0,t.width,t.height);tmp=t}
+ const c=document.createElement("canvas");c.width=SW;c.height=SH;const x=c.getContext("2d",{willReadFrequently:true});
+ x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";x.drawImage(tmp,0,0,SW,SH);
+ const d=x.getImageData(0,0,SW,SH).data,rgb=new Float32Array(NP*3),empty=new Uint8Array(NP);
+ const br=state.bright*2.55,ct=(100+state.contrast)/100,st=(100+state.sat)/100;
+ for(let i=0;i<NP;i++){
+  if(d[i*4+3]<128){empty[i]=1;continue}
+  let r=(d[i*4]-128)*ct+128+br,g=(d[i*4+1]-128)*ct+128+br,b=(d[i*4+2]-128)*ct+128+br;
+  const gr=0.299*r+0.587*g+0.114*b;r=gr+(r-gr)*st;g=gr+(g-gr)*st;b=gr+(b-gr)*st;
+  rgb[i*3]=clamp(r,0,255);rgb[i*3+1]=clamp(g,0,255);rgb[i*3+2]=clamp(b,0,255);
+ }
+ if(state.removeBg)removeBackground(rgb,empty,SW,SH);
+ const pal=PALETTES[state.palette].codes.map(c=>byCode[c]);
+ const cells=new Int16Array(N).fill(-1);
+ if(!state.dither){
+  const near=allowed=>{const cache=new Map(),out=new Int16Array(NP).fill(-1);
+   for(let p=0;p<NP;p++){if(empty[p])continue;const r=rgb[p*3],g=rgb[p*3+1],b=rgb[p*3+2],key=((r>>2)<<12)|((g>>2)<<6)|(b>>2);
+    let k=cache.get(key);if(k===undefined){k=nearest(rgb2lab(r,g,b),allowed);cache.set(key,k)}out[p]=k}return out};
+  const cnt=new Uint16Array(PALETTE.length),half=SS*SS/2;
+  const vote=pix=>{for(let cy=0;cy<H;cy++)for(let cx=0;cx<W;cx++){cnt.fill(0);let e=0,best=-1,bc=0;
+   for(let yy=0;yy<SS;yy++){const row=(cy*SS+yy)*SW+cx*SS;for(let xx=0;xx<SS;xx++){const k=pix[row+xx];if(k<0){e++;continue}const v=++cnt[k];if(v>bc){bc=v;best=k}}}
+   cells[cy*W+cx]=e>half?-1:best}};
+  vote(near(pal));
+  if(state.maxColors<pal.length){const cm=new Map();for(const k of cells)if(k>=0)cm.set(k,(cm.get(k)||0)+1);
+   if(cm.size>state.maxColors){const allowed=[...cm.entries()].sort((a,b)=>b[1]-a[1]).slice(0,state.maxColors).map(e=>e[0]);vote(near(allowed))}}
+ }else{
+ let allowed=pal;
+ const labs=new Array(N);
+ for(let i=0;i<N;i++)if(!empty[i])labs[i]=rgb2lab(rgb[i*3],rgb[i*3+1],rgb[i*3+2]);
+ if(state.maxColors<pal.length){
+  const cnt=new Map();
+  for(let i=0;i<N;i++)if(!empty[i]){const k=nearest(labs[i],pal);cnt.set(k,(cnt.get(k)||0)+1)}
+  allowed=[...cnt.entries()].sort((a,b)=>b[1]-a[1]).slice(0,state.maxColors).map(e=>e[0]);
+  if(!allowed.length)allowed=pal;
+ }
+ {
+  const buf=Float32Array.from(rgb);
+  const add=(xx,yy,er,eg,eb,w)=>{if(xx<0||xx>=W||yy>=H)return;const j=yy*W+xx;if(empty[j])return;buf[j*3]+=er*w;buf[j*3+1]+=eg*w;buf[j*3+2]+=eb*w};
+  for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){const i=y*W+xx;if(empty[i])continue;
+   const r=clamp(buf[i*3],0,255),g=clamp(buf[i*3+1],0,255),b=clamp(buf[i*3+2],0,255);
+   const k=nearest(rgb2lab(r,g,b),allowed);cells[i]=k;const p=PALETTE[k].rgb;
+   const er=r-p[0],eg=g-p[1],eb=b-p[2];
+   add(xx+1,y,er,eg,eb,7/16);add(xx-1,y+1,er,eg,eb,3/16);add(xx,y+1,er,eg,eb,5/16);add(xx+1,y+1,er,eg,eb,1/16)}
+ }
+ }
+ const cm=new Map();for(let i=0;i<N;i++)if(cells[i]>=0)cm.set(cells[i],(cm.get(cells[i])||0)+1);
+ const used=[...cm.entries()].map(([idx,count])=>({idx,count})).sort((a,b)=>b.count-a.count);
+ if(state.highlight!=null&&!cm.has(state.highlight))state.highlight=null;
+ result={W,H,cells,used,total:used.reduce((s,u)=>s+u.count,0)};
+ if(`${W}x${H}`!==lastDims){lastDims=`${W}x${H}`;state.bx=state.by=state.row=0;done.clear()}
+}
+function removeBackground(rgb,empty,W,H){
+ const bucket=new Map();let bestKey=null,best=0;
+ const take=i=>{if(empty[i])return;const k=(rgb[i*3]>>4)+"," +(rgb[i*3+1]>>4)+","+(rgb[i*3+2]>>4);const v=(bucket.get(k)||0)+1;bucket.set(k,v);if(v>best){best=v;bestKey=i}};
+ for(let x=0;x<W;x++){take(x);take((H-1)*W+x)}for(let y=0;y<H;y++){take(y*W);take(y*W+W-1)}
+ if(bestKey==null)return;
+ const bg=rgb2lab(rgb[bestKey*3],rgb[bestKey*3+1],rgb[bestKey*3+2]),t2=state.tol*state.tol;
+ const seen=new Uint8Array(W*H),q=[];
+ const tryPush=i=>{if(seen[i])return;seen[i]=1;if(empty[i]){q.push(i);return}if(dist2(rgb2lab(rgb[i*3],rgb[i*3+1],rgb[i*3+2]),bg)<=t2){empty[i]=1;q.push(i)}};
+ for(let x=0;x<W;x++){tryPush(x);tryPush((H-1)*W+x)}for(let y=0;y<H;y++){tryPush(y*W);tryPush(y*W+W-1)}
+ while(q.length){const i=q.pop(),x=i%W,y=(i/W)|0;if(x>0)tryPush(i-1);if(x<W-1)tryPush(i+1);if(y>0)tryPush(i-W);if(y<H-1)tryPush(i+W)}
+}
+
+/* ---------- 绘制 ---------- */
+function cssVar(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function rr(x,X,Y,w,h,r){x.beginPath();if(x.roundRect){x.roundRect(X,Y,w,h,r)}else{x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}}
+function drawBeads(x,res,s,ox,oy,col){
+ const{W,H,cells}=res;x.fillStyle=col.board;x.fillRect(ox,oy,W*s,H*s);
+ const detail=s>=6;
+ for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){
+  const k=cells[y*W+xx],cx=ox+xx*s+s/2,cy=oy+y*s+s/2;
+  if(k<0){if(state.finish!=="square"&&detail){x.fillStyle=col.peg;x.beginPath();x.arc(cx,cy,s*0.12,0,7);x.fill()}continue}
+  const dim=state.highlight!=null&&state.highlight!==k&&col.live;
+  x.globalAlpha=dim?0.14:1;x.fillStyle=PALETTE[k].hex;
+  if(state.finish==="square"){x.fillRect(ox+xx*s,oy+y*s,s,s)}
+  else if(state.finish==="fused"){rr(x,ox+xx*s+s*0.02,oy+y*s+s*0.02,s*0.96,s*0.96,s*0.32);x.fill();
+   if(detail){x.fillStyle=col.board;x.beginPath();x.arc(cx,cy,s*0.09,0,7);x.fill()}}
+  else{x.beginPath();x.arc(cx,cy,s*0.47,0,7);x.fill();
+   if(detail){x.strokeStyle="rgba(0,0,0,.14)";x.lineWidth=Math.max(1,s*0.04);x.stroke();
+    x.fillStyle=col.board;x.beginPath();x.arc(cx,cy,s*0.17,0,7);x.fill();
+    x.strokeStyle="rgba(255,255,255,.45)";x.lineWidth=s*0.07;x.beginPath();x.arc(cx,cy,s*0.33,1.1*Math.PI,1.45*Math.PI);x.stroke()}}
+ }
+ x.globalAlpha=1;
+}
+function drawPattern(x,res,s,ox,oy,col,rg){
+ const{W,H,cells}=res;rg=rg||{x0:0,y0:0,w:W,h:H};
+ x.fillStyle=col.paper;x.fillRect(ox,oy,rg.w*s,rg.h*s);
+ x.textAlign="center";x.textBaseline="middle";x.font=`500 ${Math.floor(s*0.36)}px "DM Mono",ui-monospace,monospace`;
+ const showCodes=state.codes&&s>=16;
+ for(let j=0;j<rg.h;j++){const gy=rg.y0+j;
+  let ra=1;if(col.focusRow!=null)ra=gy===col.focusRow?1:(col.doneRows&&col.doneRows.has(gy)?0.25:0.6);
+  for(let i=0;i<rg.w;i++){const gx=rg.x0+i,k=cells[gy*W+gx];if(k<0)continue;
+   const dim=state.highlight!=null&&state.highlight!==k&&col.live;
+   x.globalAlpha=dim?0.12:ra;x.fillStyle=PALETTE[k].hex;x.fillRect(ox+i*s,oy+j*s,s,s);
+   if(showCodes&&!dim){x.fillStyle=lum(PALETTE[k].rgb)>0.58?"#181B2A":"#FFFFFF";x.fillText(PALETTE[k].code,ox+i*s+s/2,oy+j*s+s/2+0.5)}}}
+ x.globalAlpha=1;
+ drawGrid(x,s,ox,oy,rg,col);
+ if(col.focusRow!=null&&col.focusRow>=rg.y0&&col.focusRow<rg.y0+rg.h){const j=col.focusRow-rg.y0;x.strokeStyle=col.board29;x.lineWidth=3;x.strokeRect(ox-1.5,oy+j*s-1.5,rg.w*s+3,s+3)}
+}
+/* 虚线网格：每格虚线，每 5 格细实线，每 10 格粗实线，粉色为 29×29 拼板分界 */
+function drawGrid(x,s,ox,oy,rg,col){
+ if(!state.grid||s<4)return;
+ const W2=rg.w*s,H2=rg.h*s,dash=Math.max(2,Math.round(s*0.16));
+ x.save();x.lineWidth=1;x.strokeStyle=col.grid;x.setLineDash([dash,dash]);x.beginPath();
+ for(let i=1;i<rg.w;i++){if((rg.x0+i)%5===0)continue;const X=Math.round(ox+i*s)+0.5;x.moveTo(X,oy);x.lineTo(X,oy+H2)}
+ for(let j=1;j<rg.h;j++){if((rg.y0+j)%5===0)continue;const Y=Math.round(oy+j*s)+0.5;x.moveTo(ox,Y);x.lineTo(ox+W2,Y)}
+ x.stroke();x.setLineDash([]);
+ const line=(v,i,w,c)=>{x.strokeStyle=c;x.lineWidth=w;x.beginPath();if(v){const X=ox+i*s;x.moveTo(X,oy);x.lineTo(X,oy+H2)}else{const Y=oy+i*s;x.moveTo(ox,Y);x.lineTo(ox+W2,Y)}x.stroke()};
+ const major=Math.max(1.5,s*0.07),bw=Math.max(2,s*0.1);
+ for(let i=0;i<=rg.w;i++){const g=rg.x0+i,edge=i===0||i===rg.w;if(!edge&&g%BOARD===0)line(true,i,bw,col.board29);else if(edge||g%10===0)line(true,i,major,col.grid10);else if(g%5===0)line(true,i,1,col.grid5)}
+ for(let j=0;j<=rg.h;j++){const g=rg.y0+j,edge=j===0||j===rg.h;if(!edge&&g%BOARD===0)line(false,j,bw,col.board29);else if(edge||g%10===0)line(false,j,major,col.grid10);else if(g%5===0)line(false,j,1,col.grid5)}
+ x.restore();
+}
+/* 刻度尺：上、左按豆数（每颗一小刻度，5 中、10 长），下方按厘米 */
+function drawRulers(x,s,ox,oy,rg,col){
+ const fs=s>=14?11:10,lab=s>=18?1:s>=9?5:10,W2=rg.w*s,H2=rg.h*s,mono=`"DM Mono",ui-monospace,monospace`;
+ x.save();x.strokeStyle=col.axis;x.fillStyle=col.axis;x.lineWidth=1;
+ const ty=oy-3,lx=ox-3;
+ x.beginPath();x.moveTo(ox,ty+0.5);x.lineTo(ox+W2,ty+0.5);x.moveTo(lx+0.5,oy);x.lineTo(lx+0.5,oy+H2);
+ for(let i=0;i<=rg.w;i++){const g=rg.x0+i,L=g%10===0?10:g%5===0?6:3,X=Math.round(ox+i*s)+0.5;x.moveTo(X,ty);x.lineTo(X,ty-L)}
+ for(let j=0;j<=rg.h;j++){const g=rg.y0+j,L=g%10===0?10:g%5===0?6:3,Y=Math.round(oy+j*s)+0.5;x.moveTo(lx,Y);x.lineTo(lx-L,Y)}
+ x.stroke();
+ x.font=`${fs}px ${mono}`;x.textAlign="center";x.textBaseline="bottom";
+ for(let i=0;i<rg.w;i++){const n=rg.x0+i+1;if(n%lab&&i!==0)continue;x.fillText(n,ox+i*s+s/2,ty-11)}
+ x.textAlign="right";x.textBaseline="middle";
+ for(let j=0;j<rg.h;j++){const g=rg.y0+j,n=g+1,focus=col.focusRow===g,dn=col.doneRows&&col.doneRows.has(g);
+  if(!focus&&!dn&&n%lab&&j!==0)continue;
+  x.fillStyle=focus?col.board29:dn?col.ok:col.axis;x.font=`${focus?"600 ":""}${fs}px ${mono}`;
+  x.fillText(dn?"✓"+n:n,lx-12,oy+j*s+s/2)}
+ // 底部厘米尺
+ const mm=BEADS[state.bead].mm,pxmm=s/mm,m0=rg.x0*mm,m1=(rg.x0+rg.w)*mm,by=oy+H2+4;
+ const step=pxmm>=3?1:pxmm*5>=4?5:10,labEvery=pxmm*10>=26?10:pxmm*50>=26?50:100;
+ x.strokeStyle=col.axis;x.fillStyle=col.axis;x.beginPath();x.moveTo(ox,by+0.5);x.lineTo(ox+W2,by+0.5);
+ for(let m=Math.ceil(m0/step)*step;m<=m1+1e-6;m+=step){const X=Math.round(ox+(m-m0)*pxmm)+0.5,L=m%10===0?9:m%5===0?6:3;x.moveTo(X,by);x.lineTo(X,by+L)}
+ x.stroke();x.font=`10px ${mono}`;x.textAlign="center";x.textBaseline="top";
+ for(let m=Math.ceil(m0/labEvery)*labEvery;m<=m1+1e-6;m+=labEvery){x.fillText(m/10,ox+(m-m0)*pxmm,by+11)}
+ x.textAlign="left";x.fillText("cm",ox+W2+4,by+11);
+ x.restore();
+}
+function liveColors(){return{board:cssVar("--board"),peg:cssVar("--peg"),paper:"#FFFFFF",grid:"rgba(24,27,42,.28)",grid5:"rgba(24,27,42,.45)",grid10:"rgba(24,27,42,.7)",board29:cssVar("--accent"),axis:cssVar("--muted"),ok:cssVar("--ok"),live:true}}
+const EXPORT_COL={board:"#E6EAF2",peg:"#C7CEDC",paper:"#FFFFFF",grid:"rgba(24,27,42,.3)",grid5:"rgba(24,27,42,.45)",grid10:"rgba(24,27,42,.7)",board29:"#F2306F",axis:"#5E6478",ok:"#1E9A4B",live:false};
+
+function render(){
+ const cv=$("#view"),stage=$("#stage"),dpr=window.devicePixelRatio||1;
+ const availW=stage.clientWidth-34,availH=Math.max(260,Math.min(window.innerHeight*0.72,900)-34);
+ const x=cv.getContext("2d");
+ if(state.view==="source"&&srcCanvas){
+  const sc=Math.min(availW/srcCanvas.width,availH/srcCanvas.height,1.5),w=Math.round(srcCanvas.width*sc),h=Math.round(srcCanvas.height*sc);
+  sizeCanvas(cv,w,h,dpr);x.setTransform(dpr,0,0,dpr,0,0);x.imageSmoothingQuality="high";x.drawImage(srcCanvas,0,0,w,h);return;
+ }
+ if(!result)return;
+ const{W,H}=result;
+ const guide=state.view==="guide",bead=state.view==="bead",rg=guide?boardRegion():{x0:0,y0:0,w:W,h:H},AXL=48,AXT=30,AXB=30;
+ const fit=Math.min((availW-AXL-24)/rg.w,(availH-AXT-AXB)/rg.h);
+ const s=clamp(Math.floor(Math.max(fit,guide?20:bead?6:10)*state.zoom),3,64);
+ sizeCanvas(cv,AXL+rg.w*s+24,AXT+rg.h*s+AXB,dpr);x.setTransform(dpr,0,0,dpr,0,0);
+ const col=liveColors();if(guide){col.focusRow=rg.y0+state.row;col.doneRows=doneRows()}
+ if(bead){drawBeads(x,result,s,AXL,AXT,col);drawGrid(x,s,AXL,AXT,rg,Object.assign({},col,{grid:cssVar("--bgrid"),grid5:cssVar("--bgrid5"),grid10:cssVar("--bgrid10")}))}
+ else drawPattern(x,result,s,AXL,AXT,col,rg);
+ drawRulers(x,s,AXL,AXT,rg,col);
+ geom={s,ox:AXL,oy:AXT,rg};
+ if(guide){const top=cv.offsetTop+AXT+state.row*s;if(top<stage.scrollTop+24||top+s>stage.scrollTop+stage.clientHeight-24)stage.scrollTop=top-stage.clientHeight/2}
+}
+
+/* ---------- 拼装指引 ---------- */
+function boardsXY(){return[Math.ceil(result.W/BOARD),Math.ceil(result.H/BOARD)]}
+function boardRegionOf(bx,by){const x0=bx*BOARD,y0=by*BOARD;return{x0,y0,w:Math.min(BOARD,result.W-x0),h:Math.min(BOARD,result.H-y0)}}
+function boardRegion(){const[nx,ny]=boardsXY();state.bx=clamp(state.bx,0,nx-1);state.by=clamp(state.by,0,ny-1);const rg=boardRegionOf(state.bx,state.by);state.row=clamp(state.row,0,rg.h-1);return rg}
+function doneKey(bx,by,gy){return bx+","+by+","+gy}
+function doneRows(){const s=new Set(),rg=boardRegionOf(state.bx,state.by);for(let j=0;j<rg.h;j++)if(done.has(doneKey(state.bx,state.by,rg.y0+j)))s.add(rg.y0+j);return s}
+function rowSegs(gy,rg){const segs=[];for(let i=0;i<rg.w;i++){const gx=rg.x0+i,k=result.cells[gy*result.W+gx],last=segs[segs.length-1];if(last&&last.k===k)last.to=gx;else segs.push({from:gx,to:gx,k})}return segs}
+function boardName(bx,by){return`${by+1}-${bx+1}`}
+function stepRow(d){
+ const[nx,ny]=boardsXY(),rg=boardRegion();
+ if(d>0){if(state.row<rg.h-1)state.row++;else{let bx=state.bx+1,by=state.by;if(bx>=nx){bx=0;by++}if(by<ny){state.bx=bx;state.by=by;state.row=0;toast("进入下一块板 "+boardName(bx,by))}else toast("已经是最后一行了")}}
+ else{if(state.row>0)state.row--;else{let bx=state.bx-1,by=state.by;if(bx<0){bx=nx-1;by--}if(by>=0){state.bx=bx;state.by=by;state.row=boardRegionOf(bx,by).h-1}}}
+ render();renderGuide();
+}
+function renderGuide(){
+ const panel=$("#guide");panel.hidden=state.view!=="guide"||!result;if(panel.hidden)return;
+ const[nx,ny]=boardsXY(),rg=boardRegion(),gy=rg.y0+state.row;
+ const bb=$("#boards");bb.textContent="";bb.style.gridTemplateColumns=`repeat(${nx},auto)`;
+ for(let by=0;by<ny;by++)for(let bx=0;bx<nx;bx++){const r=boardRegionOf(bx,by);let c=0;for(let j=0;j<r.h;j++)if(done.has(doneKey(bx,by,r.y0+j)))c++;
+  const b=document.createElement("button");b.type="button";b.className=(bx===state.bx&&by===state.by?"on":"")+(c===r.h?" full":"");
+  b.innerHTML=`板 ${boardName(bx,by)}<small>${c===r.h?"✓ 完成":c+"/"+r.h+" 行"}</small>`;
+  b.addEventListener("click",()=>{state.bx=bx;state.by=by;state.row=0;for(let j=0;j<r.h;j++){if(!done.has(doneKey(bx,by,r.y0+j))){state.row=j;break}}render();renderGuide()});bb.appendChild(b)}
+ const segs=rowSegs(gy,rg),beads=segs.reduce((n,s)=>n+(s.k<0?0:s.to-s.from+1),0);
+ $("#rowTitle").innerHTML=`<b>第 ${gy+1} 行</b><span>板 ${boardName(state.bx,state.by)} 的第 ${state.row+1}/${rg.h} 行 · 列 ${rg.x0+1}–${rg.x0+rg.w} · 本行 ${beads} 颗</span>`;
+ const box=$("#segs");box.textContent="";
+ if(!beads){const p=document.createElement("p");p.className="hint";p.textContent="这一行是空的，直接跳到下一行。";box.appendChild(p)}
+ else for(const s of segs){const n=s.to-s.from+1,el=document.createElement("span");const pos=s.from===s.to?`列 ${s.from+1}`:`列 ${s.from+1}–${s.to+1}`;
+  if(s.k<0){el.className="sg gap";el.innerHTML=`<span class="sw"></span><span class="pos">${pos}</span>留空 <em>×${n}</em>`}
+  else{const p=PALETTE[s.k];el.className="sg";el.innerHTML=`<span class="sw" style="background:${p.hex}"></span><span class="pos">${pos}</span><code>${p.code}</code>${p.name} <em>×${n}</em>`}
+  box.appendChild(el)}
+ $("#rowDone").checked=done.has(doneKey(state.bx,state.by,gy));
+ let c=0;for(let j=0;j<rg.h;j++)if(done.has(doneKey(state.bx,state.by,rg.y0+j)))c++;
+ $("#progBar").style.width=(c/rg.h*100)+"%";$("#progText").textContent=`本板完成 ${c}/${rg.h} 行`;
+ $("#nextRow").textContent=state.row===rg.h-1?"下一块板 →":"下一行 ↓";
+}
+$("#prevRow").addEventListener("click",()=>stepRow(-1));
+$("#nextRow").addEventListener("click",()=>stepRow(1));
+$("#rowDone").addEventListener("change",e=>{const rg=boardRegion(),k=doneKey(state.bx,state.by,rg.y0+state.row);
+ if(e.target.checked){done.add(k);stepRow(1)}else{done.delete(k);render();renderGuide()}});
+document.addEventListener("keydown",e=>{if(state.view!=="guide"||!result||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+ if(e.key==="ArrowDown"){e.preventDefault();stepRow(1)}else if(e.key==="ArrowUp"){e.preventDefault();stepRow(-1)}});
+$("#zIn").addEventListener("click",()=>{state.zoom=Math.min(4,state.zoom*1.25);render()});
+$("#zOut").addEventListener("click",()=>{state.zoom=Math.max(0.4,state.zoom/1.25);render()});
+$("#zFit").addEventListener("click",()=>{state.zoom=1;render()});
+function sizeCanvas(cv,w,h,dpr){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.width=w+"px";cv.style.height=h+"px"}
+
+/* ---------- 界面输出 ---------- */
+function updateInfo(){
+ const b=BEADS[state.bead];
+ const H=srcCanvas?Math.max(1,Math.round(state.width*srcCanvas.height/srcCanvas.width)):state.width;
+ const boards=Math.ceil(state.width/BOARD)*Math.ceil(H/BOARD);
+ const cmW=(state.width*b.mm/10).toFixed(1),cmH=(H*b.mm/10).toFixed(1);
+ $("#sizeInfo").innerHTML=`<b>${state.width} × ${H}</b> 颗 · 成品约 <b>${cmW} × ${cmH}</b> cm<br><span class="hint">按 ${b.name} ${b.mm} mm、29×29 方板计算，需要 ${boards} 块板</span>`;
+ if(!result)return;
+ const stats=[["总豆数",result.total.toLocaleString(),"颗"],["颜色数",result.used.length,"种"],["成品尺寸",`${cmW}×${cmH}`,"cm"],["拼板",boards,"块"]];
+ const box=$("#stats");box.textContent="";
+ for(const[l,v,u]of stats){const d=document.createElement("div");d.className="stat";d.innerHTML=`<span>${l}</span><b></b><small>${u}</small>`;d.querySelector("b").textContent=v;box.appendChild(d)}
+ const list=$("#colorList");list.textContent="";
+ for(const u of result.used){const p=PALETTE[u.idx];const r=document.createElement("button");r.type="button";r.className="crow"+(state.highlight===u.idx?" on":"");
+  r.innerHTML=`<span class="sw" style="background:${p.hex}"></span><code>${p.code}</code><span class="nm">${p.name}</span><span class="ct">${u.count}</span>`;
+  r.addEventListener("click",()=>{state.highlight=state.highlight===u.idx?null:u.idx;if(state.view==="source")setView("bead");render();updateInfo()});
+  list.appendChild(r)}
+ $("#clistHint").textContent=state.highlight!=null?`正在只看 ${PALETTE[state.highlight].code} ${PALETTE[state.highlight].name}，再点一次恢复`:"点一个颜色，只看这种豆子摆在哪";
+ renderGuide();
+}
+let pending=0;
+function refresh(){if(pending)return;pending=requestAnimationFrame(()=>{pending=0;process();render();updateInfo()})}
+function redraw(){render();updateInfo()}
+
+/* ---------- 控件 ---------- */
+function buildControls(){
+ const bo=$("#beadOpts");
+ for(const[k,b]of Object.entries(BEADS)){const el=document.createElement("button");el.type="button";el.className="bead-opt";el.dataset.k=k;
+  el.innerHTML=`<span class="dotbox"><span class="dot" style="width:${b.dot}px;height:${b.dot}px"></span></span><b>${b.name}</b><span>${b.mm} mm</span>`;
+  el.addEventListener("click",()=>{state.bead=k;syncUI();updateInfo()});bo.appendChild(el)}
+ const po=$("#palOpts");
+ for(const[k,p]of Object.entries(PALETTES)){const el=document.createElement("button");el.type="button";el.className="chip";el.dataset.k=k;
+  const sw=p.codes.filter((_,i)=>i%Math.max(1,Math.floor(p.codes.length/5))===0).slice(0,5).map(c=>`<i style="background:${PALETTE[byCode[c]].hex}"></i>`).join("");
+  el.innerHTML=`<span class="sw">${sw}</span>${p.name}`;
+  el.addEventListener("click",()=>{state.palette=k;state.highlight=null;state.maxColors=Math.min(state.maxColors,p.codes.length);if(k!=="classic")state.maxColors=p.codes.length;syncUI();refresh()});po.appendChild(el)}
+ const fo=$("#finishOpts");
+ for(const[k,n]of Object.entries(FINISH)){const el=document.createElement("button");el.type="button";el.dataset.k=k;el.textContent=n;
+  el.addEventListener("click",()=>{state.finish=k;syncUI();if(state.view!=="bead")setView("bead");redraw()});fo.appendChild(el)}
+ const so=$("#sizeOpts");
+ for(const[w,l]of SIZES){const el=document.createElement("button");el.type="button";el.className="chip";el.dataset.k=w;el.textContent=l;
+  el.addEventListener("click",()=>{state.width=w;syncUI();refresh()});so.appendChild(el)}
+ $("#width").addEventListener("input",e=>{state.width=+e.target.value;syncUI();refresh()});
+ $("#widthNum").addEventListener("change",e=>{state.width=clamp(Math.round(+e.target.value)||40,10,150);syncUI();refresh()});
+ for(const id of["maxColors","bright","contrast","sat","tol"])$("#"+id).addEventListener("input",e=>{state[id]=+e.target.value;syncUI();refresh()});
+ for(const id of["dither","removeBg"])$("#"+id).addEventListener("change",e=>{state[id]=e.target.checked;syncUI();refresh()});
+ $("#grid").addEventListener("change",e=>{state.grid=e.target.checked;redraw()});
+ $("#codes").addEventListener("change",e=>{state.codes=e.target.checked;if(state.view==="bead"||state.view==="source")setView("pattern");redraw()});
+ document.querySelectorAll("#tabs button").forEach(b=>b.addEventListener("click",()=>{setView(b.dataset.v);redraw()}));
+}
+function setView(v){state.view=v;document.querySelectorAll("#tabs button").forEach(b=>{b.classList.toggle("on",b.dataset.v===v);b.setAttribute("aria-selected",b.dataset.v===v)});
+ $("#zoom").hidden=v==="source";if(result)renderGuide();else $("#guide").hidden=true}
+function syncUI(){
+ document.querySelectorAll("#beadOpts .bead-opt").forEach(e=>e.classList.toggle("on",e.dataset.k===state.bead));
+ document.querySelectorAll("#palOpts .chip").forEach(e=>e.classList.toggle("on",e.dataset.k===state.palette));
+ document.querySelectorAll("#finishOpts button").forEach(e=>e.classList.toggle("on",e.dataset.k===state.finish));
+ document.querySelectorAll("#sizeOpts .chip").forEach(e=>e.classList.toggle("on",+e.dataset.k===state.width));
+ $("#width").value=state.width;$("#widthNum").value=state.width;
+ const mc=$("#maxColors");mc.max=PALETTES[state.palette].codes.length;state.maxColors=Math.min(state.maxColors,+mc.max);mc.value=state.maxColors;
+ for(const id of["maxColors","bright","contrast","sat","tol"]){$("#"+id).value=state[id];const v=state[id];$("#"+id+"Out").textContent=(id==="maxColors"||id==="tol"||v<=0)?v:"+"+v}
+ for(const id of["dither","removeBg","grid","codes"])$("#"+id).checked=state[id];
+ $("#tolRow").hidden=!state.removeBg;
+ setView(state.view);
+}
+
+/* ---------- 图片输入 ---------- */
+function loadFile(file){
+ if(!file||!/^image\//.test(file.type)){toast("请选择图片文件（JPG、PNG、WebP 等）");return}
+ const url=URL.createObjectURL(file),img=new Image();
+ img.onload=()=>{setSource(img,file.name||"粘贴的图片");URL.revokeObjectURL(url)};
+ img.onerror=()=>{toast("这张图片打不开，换一张试试");URL.revokeObjectURL(url)};
+ img.src=url;
+}
+function setSource(img,name){
+ const max=1200,sc=Math.min(1,max/Math.max(img.naturalWidth||img.width,img.naturalHeight||img.height));
+ const c=document.createElement("canvas");c.width=Math.max(1,Math.round((img.naturalWidth||img.width)*sc));c.height=Math.max(1,Math.round((img.naturalHeight||img.height)*sc));
+ c.getContext("2d").drawImage(img,0,0,c.width,c.height);srcCanvas=c;srcName=name;state.highlight=null;
+ $("#srcInfo").textContent=`当前：${name}（${img.naturalWidth||img.width}×${img.naturalHeight||img.height}）`;
+ if(state.view==="source")setView("bead");refresh();
+}
+$("#pick").addEventListener("click",()=>$("#file").click());
+$("#file").addEventListener("change",e=>{loadFile(e.target.files[0]);e.target.value=""});
+const drop=$("#drop");
+["dragenter","dragover"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",e=>loadFile(e.dataTransfer.files[0]));
+window.addEventListener("paste",e=>{const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith("image/"));if(it){loadFile(it.getAsFile());}});
+
+/* ---------- 悬停 ---------- */
+function cellAt(e){
+ if(!result||!geom||state.view==="source")return null;const r=e.target.getBoundingClientRect();
+ const i=Math.floor((e.clientX-r.left-geom.ox)/geom.s),j=Math.floor((e.clientY-r.top-geom.oy)/geom.s);
+ if(i<0||j<0||i>=geom.rg.w||j>=geom.rg.h)return null;return{gx:geom.rg.x0+i,gy:geom.rg.y0+j};
+}
+$("#view").addEventListener("mousemove",e=>{
+ const c=cellAt(e);if(!c)return;const k=result.cells[c.gy*result.W+c.gx],[nx,ny]=boardsXY();
+ $("#hover").textContent=`列 ${c.gx+1} · 行 ${c.gy+1}`+(nx*ny>1?` · 板 ${boardName(Math.floor(c.gx/BOARD),Math.floor(c.gy/BOARD))}`:"")+" — "+(k<0?"空位":`${PALETTE[k].code} ${PALETTE[k].name}`);
+});
+$("#view").addEventListener("mouseleave",()=>{$("#hover").textContent="列从左往右数，行从上往下数"});
+$("#view").addEventListener("click",e=>{
+ if(state.view!=="pattern"&&state.view!=="guide")return;const c=cellAt(e);if(!c)return;
+ state.bx=Math.floor(c.gx/BOARD);state.by=Math.floor(c.gy/BOARD);state.row=c.gy-state.by*BOARD;setView("guide");render();renderGuide();
+});
+
+/* ---------- 导出 ---------- */
+let dlPromise=null;
+function getDownloads(){if(!dlPromise)dlPromise=(window.claude&&typeof window.claude.use==="function")?Promise.resolve(window.claude.use("downloads")).catch(()=>null):Promise.resolve(null);return dlPromise}
+async function saveFile(filename,blob){
+ const dl=await getDownloads();
+ if(dl){try{await dl.save({filename,data:blob});toast("已保存 "+filename)}catch(e){const c=e&&e.code;
+   if(c==="declined")toast("已取消保存");else if(c==="rate_limited")toast("上一个保存还没完成，稍等再试");else toast("这里无法保存文件，请在浏览器里打开再试")}return}
+ const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),3000);toast("已开始下载 "+filename);
+}
+function baseName(){return("拼豆_"+srcName.replace(/\.[^.]+$/,"").replace(/[\\/:*?"<>|（）()]/g,"").slice(0,24)+`_${result.W}x${result.H}`).replace(/\s+/g,"")}
+function canvasBlob(c){return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error("toBlob")),"image/png"))}
+function infoLine(){const b=BEADS[state.bead];return`${b.name} ${b.mm}mm · ${result.W}×${result.H} 颗 · 约 ${(result.W*b.mm/10).toFixed(1)}×${(result.H*b.mm/10).toFixed(1)} cm · 共 ${result.total} 颗 · ${result.used.length} 色 · ${PALETTES[state.palette].name}`}
+function exportPattern(){
+ const{W,H}=result,s=W>100||H>100?20:26,m=54,head=72;
+ const gridW=W*s,colW=168,cols=Math.max(1,Math.floor((Math.max(gridW,640))/colW)),rows=Math.ceil(result.used.length/cols);
+ const cw=Math.max(gridW,640)+m*2,ch=head+H*s+m+40+rows*30+m;
+ const c=document.createElement("canvas");c.width=cw;c.height=ch;const x=c.getContext("2d");
+ x.fillStyle="#FFFFFF";x.fillRect(0,0,cw,ch);
+ x.fillStyle="#181B2A";x.font='26px "ZCOOL KuaiLe","PingFang SC",sans-serif';x.textBaseline="alphabetic";x.textAlign="left";x.fillText("豆格拼豆图纸",m,40);
+ x.font='13px "PingFang SC",system-ui,sans-serif';x.fillStyle="#5E6478";x.fillText(infoLine()+" · 粉线为 29×29 拼板分界",m,62);
+ const gx=m+(Math.max(gridW,640)-gridW)/2,gy=head+m-14;
+ const prevHl=state.highlight;state.highlight=null;
+ drawPattern(x,result,s,gx,gy,EXPORT_COL);
+ state.highlight=prevHl;
+ drawRulers(x,s,gx,gy,{x0:0,y0:0,w:W,h:H},EXPORT_COL);
+ let ly=gy+H*s+56;x.fillStyle="#181B2A";x.font='600 15px "PingFang SC",system-ui,sans-serif';x.textBaseline="alphabetic";x.fillText("用色清单",m,ly);ly+=14;
+ result.used.forEach((u,i)=>{const p=PALETTE[u.idx],cx=m+(i%cols)*colW,cy=ly+Math.floor(i/cols)*30;
+  x.fillStyle=p.hex;x.beginPath();x.arc(cx+10,cy+11,9,0,7);x.fill();x.strokeStyle="rgba(0,0,0,.2)";x.lineWidth=1;x.stroke();
+  x.fillStyle="#181B2A";x.font='500 13px "DM Mono",ui-monospace,monospace';x.textBaseline="middle";x.fillText(p.code,cx+26,cy+11);
+  x.font='13px "PingFang SC",system-ui,sans-serif';x.fillText(p.name,cx+64,cy+11);
+  x.fillStyle="#5E6478";x.font='12px "DM Mono",ui-monospace,monospace';x.textAlign="right";x.fillText(u.count+" 颗",cx+colW-12,cy+11);x.textAlign="left"});
+ return c;
+}
+function exportBeads(){
+ const{W,H}=result,s=W>100||H>100?18:24,m=28;
+ const c=document.createElement("canvas");c.width=W*s+m*2;c.height=H*s+m*2;const x=c.getContext("2d");
+ x.fillStyle=EXPORT_COL.board;x.fillRect(0,0,c.width,c.height);
+ const prevHl=state.highlight;state.highlight=null;drawBeads(x,result,s,m,m,EXPORT_COL);state.highlight=prevHl;return c;
+}
+$("#dlPattern").addEventListener("click",async()=>{if(!result)return;saveFile(baseName()+"_图纸.png",await canvasBlob(exportPattern()))});
+$("#dlBead").addEventListener("click",async()=>{if(!result)return;saveFile(baseName()+"_效果图.png",await canvasBlob(exportBeads()))});
+$("#dlCsv").addEventListener("click",()=>{if(!result)return;
+ const lines=["色号,颜色,色值,数量"].concat(result.used.map(u=>{const p=PALETTE[u.idx];return`${p.code},${p.name},${p.hex},${u.count}`}));
+ lines.push(`合计,,,${result.total}`);
+ saveFile(baseName()+"_用色清单.csv",new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv"}))});
+$("#dlTxt").addEventListener("click",()=>{if(!result)return;
+ const[nx,ny]=boardsXY(),L=["豆格拼豆 · 逐行拼装说明",infoLine(),"","坐标说明：从图纸左上角开始，列从左往右数，行从上往下数。","每块拼板 29×29，板号“排-块”，例如 1-2 表示第 1 排从左数第 2 块。",""];
+ for(let by=0;by<ny;by++)for(let bx=0;bx<nx;bx++){const rg=boardRegionOf(bx,by);
+  L.push(`==== 板 ${boardName(bx,by)}（列 ${rg.x0+1}–${rg.x0+rg.w}，行 ${rg.y0+1}–${rg.y0+rg.h}）====`);
+  for(let j=0;j<rg.h;j++){const gy=rg.y0+j,segs=rowSegs(gy,rg);
+   if(segs.every(s=>s.k<0)){L.push(`第 ${gy+1} 行：整行留空`);continue}
+   L.push(`第 ${gy+1} 行：`+segs.map(s=>{const n=s.to-s.from+1,pos=s.from===s.to?`列${s.from+1}`:`列${s.from+1}-${s.to+1}`;return s.k<0?`${pos} 空×${n}`:`${pos} ${PALETTE[s.k].code}${PALETTE[s.k].name}×${n}`}).join("，"))}
+  L.push("")}
+ L.push("用色清单：");for(const u of result.used){const p=PALETTE[u.idx];L.push(`${p.code} ${p.name} ${p.hex} × ${u.count}`)}
+ saveFile(baseName()+"_逐行说明.txt",new Blob(["﻿"+L.join("\r\n")],{type:"text/plain"}))});
+
+/* ---------- 我的作品（存在本浏览器） ---------- */
+const KEY="douge-works-v1";
+function readWorks(){try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){return[]}}
+function writeWorks(a){try{localStorage.setItem(KEY,JSON.stringify(a));return true}catch(e){return false}}
+function thumbURL(){const{W,H}=result,s=Math.max(2,Math.floor(200/Math.max(W,H)));const c=document.createElement("canvas");c.width=W*s;c.height=H*s;
+ const x=c.getContext("2d");const hl=state.highlight;state.highlight=null;drawBeads(x,result,s,0,0,EXPORT_COL);state.highlight=hl;return c.toDataURL("image/png")}
+function srcURL(){const sc=Math.min(1,480/Math.max(srcCanvas.width,srcCanvas.height));const c=document.createElement("canvas");c.width=Math.round(srcCanvas.width*sc);c.height=Math.round(srcCanvas.height*sc);c.getContext("2d").drawImage(srcCanvas,0,0,c.width,c.height);return c.toDataURL("image/png")}
+$("#saveWork").addEventListener("click",()=>{
+ if(!result)return;const works=readWorks();const settings={};for(const k of Object.keys(DEFAULTS))settings[k]=state[k];
+ works.unshift({id:Date.now().toString(36),name:srcName.replace(/\.[^.]+$/,""),date:new Date().toISOString(),W:result.W,H:result.H,colors:result.used.length,settings,src:srcURL(),thumb:thumbURL()});
+ while(works.length>24)works.pop();
+ if(writeWorks(works)){toast("已保存到我的作品");renderWorks()}else toast("浏览器存储已满或不可用，先删掉几个旧作品再试");
+});
+function renderWorks(){
+ const box=$("#works");box.textContent="";const works=readWorks();
+ if(!works.length){const p=document.createElement("p");p.className="empty";p.textContent="还没有保存的作品。做好一张图纸后点“保存到我的作品”，下次打开这个页面还能接着改（只保存在当前浏览器里）。";box.appendChild(p);return}
+ const g=document.createElement("div");g.className="wgrid";
+ for(const w of works){const c=document.createElement("div");c.className="wcard";
+  const d=new Date(w.date);
+  c.innerHTML=`<div class="thumb"><img alt=""></div><div class="nm"></div><div class="meta"></div><div class="wb"><button class="btn open" type="button">打开</button><button class="btn del" type="button">删除</button></div>`;
+  c.querySelector("img").src=w.thumb;c.querySelector(".nm").textContent=w.name;
+  c.querySelector(".meta").textContent=`${w.W}×${w.H} · ${w.colors} 色 · ${d.getMonth()+1}/${d.getDate()}`;
+  c.querySelector(".open").addEventListener("click",()=>openWork(w));
+  const del=c.querySelector(".del");
+  del.addEventListener("click",()=>{if(!del.classList.contains("arm")){del.classList.add("arm");del.textContent="确认删除";setTimeout(()=>{del.classList.remove("arm");del.textContent="删除"},3000);return}
+   writeWorks(readWorks().filter(x=>x.id!==w.id));renderWorks();toast("已删除")});
+  g.appendChild(c)}
+ box.appendChild(g);
+}
+function openWork(w){const img=new Image();img.onload=()=>{Object.assign(state,DEFAULTS,w.settings,{highlight:null,view:"bead"});syncUI();setSource(img,w.name);window.scrollTo({top:0,behavior:"smooth"});toast("已打开 "+w.name)};img.src=w.src}
+
+/* ---------- 其他 ---------- */
+let tt=0;function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),2600)}
+let rz=0;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(render,120)});
+try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",render)}catch(e){}
+new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+
+buildControls();syncUI();
+srcCanvas=makeSample();
+process();render();updateInfo();renderWorks();
+getDownloads();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(render);
+})();
+</script>
+
+</body>
+</html>

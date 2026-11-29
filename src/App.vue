@@ -40,6 +40,11 @@ const dockItems = computed(() => [
   { icon: icon(Info), label: t('nav.about'), onClick: () => navigate({ name: 'info', page: 'about' }), active: page.value === 'about' },
 ])
 
+// 页脚友情链接：新增一项就在这里加一行（label 是 i18n 的 key）
+const FRIEND_LINKS = [
+  { label: 'footer.pindou', href: '/pindou/' },
+] as const
+
 const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 </script>
 
@@ -72,6 +77,10 @@ const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduce
         <span>·</span>
         <a :href="pathOf({ name: 'info', page: 'terms' })" @click="onLink($event, { name: 'info', page: 'terms' })">{{ t('footer.terms') }}</a>
       </nav>
+      <nav class="friends" :aria-label="t('footer.links')">
+        <span class="friends__label">{{ t('footer.links') }}</span>
+        <a v-for="f in FRIEND_LINKS" :key="f.href" :href="f.href">{{ t(f.label) }}</a>
+      </nav>
       <p class="num">© {{ new Date().getFullYear() }} 915800.xyz</p>
     </footer>
   </ClickSpark>
@@ -101,6 +110,8 @@ const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduce
 .footer a { text-decoration: none; transition: color .2s; }
 .footer a:hover { color: var(--text); }
 .footer p { margin: 14px 0 0; opacity: .7; }
+.footer .friends { margin-top: 12px; font-size: 13px; gap: 6px 14px; align-items: center; }
+.friends__label { opacity: .6; }
 .dock-holder {
   position: fixed; left: 0; right: 0; bottom: 14px; z-index: 40;
   display: flex; justify-content: center; pointer-events: none;

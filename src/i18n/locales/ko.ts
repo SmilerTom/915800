@@ -14,6 +14,8 @@ const ko: Messages = {
   'footer.about': '사이트 소개 · 문의',
   'footer.privacy': '개인정보처리방침',
   'footer.terms': '이용약관',
+  'footer.links': '추천 링크',
+  'footer.pindou': '비즈 도안 메이커',
 
   'home.pill': '스트레스 해소 게임 · 설치 없음 · 바로 플레이',
   'home.sub1': '휴대폰과 PC로 즐기는',

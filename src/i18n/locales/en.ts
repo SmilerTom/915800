@@ -14,6 +14,8 @@ const en: Messages = {
   'footer.about': 'About · Contact',
   'footer.privacy': 'Privacy Policy',
   'footer.terms': 'Terms of Use',
+  'footer.links': 'Links',
+  'footer.pindou': 'Bead Pattern Maker',
 
   'home.pill': 'Stress-relief games · No download · Just play',
   'home.sub1': 'Mini games for phone & PC that are',

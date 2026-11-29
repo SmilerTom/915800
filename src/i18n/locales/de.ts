@@ -14,6 +14,8 @@ const de: Messages = {
   'footer.about': 'Über uns · Kontakt',
   'footer.privacy': 'Datenschutz',
   'footer.terms': 'Nutzungsbedingungen',
+  'footer.links': 'Links',
+  'footer.pindou': 'Bügelperlen-Vorlagen',
 
   'home.pill': 'Anti-Stress-Spiele · Kein Download · Einfach spielen',
   'home.sub1': 'Minispiele für Handy & PC –',
