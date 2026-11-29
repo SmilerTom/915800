@@ -116,6 +116,26 @@ const fr: Messages = {
   'game.slime.unit': '',
   'game.port-strike.title': 'Assaut sur le port',
   'game.port-strike.desc': 'FPS en 3D : coupez trois relais, brisez le blocus du port et rejoignez le canot d’évacuation',
+  'game.football-bounce.title': 'Foot Casse-Briques',
+  'game.football-bounce.desc': 'Visez, tirez, cassez les barres colorées et rattrapez le ballon avec la raquette',
+  'game.football-bounce.board': 'Meilleur score',
+  'game.football-bounce.unit': '',
+
+  // ---------- football-bounce ----------
+  'fb.score': 'Score',
+  'fb.best': 'Record',
+  'fb.level': 'Niveau',
+  'fb.lives': 'Vies',
+  'fb.restart': 'Recommencer',
+  'fb.tip': 'Bougez pour viser, touchez pour tirer · Déplacez la raquette pour rattraper le ballon · Flèches et Espace, P pour pause',
+  'fb.aim': 'Bougez pour viser · Touchez pour tirer',
+  'fb.combo': 'Combo ×2',
+  'fb.clear': 'Niveau {n} terminé',
+  'fb.next': 'Touchez pour le niveau suivant',
+  'fb.over': 'Fin du match',
+  'fb.again': 'Score {n} · Touchez pour rejouer',
+  'fb.paused': 'Pause',
+  'fb.resume': 'Touchez pour reprendre',
 
   'jm.score': 'Score',
   'jm.best': 'Record',
@@ -180,5 +200,6 @@ const fr: Messages = {
   'game.wooden-fish.howto': 'Touchez le poisson de bois ou appuyez sur Espace pour le frapper d’un « toc » net et gagner un point de mérite. Chaque coup déclenche un effet au hasard — pièces, fleur de lotus, anneaux de lumière, fleurs de cerisier, caractères porte-bonheur, feu d’artifice, arc-en-ciel ou étoiles — accompagné d’un vœu différent. Tous les 100 mérites, une surprise lumineuse d’« illumination » apparaît. Activez le mode auto pour accumuler du mérite pendant que vous travaillez.',
   'game.slime.howto': 'Choisissez un aliment dans le plateau ou touchez n’importe où pour en lancer un, et regardez-le filer en arc jusqu’à la bouche grande ouverte du slime. Chaque aliment a sa réaction : le piment le rend rouge et fumant, la glace le fait grelotter, la fraise fait jaillir des cœurs, la pastèque lui fait cracher des pépins et le burger le fait gonfler — s’il mange trop, il rote. Touchez son corps pour le voir gigoter.',
   'game.port-strike.howto': 'Le système de défense du port s’est déréglé et vous êtes le seul agent de l’escouade 915. Traversez quais, parc à conteneurs et entrepôt, abattez les drones de patrouille et maintenez la touche d’interaction sur chacun des trois relais pour les couper, puis foncez au bout du poste d’amarrage pour embarquer. Sur ordinateur : WASD pour bouger, souris pour viser, clic gauche pour tirer, clic droit pour viser à la lunette, R pour recharger, E pour couper un relais, Maj pour sprinter. Sur mobile : le pouce gauche déplace, glissez à droite pour regarder, et les boutons à l’écran tirent, visent, rechargent et sautent. Manette prise en charge ; les réglages permettent de changer qualité, sensibilité et champ de vision.',
+  'game.football-bounce.howto': 'Le ballon est posé sur votre raquette en bas de l’écran. Bougez la souris ou le doigt pour choisir l’angle : la ligne pointillée montre la trajectoire, rebonds sur les murs compris, puis touchez pour tirer. Quand le ballon frappe une barre colorée, il revient : déplacez la raquette pour le rattraper. Plus il touche près du bord de la raquette, plus il repart en biais. Les barres blanches, bleues et dorées se cassent en un coup et rapportent 10, 20 et 30 points. Les orange demandent 2 coups pour 60 points et les rouges 3 coups pour 120 ; les points sur une barre indiquent les coups restants. Cassez 3 barres ou plus d’affilée sans toucher la raquette pour doubler vos points. Vous avez 3 vies et le ballon accélère un peu à chaque niveau. Sur ordinateur, les flèches et la barre Espace marchent aussi, et P met en pause.',
 }
 export default fr

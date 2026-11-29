@@ -116,6 +116,26 @@ const es: Messages = {
   'game.slime.unit': '',
   'game.port-strike.title': 'Asalto al puerto',
   'game.port-strike.desc': 'Shooter 3D en primera persona: corta tres relés, rompe el bloqueo del puerto y sube al bote de evacuación',
+  'game.football-bounce.title': 'Fútbol Rompebloques',
+  'game.football-bounce.desc': 'Apunta, dispara, rompe las barras de colores y atrapa el balón con tu pala',
+  'game.football-bounce.board': 'Mejor puntuación',
+  'game.football-bounce.unit': '',
+
+  // ---------- football-bounce ----------
+  'fb.score': 'Puntos',
+  'fb.best': 'Récord',
+  'fb.level': 'Nivel',
+  'fb.lives': 'Vidas',
+  'fb.restart': 'Reiniciar',
+  'fb.tip': 'Mueve para apuntar, toca para disparar · Mueve la pala para atrapar el balón · Flechas y Espacio, P para pausar',
+  'fb.aim': 'Mueve para apuntar · Toca para disparar',
+  'fb.combo': 'Combo ×2',
+  'fb.clear': 'Nivel {n} superado',
+  'fb.next': 'Toca para el siguiente nivel',
+  'fb.over': 'Final del partido',
+  'fb.again': 'Puntos {n} · Toca para jugar otra vez',
+  'fb.paused': 'Pausa',
+  'fb.resume': 'Toca para seguir',
 
   'jm.score': 'Puntos',
   'jm.best': 'Récord',
@@ -180,5 +200,6 @@ const es: Messages = {
   'game.wooden-fish.howto': 'Toca el pez de madera o pulsa Espacio para golpearlo con un «toc» nítido y ganar un punto de mérito. Cada golpe activa un efecto al azar —monedas, una flor de loto, anillos de luz, flores de cerezo, caracteres de la suerte, fuegos artificiales, un arcoíris o estrellas— y un buen deseo distinto. Cada 100 de mérito aparece una sorpresa radiante de «iluminación». Activa el modo automático para acumular mérito mientras trabajas.',
   'game.slime.howto': 'Elige una comida de la bandeja o toca cualquier parte de la pantalla para lanzarla y mira cómo vuela en arco hasta la boca abierta del slime. Cada comida provoca una reacción: la guindilla lo pone rojo y echando humo, el hielo lo hace tiritar, las fresas le sacan corazones, la sandía le hace escupir pepitas y la hamburguesa lo infla; si come mucho, eructa. Tócale el cuerpo y verás cómo rebota.',
   'game.port-strike.howto': 'El sistema de defensa del puerto se ha descontrolado y eres el único agente del Escuadrón 915. Recorre muelles, patio de contenedores y almacén, derriba los drones de patrulla y mantén pulsada la tecla de interacción en cada uno de los tres relés para cortarlos; después corre al final del atracadero y sube al bote de evacuación. En ordenador: WASD para moverte, ratón para apuntar, clic izquierdo para disparar, clic derecho para apuntar con la mira, R para recargar, E para cortar un relé y Shift para correr. En móvil: el pulgar izquierdo mueve, arrastra a la derecha para mirar y los botones en pantalla disparan, apuntan, recargan y saltan. También admite mando, y en ajustes puedes cambiar calidad, sensibilidad y campo de visión.',
+  'game.football-bounce.howto': 'El balón está sobre tu pala en la parte de abajo. Mueve el ratón o el dedo para elegir el ángulo: la línea de puntos muestra la trayectoria, incluidos los rebotes en las paredes, y toca para disparar. Cuando el balón golpea una barra de color rebota, así que mueve la pala para atraparlo; cuanto más cerca del borde de la pala lo recibas, más inclinado saldrá. Las barras blancas, azules y doradas se rompen de un golpe y dan 10, 20 y 30 puntos. Las naranjas necesitan 2 golpes y dan 60, y las rojas 3 golpes y dan 120; los puntitos de cada barra indican los golpes que faltan. Rompe 3 o más barras seguidas sin tocar la pala para duplicar los puntos. Tienes 3 vidas y el balón va un poco más rápido en cada nivel. En el ordenador también puedes usar las flechas y Espacio, y P pausa el juego.',
 }
 export default es

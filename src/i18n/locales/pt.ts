@@ -116,6 +116,26 @@ const pt: Messages = {
   'game.slime.unit': '',
   'game.port-strike.title': 'Assalto ao Porto',
   'game.port-strike.desc': 'Tiro 3D em primeira pessoa: corte três relés, rompa o bloqueio do porto e embarque no bote de fuga',
+  'game.football-bounce.title': 'Futebol Quebra-Blocos',
+  'game.football-bounce.desc': 'Mire, chute, quebre as barras coloridas e pegue a bola com a raquete',
+  'game.football-bounce.board': 'Melhor pontuação',
+  'game.football-bounce.unit': '',
+
+  // ---------- football-bounce ----------
+  'fb.score': 'Pontos',
+  'fb.best': 'Recorde',
+  'fb.level': 'Fase',
+  'fb.lives': 'Vidas',
+  'fb.restart': 'Reiniciar',
+  'fb.tip': 'Mova para mirar, toque para chutar · Mova a raquete para pegar a bola · Setas e Espaço, P para pausar',
+  'fb.aim': 'Mova para mirar · Toque para chutar',
+  'fb.combo': 'Combo ×2',
+  'fb.clear': 'Fase {n} concluída',
+  'fb.next': 'Toque para a próxima fase',
+  'fb.over': 'Fim de jogo',
+  'fb.again': 'Pontos {n} · Toque para jogar de novo',
+  'fb.paused': 'Pausado',
+  'fb.resume': 'Toque para continuar',
 
   'jm.score': 'Pontos',
   'jm.best': 'Recorde',
@@ -180,5 +200,6 @@ const pt: Messages = {
   'game.wooden-fish.howto': 'Toque no peixe de madeira ou aperte Espaço para bater com um «toc» limpo e ganhar um ponto de mérito. Cada batida ativa um efeito aleatório — moedas, uma flor de lótus, anéis de luz, flores de cerejeira, caracteres da sorte, fogos de artifício, um arco-íris ou estrelas — e uma bênção diferente. A cada 100 de mérito surge uma surpresa radiante de «iluminação». Ligue o modo automático para juntar mérito enquanto trabalha.',
   'game.slime.howto': 'Escolha uma comida na bandeja ou toque em qualquer lugar da tela para jogar uma, e veja ela voar em arco até a boca aberta do slime. Cada comida gera uma reação: pimenta deixa ele vermelho e soltando fumaça, gelo faz tremer, morango faz brotar corações, melancia faz cuspir sementes e hambúrguer faz ele inchar — se comer muito, ele arrota. Cutuque o corpo dele para vê-lo balançar.',
   'game.port-strike.howto': 'O sistema de defesa do porto saiu do controle e você é o único agente do Esquadrão 915. Atravesse cais, pátio de contêineres e armazém, derrube os drones de patrulha e segure a tecla de interação em cada um dos três relés para cortá-los; depois corra até o fim do berço e embarque no bote de fuga. No computador: WASD para mover, mouse para mirar, clique esquerdo para atirar, clique direito para mirar com a mira, R para recarregar, E para cortar um relé e Shift para correr. No celular: o polegar esquerdo move, arraste à direita para olhar e os botões na tela atiram, miram, recarregam e pulam. Também funciona com controle, e nas configurações dá para mudar qualidade, sensibilidade e campo de visão.',
+  'game.football-bounce.howto': 'A bola fica sobre a sua raquete, na parte de baixo. Mova o mouse ou o dedo para escolher o ângulo: a linha pontilhada mostra o caminho, incluindo os quiques nas paredes, e toque para chutar. Quando a bola acerta uma barra colorida ela volta, então mova a raquete para pegá-la; quanto mais perto da ponta da raquete, mais inclinada ela sai. Barras brancas, azuis e douradas quebram com um toque e valem 10, 20 e 30 pontos. As laranjas precisam de 2 toques e valem 60, e as vermelhas de 3 toques e valem 120; os pontinhos na barra mostram quantos toques faltam. Quebre 3 ou mais barras seguidas sem tocar na raquete para dobrar os pontos. Você tem 3 vidas e a bola fica um pouco mais rápida a cada fase. No computador também dá para usar as setas e o Espaço, e P pausa.',
 }
 export default pt

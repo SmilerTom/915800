@@ -5,6 +5,7 @@ import bubbleWrap from '../games/bubble-wrap'
 import woodenFish from '../games/wooden-fish'
 import slime from '../games/slime'
 import portStrike from '../games/port-strike'
+import footballBounce from '../games/football-bounce'
 
 export type Tag = 'relax' | 'action'
 /** ready = 可以玩；dev = 开发中，只展示卡片 */
@@ -46,7 +47,7 @@ export const TAG_LABEL: Record<Tag, string> = {
   get action() { return t('tag.action') },
 }
 
-const raw: GameMeta[] = [portStrike, jellyMatch, bubbleWrap, woodenFish, slime]
+const raw: GameMeta[] = [footballBounce, portStrike, jellyMatch, bubbleWrap, woodenFish, slime]
 
 // 列表顺序 = 新到旧
 export const GAMES: Game[] = raw.map((g, i) => {

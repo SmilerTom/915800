@@ -140,6 +140,7 @@ export async function getBoard(game: string, force = false) {
 // 每个游戏在本地存计数的键（和各游戏组件里保持一致）
 const LOCAL_KEY: Record<string, string> = {
   'jelly-match': 'jelly-match:best',
+  'football-bounce': 'football-bounce:best',
   'bubble-wrap': 'bubble-wrap:total',
   'wooden-fish': 'wooden-fish:merit',
   slime: 'slime:eaten',
