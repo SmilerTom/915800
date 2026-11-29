@@ -16,7 +16,9 @@ const ja: Messages = {
   'footer.terms': '利用規約',
   'footer.links': 'リンク',
   'footer.pindou': 'アイロンビーズ図案メーカー',
-  'footer.lucky': 'ルーレット・ガチャ・おみくじ',
+  'footer.pindou.desc': '画像からビーズ図案をすぐ作成',
+  'footer.lucky': 'ラッキーショップ',
+  'footer.lucky.desc': 'ルーレット・ガチャ・毎日のおみくじ',
 
   'home.pill': 'ストレス解消ゲーム · インストール不要 · すぐ遊べる',
   'home.sub1': 'スマホでもPCでも遊べる',

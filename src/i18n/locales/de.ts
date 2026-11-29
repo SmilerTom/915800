@@ -16,7 +16,9 @@ const de: Messages = {
   'footer.terms': 'Nutzungsbedingungen',
   'footer.links': 'Links',
   'footer.pindou': 'Bügelperlen-Vorlagen',
-  'footer.lucky': 'Glücksrad & Überraschungsbox',
+  'footer.pindou.desc': 'Aus jedem Bild eine Perlenvorlage machen',
+  'footer.lucky': 'Glücksladen',
+  'footer.lucky.desc': 'Glücksrad, Überraschungsboxen und Tageshoroskop',
 
   'home.pill': 'Anti-Stress-Spiele · Kein Download · Einfach spielen',
   'home.sub1': 'Minispiele für Handy & PC –',

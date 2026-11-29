@@ -15,7 +15,9 @@ const zh = {
   'footer.terms': '用户协议',
   'footer.links': '友情链接',
   'footer.pindou': '豆格拼豆工坊',
-  'footer.lucky': '好运小铺 · 转盘盲盒运势',
+  'footer.pindou.desc': '上传图片，一键生成拼豆图纸',
+  'footer.lucky': '好运小铺',
+  'footer.lucky.desc': '幸运大转盘、拆盲盒、每日求签',
 
   'home.pill': '解压小游戏 · 免安装 · 打开就玩',
   'home.sub1': '手机电脑都能玩的',

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, watch, h } from 'vue'
-import { Home, Star, History, Dices, Info } from 'lucide-vue-next'
+import { Home, Star, History, Dices, Info, Grid3x3, Gift } from 'lucide-vue-next'
 import LiquidEther from './components/vb/LiquidEther.vue'
 import ClickSpark from './components/vb/ClickSpark.vue'
 import Dock from './components/vb/Dock.vue'
@@ -40,10 +40,10 @@ const dockItems = computed(() => [
   { icon: icon(Info), label: t('nav.about'), onClick: () => navigate({ name: 'info', page: 'about' }), active: page.value === 'about' },
 ])
 
-// 页脚友情链接：新增一项就在这里加一行（label 是 i18n 的 key）
+// 页脚友情链接：新增一项就在这里加一行（label / desc 是 i18n 的 key，tint 是图标底色）
 const FRIEND_LINKS = [
-  { label: 'footer.pindou', href: '/pindou/' },
-  { label: 'footer.lucky', href: '/lucky/' },
+  { label: 'footer.pindou', desc: 'footer.pindou.desc', href: '/pindou/', icon: Grid3x3, tint: '#F2306F' },
+  { label: 'footer.lucky', desc: 'footer.lucky.desc', href: '/lucky/', icon: Gift, tint: '#C3362F' },
 ] as const
 
 const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -80,7 +80,15 @@ const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduce
       </nav>
       <nav class="friends" :aria-label="t('footer.links')">
         <span class="friends__label">{{ t('footer.links') }}</span>
-        <a v-for="f in FRIEND_LINKS" :key="f.href" :href="f.href">{{ t(f.label) }}</a>
+        <div class="friends__list">
+          <a v-for="f in FRIEND_LINKS" :key="f.href" :href="f.href" class="friend glass">
+            <span class="friend__icon" :style="{ background: f.tint }"><component :is="f.icon" :size="20" :stroke-width="2" aria-hidden="true" /></span>
+            <span class="friend__text">
+              <strong>{{ t(f.label) }}</strong>
+              <small>{{ t(f.desc) }}</small>
+            </span>
+          </a>
+        </div>
       </nav>
       <p class="num">© {{ new Date().getFullYear() }} 915800.xyz</p>
     </footer>
@@ -111,8 +119,23 @@ const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduce
 .footer a { text-decoration: none; transition: color .2s; }
 .footer a:hover { color: var(--text); }
 .footer p { margin: 14px 0 0; opacity: .7; }
-.footer .friends { margin-top: 12px; font-size: 13px; gap: 6px 14px; align-items: center; }
-.friends__label { opacity: .6; }
+.footer .friends { margin-top: 22px; flex-direction: column; align-items: center; gap: 10px; }
+.friends__label { font-size: 12px; letter-spacing: .14em; opacity: .6; }
+.friends__list { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; }
+.friend {
+  display: flex; align-items: center; gap: 12px; text-align: left;
+  width: min(300px, 100%); padding: 10px 16px 10px 10px; border-radius: 16px;
+  transition: border-color .2s, transform .2s, color .2s;
+}
+.friend:hover { border-color: var(--line-strong); transform: translateY(-2px); }
+.friend__icon {
+  flex: none; width: 40px; height: 40px; border-radius: 12px;
+  display: grid; place-items: center; color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18);
+}
+.friend__text { display: grid; min-width: 0; line-height: 1.35; }
+.friend__text strong { color: var(--text); font-size: 14px; font-weight: 700; }
+.friend__text small { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dock-holder {
   position: fixed; left: 0; right: 0; bottom: 14px; z-index: 40;
   display: flex; justify-content: center; pointer-events: none;

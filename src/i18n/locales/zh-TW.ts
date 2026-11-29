@@ -16,7 +16,9 @@ const zhTW: Messages = {
   'footer.terms': '使用條款',
   'footer.links': '友情連結',
   'footer.pindou': '豆格拼豆工坊',
-  'footer.lucky': '好運小舖 · 轉盤盲盒運勢',
+  'footer.pindou.desc': '上傳圖片，一鍵生成拼豆圖紙',
+  'footer.lucky': '好運小舖',
+  'footer.lucky.desc': '幸運大轉盤、拆盲盒、每日求籤',
 
   'home.pill': '紓壓小遊戲 · 免安裝 · 打開就玩',
   'home.sub1': '手機電腦都能玩的',

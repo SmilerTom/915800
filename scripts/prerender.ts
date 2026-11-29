@@ -137,7 +137,7 @@ ${otherGames()}`
   const footer = `<footer>
 <nav>${INFO.map(p => `<a href="${pathOf({ name: 'info', page: p }, l)}">${esc(t(`footer.${p}`))}</a>`).join(' · ')}</nav>
 <nav>${LANGS.map(x => `<a href="${pathOf(r, x)}" hreflang="${x.hreflang}" lang="${x.code}">${esc(LABELS[x.code])}</a>`).join(' · ')}</nav>
-<nav>${esc(t('footer.links'))}：<a href="/pindou/">${esc(t('footer.pindou'))}</a> · <a href="/lucky/">${esc(t('footer.lucky'))}</a></nav>
+<nav>${esc(t('footer.links'))}：${['pindou', 'lucky'].map(k => `<a href="/${k}/">${esc(t(`footer.${k}`))}</a>（${esc(t(`footer.${k}.desc`))}）`).join(' · ')}</nav>
 </footer>`
 
   const alternates = LANGS.map(x => `<link rel="alternate" hreflang="${x.hreflang}" href="${SITE + pathOf(r, x)}" />`).join('\n    ') +

@@ -16,7 +16,9 @@ const pt: Messages = {
   'footer.terms': 'Termos de uso',
   'footer.links': 'Links',
   'footer.pindou': 'Criador de moldes de miçangas',
-  'footer.lucky': 'Roleta da sorte e caixa surpresa',
+  'footer.pindou.desc': 'Transforme qualquer imagem em um molde',
+  'footer.lucky': 'Loja da Sorte',
+  'footer.lucky.desc': 'Roleta, caixas surpresa e sorte do dia',
 
   'home.pill': 'Jogos antiestresse · Sem download · É só jogar',
   'home.sub1': 'Minijogos para celular e PC',
