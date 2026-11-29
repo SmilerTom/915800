@@ -4,6 +4,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { RotateCcw, Volume2, VolumeX } from 'lucide-vue-next'
 import { t } from '../../i18n'
 import { reportScore } from '../../leaderboard'
+import { endRound } from '../../challenge'
 
 const BEST_KEY = 'football-bounce:best'
 
@@ -163,7 +164,7 @@ function loseLife() {
   lives.value--
   shake = 8
   sfx.lose()
-  if (lives.value <= 0) { state = 'over'; saveBest() }
+  if (lives.value <= 0) { state = 'over'; saveBest(); endRound('football-bounce', score.value) }
   else resetBall()
 }
 

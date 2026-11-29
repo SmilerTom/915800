@@ -43,3 +43,9 @@ export function trackGame(slug: string, title: string) {
   if (!enabled() || !window.gtag) return
   window.gtag('event', 'game_open', { game_slug: slug, game_title: title })
 }
+
+/** 通用事件（挑战链接等） */
+export function trackEvent(name: string, params: Record<string, string | number | boolean> = {}) {
+  if (!enabled() || !window.gtag) return
+  window.gtag('event', name, params)
+}

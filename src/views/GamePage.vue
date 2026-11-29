@@ -1,16 +1,25 @@
 <!-- 游戏详情页（/games/xxx/）：从搜索引擎或分享链接进来先看到这里，点“开始玩”进入全屏游戏 -->
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ArrowLeft, Play, Trophy } from 'lucide-vue-next'
+import { ArrowLeft, Play, Trophy, Swords, Share2 } from 'lucide-vue-next'
 import GameIcon from '../components/GameIcon.vue'
 import { GAMES, TAG_LABEL, type Game } from '../data/games'
 import { openGame } from '../store'
 import { t, type MsgKey } from '../i18n'
 import { pathOf, onLink, navigate } from '../router'
+import { challengeFor } from '../challenge'
+import { openShare, gameUrl } from '../share'
+import { localScore } from '../leaderboard'
+import { fmt } from '../i18n'
 
 const props = defineProps<{ slug: string }>()
 const game = computed<Game | undefined>(() => GAMES.find(g => g.slug === props.slug))
 const others = computed(() => GAMES.filter(g => g.slug !== props.slug && g.status === 'ready'))
+const vs = computed(() => challengeFor(props.slug))
+function share() {
+  const g = game.value
+  if (g) openShare({ game: g, score: g.board ? localScore(g.slug) : 0, url: gameUrl(g.slug) })
+}
 const howto = computed(() => t(`game.${props.slug}.howto` as MsgKey))
 </script>
 
@@ -34,9 +43,13 @@ const howto = computed(() => t(`game.${props.slug}.howto` as MsgKey))
             <span v-for="tg in game.tags" :key="tg">{{ TAG_LABEL[tg] }}</span>
             <span v-if="game.board"><Trophy :size="12" /> {{ game.board.label }}</span>
           </div>
-          <button v-if="game.status === 'ready'" type="button" class="gp__play" @click="openGame(game.slug)">
-            <Play :size="20" /> {{ t('gp.play') }}
-          </button>
+          <p v-if="vs && !vs.mine" class="gp__vs"><Swords :size="16" /> {{ t('ch.vs', { nick: vs.nick, score: fmt(vs.score) }) }}</p>
+          <div class="gp__btns">
+            <button v-if="game.status === 'ready'" type="button" class="gp__play" @click="openGame(game.slug)">
+              <component :is="vs && !vs.mine ? Swords : Play" :size="20" /> {{ vs && !vs.mine ? t('ch.accept') : t('gp.play') }}
+            </button>
+            <button type="button" class="gp__share" @click="share"><Share2 :size="18" /> {{ t('share.btn') }}</button>
+          </div>
         </div>
       </section>
 
@@ -88,6 +101,17 @@ const howto = computed(() => t(`game.${props.slug}.howto` as MsgKey))
   display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; padding: 3px 10px; border-radius: 999px;
   background: rgba(177,158,239,.14); border: 1px solid rgba(177,158,239,.25);
 }
+.gp__vs {
+  margin: 16px 0 0; display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 14px; font-weight: 700;
+  background: rgba(82,39,255,.22); border: 1px solid rgba(255,159,252,.4);
+}
+.gp__btns { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; }
+.gp__btns .gp__play { margin-top: 0; }
+.gp__share {
+  display: inline-flex; align-items: center; gap: 8px; height: 52px; padding: 0 20px; border-radius: 16px; cursor: pointer;
+  border: 1px solid var(--line-strong); background: rgba(255,255,255,.06); font-weight: 700; font-size: 16px;
+}
+.gp__share:hover { background: rgba(255,255,255,.12); }
 .gp__play {
   margin-top: 18px; display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 28px; border-radius: 16px; border: 0;
   background: linear-gradient(120deg, #5227FF, #FF9FFC); color: #fff; font-weight: 900; font-size: 18px; cursor: pointer;

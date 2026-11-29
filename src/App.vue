@@ -9,6 +9,7 @@ import InfoPage from './views/InfoPage.vue'
 import GamePage from './views/GamePage.vue'
 import { route, navigate, pathOf, onLink } from './router'
 import GameModal from './components/GameModal.vue'
+import ShareSheet from './components/ShareSheet.vue'
 import { PLAYABLE } from './data/games'
 import { favorites, recent, openGame } from './store'
 import { trackPage } from './analytics'
@@ -102,6 +103,7 @@ const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduce
 
   <LangSwitch />
   <GameModal />
+  <ShareSheet />
 </template>
 
 <style scoped>

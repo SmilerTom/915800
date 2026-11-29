@@ -4,6 +4,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { RotateCcw, Volume2, VolumeX } from 'lucide-vue-next'
 import { t } from '../../i18n'
 import { reportScore } from '../../leaderboard'
+import { endRound } from '../../challenge'
 
 const BEST_KEY = 'greedy-dragon:best'
 const N = 20 // 20×20 格
@@ -199,6 +200,7 @@ function die() {
   sfx.over()
   burst(body[0], ['#ff5a4a', '#ffd23f'], 26)
   saveBest()
+  endRound('greedy-dragon', score.value)
 }
 
 function update(dt: number) {

@@ -9,6 +9,8 @@
 --   * 浏览器一次上报所有游戏的分数（submit_scores），一次拿到前 50 名 + 自己名次（get_board）
 --   * 两张表都开 RLS 且不写策略 → 浏览器只能调用下面的函数，不能直接读写表
 --   * 玩家 ID 是浏览器本地随机生成的 UUID，任何接口都不返回别人的 ID
+--   * ranks 表：榜单索引（每个玩家每个游戏一行，只有分数和时间），由 submit_scores 同步维护。
+--     get_board 走索引只读前 50 行、按名次范围计数，不再扫全部玩家（第 3 版，2026-11-29）
 --
 -- 旧版 scores 表如果还在，会自动搬进 players。
 -- 2026-11-29 已执行 cleanup_v1.sql：旧表和旧接口都已删除。
@@ -114,6 +116,33 @@ begin
 end;
 $$;
 
+-- ================================================================ 榜单索引（第 3 版）
+-- players.s 是 jsonb，没法按某个游戏的分数建普通索引，以前 get_board 每次都要扫全部玩家再排序。
+-- 这里把分数拆成一行一个 (玩家, 游戏)，配一个 (game, score desc, t) 索引：
+--   前 50 名 = 索引顺序读 50 行；我的名次 = 索引范围计数（只读索引，不回表）
+-- 以 players.s 为准，ranks 只是它的副本；对不上时重跑本文件即可从 players 重建。
+create table if not exists public.ranks (
+  player  uuid   not null references public.players (player) on delete cascade,
+  game    text   not null references public.games (slug) on delete cascade,
+  score   bigint not null,
+  t       bigint not null,               -- 达到这个分数的时间（秒），同分先达到的排前面
+  primary key (player, game)
+);
+create index if not exists ranks_board on public.ranks (game, score desc, t);
+
+alter table public.ranks enable row level security;
+revoke all on public.ranks from anon, authenticated;
+
+-- 从 players.s 补齐 / 校正（可重复执行）
+insert into public.ranks (player, game, score, t)
+select p.player, e.key, (e.value ->> 0)::bigint, coalesce((e.value ->> 1)::bigint, 0)
+from public.players p
+cross join lateral jsonb_each(p.s) e
+where exists (select 1 from public.games g where g.slug = e.key)
+  and jsonb_typeof(e.value) = 'array' and (e.value ->> 0) ~ '^[0-9]+$'
+on conflict (player, game) do update set score = excluded.score, t = excluded.t
+  where (ranks.score, ranks.t) is distinct from (excluded.score, excluded.t);
+
 -- ================================================================ 提交分数（一次提交所有游戏）
 -- p_scores = {"slime": 120, "wooden-fish": 3300}
 create or replace function public.submit_scores(p_player uuid, p_nick text, p_scores jsonb)
@@ -132,6 +161,7 @@ declare
   sc      bigint;
   prev    jsonb;
   nowe    bigint := extract(epoch from now())::bigint;
+  ch      text[] := '{}';                        -- 这次涨了分的游戏
 begin
   if p_player is null or jsonb_typeof(p_scores) is distinct from 'object' then
     raise exception 'bad request';
@@ -168,6 +198,7 @@ begin
     end if;
 
     cur := cur || jsonb_build_object(k, jsonb_build_array(sc, nowe));
+    ch := ch || k;
     changed := true;
   end loop;
 
@@ -175,6 +206,8 @@ begin
     if changed then  -- 没分数的玩家不建行
       insert into players (player, nick, s, region) values (p_player, p_nick, cur, request_country())
       on conflict (player) do nothing;
+      -- 极少见：同一玩家的两个请求同时建行，别人先建了 → 这次的分数没写进 players，也别写 ranks
+      if not found then changed := false; end if;
     end if;
   elsif changed then
     update players set s = cur, nick = p_nick, updated_at = now() where player = p_player;
@@ -182,34 +215,57 @@ begin
     -- 分数没涨，只在昵称变了时更新
     update players set nick = p_nick where player = p_player and nick is distinct from p_nick;
   end if;
+
+  -- 同步榜单索引（players 那一行已经存在，外键没问题）
+  if changed then
+    insert into ranks (player, game, score, t)
+    select p_player, e.key, (e.value ->> 0)::bigint, (e.value ->> 1)::bigint
+    from jsonb_each(cur) e
+    where e.key = any (ch)
+    on conflict (player, game) do update set score = excluded.score, t = excluded.t;
+  end if;
 end;
 $$;
 
 -- ================================================================ 榜单：前 50 名 + 我的名次（一次请求）
 -- 返回 {"top": [[昵称, 分数], ...], "me": [名次, 分数, 上榜总人数] 或 null}
 -- 名次按 分数高→低、同分先达到的在前；me 名次 ≤ 50 时，top[名次-1] 就是自己
+-- 第 3 版：全部走 ranks_board 索引。开销 ≈ 50 行 + 我前面的人数（只读索引）+ 总人数计数（只读索引）
 create or replace function public.get_board(p_game text, p_player uuid default null)
 returns jsonb
-language sql
+language plpgsql
 stable
 security definer
 set search_path = public
 as $$
-  with b as (
-    select player, nick, (s -> p_game ->> 0)::bigint as sc, (s -> p_game ->> 1)::bigint as t
-    from players
-    where s ? p_game
-  ),
-  m as (select sc, t from b where p_player is not null and player = p_player)
-  select jsonb_build_object(
-    'top', coalesce((select jsonb_agg(jsonb_build_array(x.nick, x.sc) order by x.sc desc, x.t)
-                     from (select nick, sc, t from b order by sc desc, t limit 50) x), '[]'::jsonb),
-    'me',  (select jsonb_build_array(
-                     (select count(*) from b where b.sc > m.sc or (b.sc = m.sc and b.t < m.t)) + 1,
-                     m.sc,
-                     (select count(*) from b))
-            from m)
+declare
+  top    jsonb;
+  total  bigint;
+  my_sc  bigint;
+  my_t   bigint;
+  my_rk  bigint;
+begin
+  select coalesce(jsonb_agg(jsonb_build_array(p.nick, x.score) order by x.score desc, x.t), '[]'::jsonb)
+  into top
+  from (select player, score, t from ranks where game = p_game order by score desc, t limit 50) x
+  join players p on p.player = x.player;
+
+  if p_player is not null then
+    select score, t into my_sc, my_t from ranks where player = p_player and game = p_game;
+    if found then
+      -- 拆成两个范围计数，各自都能直接走索引
+      my_rk := (select count(*) from ranks where game = p_game and score > my_sc)
+             + (select count(*) from ranks where game = p_game and score = my_sc and t < my_t)
+             + 1;
+      total := (select count(*) from ranks where game = p_game);
+    end if;
+  end if;
+
+  return jsonb_build_object(
+    'top', top,
+    'me',  case when my_rk is null then null else jsonb_build_array(my_rk, my_sc, total) end
   );
+end;
 $$;
 
 -- ================================================================ 我的所有分数（本地数据丢了时找回，主键查询，很轻）

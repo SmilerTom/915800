@@ -48,7 +48,7 @@ export const nickname = ref(localStorage.getItem(NICK_KEY) || randomNick())
 localStorage.setItem(NICK_KEY, nickname.value)
 
 // ---------------------------------------------------------------- 请求
-async function rpc<T>(fn: string, body: Record<string, unknown>, keepalive = false): Promise<T> {
+export async function rpc<T>(fn: string, body: Record<string, unknown>, keepalive = false): Promise<T> {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
     method: 'POST',
     keepalive,
@@ -147,6 +147,12 @@ const LOCAL_KEY: Record<string, string> = {
   'bubble-wrap': 'bubble-wrap:total',
   'wooden-fish': 'wooden-fish:merit',
   slime: 'slime:eaten',
+}
+
+/** 本机记录的这款游戏的成绩（最高分或累计数），没有就是 0 */
+export function localScore(game: string): number {
+  const k = LOCAL_KEY[game]
+  return k ? Number(localStorage.getItem(k)) || 0 : 0
 }
 
 /** 上过榜的设备，最多每 7 天问一次服务器：一次主键查询拿回所有游戏的分数，比本地大就补回 */

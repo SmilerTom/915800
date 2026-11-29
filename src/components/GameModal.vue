@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { X, Star, Hammer, ArrowLeft, Trophy } from 'lucide-vue-next'
+import { X, Star, Hammer, ArrowLeft, Trophy, Share2 } from 'lucide-vue-next'
 import GameIcon from './GameIcon.vue'
 import Leaderboard from './Leaderboard.vue'
+import ChallengePanel from './ChallengePanel.vue'
+import { canChallenge } from '../challenge'
+import { openShare, gameUrl } from '../share'
+import { localScore } from '../leaderboard'
 import { t } from '../i18n'
 import ShinyText from './vb/ShinyText.vue'
 import { GAMES, TAG_LABEL } from '../data/games'
@@ -14,6 +18,7 @@ const Play = computed(() => (playable.value ? defineAsyncComponent(game.value!.l
 const fav = computed(() => !!game.value && favorites.value.includes(game.value.slug))
 const showBoard = ref(false)
 const close = () => closeGame()
+const share = () => game.value && openShare({ game: game.value, score: game.value.board ? localScore(game.value.slug) : 0, url: gameUrl(game.value.slug) })
 // Esc 先关榜单，再关游戏
 const onKey = (e: KeyboardEvent) => e.key === 'Escape' && (showBoard.value ? (showBoard.value = false) : close())
 watch(openSlug, () => (showBoard.value = false))
@@ -33,6 +38,9 @@ watch(playable, on => (document.documentElement.style.overflow = on ? 'hidden' :
         <button v-if="game.board" type="button" class="player__btn" :aria-label="t('player.boardAria')" @click="showBoard = true">
           <Trophy :size="18" /><span class="player__label">{{ t('player.board') }}</span>
         </button>
+        <button type="button" class="player__btn" :aria-label="t('share.btn')" @click="share">
+          <Share2 :size="18" /><span class="player__label">{{ t('share.btn') }}</span>
+        </button>
         <button
           type="button"
           class="player__btn"
@@ -43,8 +51,10 @@ watch(playable, on => (document.documentElement.style.overflow = on ? 'hidden' :
           <Star :size="18" :fill="fav ? 'currentColor' : 'none'" />
         </button>
       </header>
+      <ChallengePanel v-if="canChallenge(game.slug)" :key="game.slug" :game="game" part="banner" />
       <div class="player__stage">
         <component :is="Play" :key="game.slug" />
+        <ChallengePanel v-if="canChallenge(game.slug)" :key="game.slug" :game="game" part="card" />
       </div>
       <Leaderboard v-if="showBoard && game.board" :game="game" @close="showBoard = false" />
     </div>
@@ -96,7 +106,7 @@ watch(playable, on => (document.documentElement.style.overflow = on ? 'hidden' :
 .player__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .player__btn { white-space: nowrap; flex: none; }
 @media (max-width: 480px) { .player__label { display: none; } }
-.player__stage { flex: 1; min-height: 0; width: min(960px, 100%); margin: 0 auto; }
+.player__stage { position: relative; flex: 1; min-height: 0; width: min(960px, 100%); margin: 0 auto; }
 
 /* ---------- 开发中卡片 ---------- */
 .modal {
