@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>豆格拼豆工坊</title>
-<meta name="description" content="免费在线拼豆图纸生成器：上传图片，选尺寸和颜色数量，一键生成带坐标刻度的拼豆图纸和用色清单，可手动修改、逐行拼装，下载 PNG / CSV / TXT。">
+<meta name="description" content="免费在线拼豆图纸生成器：上传图片，按原图取色或拼豆色号，一键生成带坐标刻度的拼豆图纸和用色清单，可手动修改、逐行拼装，下载 PNG / CSV / TXT。">
 <link rel="canonical" href="https://915800.xyz/pindou/">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta property="og:title" content="豆格拼豆工坊">
@@ -94,6 +94,7 @@ input[type=range]{accent-color:var(--accent)}
 .toolbar{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap}
 .toolbar .seg{display:inline-grid;background:var(--panel)}
 .toolbar .seg button{padding:6px 14px}
+@media (max-width:520px){.toolbar .seg button{padding:6px 9px}.toolbar .seg{max-width:100%}}
 .tools{display:inline-flex;gap:4px;flex-wrap:wrap}
 .tool{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:13px;display:inline-flex;align-items:center;gap:6px}
 .tool.on{border-color:var(--accent);background:var(--soft);font-weight:600}
@@ -198,6 +199,11 @@ input[type=range]{accent-color:var(--accent)}
         <p class="sizeinfo" id="sizeInfo"></p>
       </div>
       <div class="field">
+        <div class="label">颜色来源</div>
+        <div class="seg" id="srcOpts"></div>
+        <p class="hint" id="srcHint"></p>
+      </div>
+      <div class="field">
         <div class="label">颜色数量</div>
         <div class="seg" id="colorOpts"></div>
         <p class="hint">颜色越少，越好买也越好拼</p>
@@ -207,7 +213,6 @@ input[type=range]{accent-color:var(--accent)}
         <summary>更多设置</summary>
         <div class="inner">
           <div class="sel"><label for="bead">豆子</label><select id="bead"><option value="std">标准豆 5 mm</option><option value="mini">迷你豆 2.6 mm</option><option value="maxi">大颗豆 10 mm</option></select></div>
-          <div class="sel"><label for="palette">色板</label><select id="palette"><option value="classic">全色 48 色</option><option value="mono">黑白灰 6 色</option></select></div>
           <div class="slider"><label for="bright">亮度</label><input type="range" id="bright" min="-50" max="50"><output id="brightOut"></output></div>
           <div class="slider"><label for="contrast">对比度</label><input type="range" id="contrast" min="-50" max="50"><output id="contrastOut"></output></div>
           <div class="slider"><label for="sat">饱和度</label><input type="range" id="sat" min="-60" max="60"><output id="satOut"></output></div>
@@ -226,6 +231,7 @@ input[type=range]{accent-color:var(--accent)}
           <button data-v="pattern" type="button">图纸</button>
           <button data-v="bead" type="button">效果</button>
           <button data-v="guide" type="button">逐行拼</button>
+          <button data-v="source" type="button">原图</button>
         </div>
         <div class="tools" id="tools">
           <button class="tool" data-t="view" type="button">查看</button>
@@ -276,7 +282,7 @@ input[type=range]{accent-color:var(--accent)}
 
   <footer class="foot">
     <nav aria-label="友情链接"><span>友情链接</span><a href="https://915800.xyz/" target="_blank" rel="noopener">915800 游乐场 · 免费在线小游戏</a></nav>
-    <p>© 2026 豆格拼豆工坊 · 色号为通用近似色，购买前请对照所用品牌色卡</p>
+    <p>© 2026 豆格拼豆工坊 · 原图色按色值买豆；拼豆色号为通用近似色，购买前请对照所用品牌色卡</p>
   </footer>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -287,7 +293,7 @@ input[type=range]{accent-color:var(--accent)}
 const $=s=>document.querySelector(s);
 
 /* ---------- 色板 ---------- */
-const PALETTE=[
+const BEAD_PAL=[
  ["A01","白","#FFFFFF"],["A02","奶油","#F3E9D2"],["A03","浅黄","#FFF27A"],["A04","柠檬黄","#FFD60A"],
  ["A05","橙黄","#FFB000"],["A06","橙","#FF7A1A"],["A07","蜜桃","#FFB38A"],["A08","肤色","#F2C6A0"],
  ["A09","深肤","#C98B5E"],["A10","棕","#8A5A3B"],["A11","深棕","#5A3A26"],["A12","焦糖","#B5651D"],
@@ -302,17 +308,19 @@ const PALETTE=[
  ["F01","浅灰","#D9D9DE"],["F02","灰","#A6A7AD"],["F03","深灰","#6B6C73"],["F04","炭灰","#3B3C42"],
  ["F05","黑","#141417"],["F06","沙色","#D8C08F"],["F07","卡其","#A89067"]
 ].map(([code,name,hex])=>{const rgb=hex2rgb(hex);return{code,name,hex,rgb,lab:rgb2lab(...rgb)}});
-const byCode=Object.fromEntries(PALETTE.map((p,i)=>[p.code,i]));
-const PALETTES={classic:{codes:PALETTE.map(p=>p.code)},mono:{codes:["A01","F01","F02","F03","F04","F05"]}};
+let PALETTE=BEAD_PAL; // 当前色板：拼豆色号，或从图片里取出的颜色
+const byCode=Object.fromEntries(BEAD_PAL.map((p,i)=>[p.code,i]));
+const PALETTES={classic:{codes:BEAD_PAL.map(p=>p.code)},mono:{codes:["A01","F01","F02","F03","F04","F05"]}};
+const SOURCES=[["image","原图色"],["classic","拼豆色号"],["mono","黑白"]];
 const BEADS={std:{name:"标准豆",mm:5},mini:{name:"迷你豆",mm:2.6},maxi:{name:"大颗豆",mm:10}};
 const SIZES=[29,40,58,87];
 const COLORS=[["少",8],["中",16],["多",32],["全部",48]];
 const BOARD=29;
 
 /* ---------- 状态 ---------- */
-const DEFAULTS={bead:"std",palette:"classic",width:29,maxColors:16,dither:false,removeBg:true,tol:18,bright:0,contrast:0,sat:10,grid:true,codes:true};
+const DEFAULTS={bead:"std",palette:"image",width:29,maxColors:16,dither:false,removeBg:true,tol:18,bright:0,contrast:0,sat:0,grid:true,codes:true};
 const state=Object.assign({},DEFAULTS,{view:"pattern",tool:"view",brush:null,custom:false,zoom:1,bx:0,by:0,row:0});
-let srcCanvas=null,srcName="示例草莓",result=null,geom=null,lastDims="";
+let srcCanvas=null,srcName="示例草莓",result=null,geom=null,lastDims="",palSig="",palBuilt="";
 const done=new Set(),edits=new Map(),undoStack=[];
 
 /* ---------- 颜色工具 ---------- */
@@ -326,6 +334,32 @@ function dist2(a,b){const d0=a[0]-b[0],d1=a[1]-b[1],d2=a[2]-b[2];return d0*d0+d1
 function lum(rgb){return(0.299*rgb[0]+0.587*rgb[1]+0.114*rgb[2])/255}
 function nearest(lab,allowed){let best=allowed[0],bd=Infinity;for(const k of allowed){const d=dist2(lab,PALETTE[k].lab);if(d<bd){bd=d;best=k}}return best}
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+
+/* 原图色：用 k-means（Lab 空间）从图片里挑出最有代表性的 k 种颜色 */
+function imagePalette(rgb,empty,NP,k){
+ const step=Math.max(1,Math.floor(NP/24000)),idx=[];
+ for(let p=0;p<NP;p+=step)if(!empty[p])idx.push(p);
+ const n=idx.length;if(!n)return[];k=Math.min(k,n);
+ const lab=new Float32Array(n*3),col=new Float32Array(n*3);
+ idx.forEach((p,i)=>{const r=rgb[p*3],g=rgb[p*3+1],b=rgb[p*3+2];lab.set(rgb2lab(r,g,b),i*3);col[i*3]=r;col[i*3+1]=g;col[i*3+2]=b});
+ let seed=12345;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ const C=new Float32Array(k*3),dmin=new Float32Array(n).fill(Infinity);
+ let first=Math.floor(rnd()*n);C.set(lab.subarray(first*3,first*3+3),0);
+ for(let c=1;c<k;c++){let sum=0;
+  for(let i=0;i<n;i++){const d0=lab[i*3]-C[(c-1)*3],d1=lab[i*3+1]-C[(c-1)*3+1],d2=lab[i*3+2]-C[(c-1)*3+2],d=d0*d0+d1*d1+d2*d2;if(d<dmin[i])dmin[i]=d;sum+=dmin[i]}
+  let t=rnd()*sum,pick=n-1;for(let i=0;i<n;i++){t-=dmin[i];if(t<=0){pick=i;break}}C.set(lab.subarray(pick*3,pick*3+3),c*3)}
+ const asg=new Int32Array(n),cnt=new Int32Array(k),sl=new Float64Array(k*3),sc=new Float64Array(k*3);
+ for(let it=0;it<12;it++){
+  cnt.fill(0);sl.fill(0);sc.fill(0);
+  for(let i=0;i<n;i++){let best=0,bd=Infinity;for(let c=0;c<k;c++){const d0=lab[i*3]-C[c*3],d1=lab[i*3+1]-C[c*3+1],d2=lab[i*3+2]-C[c*3+2],d=d0*d0+d1*d1+d2*d2;if(d<bd){bd=d;best=c}}
+   asg[i]=best;cnt[best]++;for(let j=0;j<3;j++){sl[best*3+j]+=lab[i*3+j];sc[best*3+j]+=col[i*3+j]}}
+  for(let c=0;c<k;c++)if(cnt[c])for(let j=0;j<3;j++)C[c*3+j]=sl[c*3+j]/cnt[c];
+ }
+ const out=[];for(let c=0;c<k;c++)if(cnt[c]){const rgb=[0,1,2].map(j=>Math.round(sc[c*3+j]/cnt[c]));out.push({rgb,n:cnt[c]})}
+ out.sort((a,b)=>b.n-a.n);
+ const hex=v=>"#"+v.map(x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();
+ return out.map((o,i)=>({code:String(i+1).padStart(2,"0"),name:hex(o.rgb),hex:hex(o.rgb),rgb:o.rgb,lab:rgb2lab(...o.rgb)}));
+}
 
 /* ---------- 示例图 ---------- */
 function makeSample(){
@@ -364,7 +398,12 @@ function process(){
   rgb[i*3]=clamp(r,0,255);rgb[i*3+1]=clamp(g,0,255);rgb[i*3+2]=clamp(b,0,255);
  }
  if(state.removeBg)removeBackground(rgb,empty,SW,SH);
- const pal=PALETTES[state.palette].codes.map(c=>byCode[c]),maxC=Math.min(state.maxColors,pal.length);
+ let pal;
+ if(state.palette==="image"){PALETTE=imagePalette(rgb,empty,NP,state.maxColors);if(!PALETTE.length)PALETTE=BEAD_PAL.slice(0,1);pal=PALETTE.map((_,i)=>i)}
+ else{PALETTE=BEAD_PAL;pal=PALETTES[state.palette].codes.map(c=>byCode[c])}
+ const maxC=Math.min(state.maxColors,pal.length);
+ const sig=state.palette+":"+PALETTE.map(p=>p.hex).join("");
+ if(sig!==palSig){if(palSig&&edits.size&&`${W}x${H}`===lastDims)toast("颜色重新取了一遍，之前的手动修改已清除");palSig=sig;edits.clear();undoStack.length=0;if(state.brush!=null&&state.brush>=PALETTE.length||state.palette==="image")state.brush=null}
  const cells=new Int16Array(N).fill(-1);
  if(!state.dither){
   const near=allowed=>{const cache=new Map(),out=new Int16Array(NP).fill(-1);
@@ -488,6 +527,11 @@ function render(){
  const cv=$("#view"),stage=$("#stage"),dpr=window.devicePixelRatio||1,x=cv.getContext("2d");
  if(!result)return;
  const availW=stage.clientWidth-26,availH=Math.max(260,Math.min(window.innerHeight*0.74,900)-26);
+ if(state.view==="source"&&srcCanvas){
+  const sc=Math.min(availW/srcCanvas.width,availH/srcCanvas.height,2)*state.zoom,w=Math.round(srcCanvas.width*sc),h=Math.round(srcCanvas.height*sc);
+  cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.width=w+"px";cv.style.height=h+"px";
+  x.setTransform(dpr,0,0,dpr,0,0);x.imageSmoothingQuality="high";x.drawImage(srcCanvas,0,0,w,h);geom=null;return;
+ }
  const{W,H}=result,guide=state.view==="guide",bead=state.view==="bead";
  const rg=guide?boardRegion():{x0:0,y0:0,w:W,h:H},AXL=48,AXT=30,AXB=30;
  const fit=Math.min((availW-AXL-24)/rg.w,(availH-AXT-AXB)/rg.h);
@@ -562,6 +606,9 @@ function updateInfo(){
   r.innerHTML=`<span class="sw" style="background:${p.hex}"></span><code>${p.code}</code><span class="nm">${p.name}</span><span class="ct">${u.count}</span>`;
   r.title=`把 ${p.code} ${p.name} 设为画笔颜色`;
   r.addEventListener("click",()=>{setBrush(u.idx);setTool("brush")});list.appendChild(r)}
+ if(palBuilt!==palSig){palBuilt=palSig;const ap=$("#allPal");ap.textContent="";
+  PALETTE.forEach((p,i)=>{const b=document.createElement("button");b.type="button";b.dataset.k=i;b.title=`${p.code} ${p.name}`;b.setAttribute("aria-label",`${p.code} ${p.name}`);
+   b.innerHTML=`<span class="sw" style="background:${p.hex}"></span>`;b.addEventListener("click",()=>{setBrush(i);setTool("brush")});ap.appendChild(b)})}
  document.querySelectorAll("#allPal button").forEach(b=>b.classList.toggle("on",+b.dataset.k===state.brush));
  if(state.brush!=null)$("#brushSw").style.background=PALETTE[state.brush].hex;
  $("#undo").disabled=!undoStack.length;
@@ -581,14 +628,14 @@ function buildControls(){
  const co=$("#colorOpts");
  for(const[n,v]of COLORS){const el=document.createElement("button");el.type="button";el.dataset.k=v;el.textContent=n;
   el.addEventListener("click",()=>{state.maxColors=v;syncUI();refresh()});co.appendChild(el)}
- const ap=$("#allPal");
- PALETTE.forEach((p,i)=>{const b=document.createElement("button");b.type="button";b.dataset.k=i;b.title=`${p.code} ${p.name}`;b.setAttribute("aria-label",`${p.code} ${p.name}`);
-  b.innerHTML=`<span class="sw" style="background:${p.hex}"></span>`;b.addEventListener("click",()=>{setBrush(i);setTool("brush")});ap.appendChild(b)});
+ const sro=$("#srcOpts");
+ for(const[k,n]of SOURCES){const el=document.createElement("button");el.type="button";el.dataset.k=k;el.textContent=n;
+  el.addEventListener("click",()=>{state.palette=k;syncUI();refresh()});sro.appendChild(el)}
  $("#width").addEventListener("input",e=>{state.width=+e.target.value;syncUI();refresh()});
  $("#widthNum").addEventListener("change",e=>{state.width=clamp(Math.round(+e.target.value)||29,10,150);syncUI();refresh()});
  for(const id of["bright","contrast","sat","tol"])$("#"+id).addEventListener("input",e=>{state[id]=+e.target.value;syncUI();refresh()});
  for(const id of["dither","removeBg"])$("#"+id).addEventListener("change",e=>{state[id]=e.target.checked;syncUI();refresh()});
- for(const id of["bead","palette"])$("#"+id).addEventListener("change",e=>{state[id]=e.target.value;syncUI();refresh()});
+ $("#bead").addEventListener("change",e=>{state.bead=e.target.value;syncUI();redraw()});
  for(const id of["grid","codes"])$("#"+id).addEventListener("change",e=>{state[id]=e.target.checked;redraw()});
  $("#reset").addEventListener("click",()=>{Object.assign(state,DEFAULTS,{custom:false});syncUI();refresh();toast("已恢复默认设置")});
  document.querySelectorAll("#viewOpts button").forEach(b=>b.addEventListener("click",()=>{setView(b.dataset.v);redraw()}));
@@ -600,11 +647,11 @@ function buildControls(){
 }
 function setView(v){state.view=v;
  document.querySelectorAll("#viewOpts button").forEach(b=>{b.classList.toggle("on",b.dataset.v===v);b.setAttribute("aria-selected",b.dataset.v===v)});
- $("#tools").hidden=v==="guide";if(v==="guide")setTool("view");
+ $("#tools").hidden=v==="guide"||v==="source";if(v==="guide"||v==="source")setTool("view");
  if(result)renderGuide();else $("#guide").hidden=true}
 function setTool(t){state.tool=t;document.querySelectorAll("#tools [data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
  const cv=$("#view");cv.style.cursor=t==="view"?"default":"crosshair";cv.style.touchAction=t==="view"?"auto":"none";
- if(t!=="view"&&state.view==="guide"){setView("pattern");redraw()}}
+ if(t!=="view"&&(state.view==="guide"||state.view==="source")){setView("pattern");redraw()}}
 function setBrush(k){state.brush=k;updateInfo()}
 function syncUI(){
  const custom=state.custom||!SIZES.includes(state.width);
@@ -614,7 +661,9 @@ function syncUI(){
  document.querySelectorAll("#colorOpts button").forEach(e=>e.classList.toggle("on",+e.dataset.k===state.maxColors));
  for(const id of["bright","contrast","sat","tol"]){$("#"+id).value=state[id];const v=state[id];$("#"+id+"Out").textContent=(id==="tol"||v<=0)?v:"+"+v}
  for(const id of["dither","removeBg","grid","codes"])$("#"+id).checked=state[id];
- $("#bead").value=state.bead;$("#palette").value=state.palette;
+ $("#bead").value=state.bead;
+ document.querySelectorAll("#srcOpts button").forEach(e=>e.classList.toggle("on",e.dataset.k===state.palette));
+ $("#srcHint").textContent=state.palette==="image"?"直接从图片里取色，最接近原图，按色值买豆":state.palette==="classic"?"换成 48 种常见拼豆色，带色号，好对色卡":"只用黑、白、灰 6 种豆子";
  $("#tolRow").hidden=!state.removeBg;
  setView(state.view);
 }
