@@ -122,7 +122,7 @@ const pt: Messages = {
   'game.football-bounce.unit': '',
 
   'game.greedy-dragon.title': 'Dragão Guloso',
-  'game.greedy-dragon.desc': 'Guie um dragão chinês para comer pérolas, pegue os lingotes de ouro a tempo e não morda a própria cauda',
+  'game.greedy-dragon.desc': 'Guie um dragão chinês para comer pérolas de cinco cores — quanto mais rara, mais pontos. Pegue os lingotes de ouro a tempo e não morda a própria cauda',
   'game.greedy-dragon.board': 'Melhor pontuação',
   'game.greedy-dragon.unit': '',
   // ---------- greedy-dragon ----------
@@ -184,7 +184,7 @@ const pt: Messages = {
   'mj.f.haidi': 'Última peça',
 
   'game.texas-holdem.title': 'Texas Hold\'em',
-  'game.texas-holdem.desc': 'Mesa neon de seis contra cinco bots — só fichas virtuais, sem dinheiro real',
+  'game.texas-holdem.desc': 'Mesa neon de cinco com uma crupiê que anuncia a jogada, contra quatro bots — só fichas virtuais, sem dinheiro real',
   'game.texas-holdem.board': 'Máximo de fichas',
   'game.texas-holdem.unit': '',
   // ---------- texas-holdem ----------
@@ -223,6 +223,10 @@ const pt: Messages = {
   'th.h6': 'Full house',
   'th.h7': 'Quadra',
   'th.h8': 'Straight flush',
+  'th.flop': 'O flop',
+  'th.turn': 'O turn',
+  'th.river': 'O river',
+  'th.youWin': 'Você ganhou!',
 
   // ---------- football-bounce ----------
   'fb.score': 'Pontos',
@@ -304,8 +308,8 @@ const pt: Messages = {
   'game.slime.howto': 'Escolha uma comida na bandeja ou toque em qualquer lugar da tela para jogar uma, e veja ela voar em arco até a boca aberta do slime. Cada comida gera uma reação: pimenta deixa ele vermelho e soltando fumaça, gelo faz tremer, morango faz brotar corações, melancia faz cuspir sementes e hambúrguer faz ele inchar — se comer muito, ele arrota. Cutuque o corpo dele para vê-lo balançar.',
   'game.port-strike.howto': 'O sistema de defesa do porto saiu do controle e você é o único agente do Esquadrão 915. Atravesse cais, pátio de contêineres e armazém, derrube os drones de patrulha e segure a tecla de interação em cada um dos três relés para cortá-los; depois corra até o fim do berço e embarque no bote de fuga. No computador: WASD para mover, mouse para mirar, clique esquerdo para atirar, clique direito para mirar com a mira, R para recarregar, E para cortar um relé e Shift para correr. No celular: o polegar esquerdo move, arraste à direita para olhar e os botões na tela atiram, miram, recarregam e pulam. Também funciona com controle, e nas configurações dá para mudar qualidade, sensibilidade e campo de visão.',
   'game.football-bounce.howto': 'A bola fica sobre a sua raquete, na parte de baixo. Mova o mouse ou o dedo para escolher o ângulo: a linha pontilhada mostra o caminho, incluindo os quiques nas paredes, e toque para chutar. Quando a bola acerta uma barra colorida ela volta, então mova a raquete para pegá-la; quanto mais perto da ponta da raquete, mais inclinada ela sai. Barras brancas, azuis e douradas quebram com um toque e valem 10, 20 e 30 pontos. As laranjas precisam de 2 toques e valem 60, e as vermelhas de 3 toques e valem 120; os pontinhos na barra mostram quantos toques faltam. Quebre 3 ou mais barras seguidas sem tocar na raquete para dobrar os pontos. Você tem 3 vidas e a bola fica um pouco mais rápida a cada fase. No computador também dá para usar as setas e o Espaço, e P pausa.',
-  'game.greedy-dragon.howto': 'Controle o dragão com as setas, WASD ou deslizando o dedo no tabuleiro. Cada pérola brilhante vale 10 pontos e aumenta o corpo em um segmento. Depois de algumas pérolas, lingotes de ouro começam a aparecer: pegue em até 7 segundos para ganhar 50 pontos e dois segmentos. O anel dourado em volta do lingote mostra o tempo restante e pisca antes de sumir. O dragão pode sair por uma borda e voltar pela outra, mas não pode dar meia-volta nem morder o próprio corpo. Quanto mais come, mais rápido voa. Aperte Espaço ou P para pausar; trocar de página também pausa.',
+  'game.greedy-dragon.howto': 'Controle o dragão com as setas, WASD ou deslizando o dedo no tabuleiro. Sempre há duas pérolas na mesa e cada cor vale um valor diferente: branca 10, verde 20, azul 30, roxa 50 e vermelha 80. Quanto mais valiosa, mais rara, e cada pérola aumenta o corpo em um segmento. Depois de algumas pérolas, lingotes de ouro começam a aparecer: pegue em até 7 segundos para ganhar 100 pontos e dois segmentos. O anel dourado em volta do lingote mostra o tempo restante e pisca antes de sumir. O dragão pode sair por uma borda e voltar pela outra, mas não pode dar meia-volta nem morder o próprio corpo. Quanto mais come, mais rápido voa. Aperte Espaço ou P para pausar; trocar de página também pausa.',
   'game.sichuan-mahjong.howto': 'O mahjong de Sichuan usa só 108 peças de três naipes — caracteres, bambu e círculos — e você joga contra três bots. Primeiro escolhe um naipe vazio: um naipe do qual abre mão, e só pode ganhar depois de descartar todas as peças dele. Não existe chow, só pung e kong: pegue um descarte do qual tem um par para fazer pung, um do qual tem três para um kong aberto, compre a quarta peça de um trio para um kong fechado ou junte-a a um pung que já tem. Quatro grupos e um par ganham, assim como sete pares. As regras são de “batalha sangrenta”: quando alguém ganha, os outros continuam até três ganharem ou o muro acabar. Há combinações como mão básica, só pungs, naipe puro, sete pares, sete pares dragão e espera simples; cada quadra soma uma raiz, e auto-compra, vitória após kong, descarte após kong, roubar o kong e última peça somam mais um fan cada, até 5 fan. Quem descarta sua peça vencedora paga; na auto-compra, pagam todos que ainda jogam. Kongs também rendem pontos. Quando sua mão está pronta, as peças que você espera aparecem abaixo dela.',
-  'game.texas-holdem.howto': 'Você senta numa mesa de seis com cinco bots. Todos começam com 10.000 fichas virtuais e os blinds são 50/100. As fichas são só para jogar — não dá para comprar nem trocar por dinheiro. Cada jogador recebe duas cartas fechadas e depois vêm o flop (três cartas), o turn e o river. Em cada rodada de apostas você pode desistir, passar, pagar ou aumentar, usando o controle deslizante ou os atalhos ½ pote, pote e all-in para escolher o valor. No showdown vencem as melhores cinco cartas entre as suas duas e as cinco comunitárias: straight flush, quadra, full house, flush, sequência, trinca, dois pares, um par e carta alta. Potes paralelos são separados automaticamente quando alguém vai all-in. Cada bot tem seu estilo — alguns blefam com agressividade, outros só jogam mãos fortes. Se suas fichas acabarem, elas são recarregadas, e o ranking guarda o máximo de fichas que você já teve.',
+  'game.texas-holdem.howto': 'Uma crupiê comanda uma mesa de cinco onde você enfrenta quatro bots. Todos começam com 10.000 fichas virtuais e os blinds são 50/100. As fichas são só para jogar — não dá para comprar nem trocar por dinheiro. Cada jogador recebe duas cartas fechadas e depois vêm o flop (três cartas), o turn e o river. Em cada rodada de apostas você pode desistir, passar, pagar ou aumentar, usando o controle deslizante ou os atalhos ½ pote, pote e all-in para escolher o valor. No showdown vencem as melhores cinco cartas entre as suas duas e as cinco comunitárias: straight flush, quadra, full house, flush, sequência, trinca, dois pares, um par e carta alta. Potes paralelos são separados automaticamente quando alguém vai all-in. Cada bot tem seu estilo — alguns blefam com agressividade, outros só jogam mãos fortes. Cada jogador anuncia sua jogada, e a crupiê anuncia o flop, o turn, o river e a mão vencedora. Se suas fichas acabarem, elas são recarregadas, e o ranking guarda o máximo de fichas que você já teve.',
 }
 export default pt

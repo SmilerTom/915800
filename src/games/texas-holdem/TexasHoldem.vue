@@ -1,10 +1,12 @@
-<!-- 德州扑克：你和五位电脑同桌，盲注 50/100，虚拟筹码，不涉及真钱 -->
+<!-- 德州扑克：美女荷官发牌，你和四位电脑同桌，盲注 50/100，虚拟筹码，不涉及真钱 -->
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { Volume2, VolumeX } from 'lucide-vue-next'
-import { t, tl, fmt, type MsgKey } from '../../i18n'
+import { t, tl, fmt, lang, type MsgKey } from '../../i18n'
 import { reportScore } from '../../leaderboard'
 import Card from './Card.vue'
+import Hostess from '../Hostess.vue'
+import { createTableAudio } from '../table-audio'
 import { equity, evaluate, newDeck, sidePots } from './poker'
 
 const CHIPS_KEY = 'texas-holdem:chips'
@@ -12,10 +14,10 @@ const BEST_KEY = 'texas-holdem:best'
 const START = 10000
 const SB = 50
 const BB = 100
-const N = 6
+const N = 5
 // 座位位置（占牌桌的百分比），0 是你
-const POS = [[50, 84], [12, 60], [19, 15], [50, 6], [81, 15], [88, 60]]
-const CENTER = [50, 46]
+const POS = [[50, 85], [9, 66], [13, 26], [87, 26], [91, 66]]
+const CENTER = [50, 55]
 
 interface Seat {
   name: string; stack: number; hole: number[]; bet: number; total: number
@@ -47,31 +49,27 @@ interface Fly { id: number; from: number[]; to: number[] }
 const flies = ref<Fly[]>([])
 let fid = 0
 
-// ---------------------------------------------------------------- 声音
-let actx: AudioContext | null = null
-function tone(f1: number, f2: number, dur: number, type: OscillatorType, vol: number, at = 0) {
-  if (muted.value) return
-  try {
-    actx ??= new AudioContext()
-    if (actx.state === 'suspended') actx.resume()
-    const a = actx, s = a.currentTime + at, o = a.createOscillator(), g = a.createGain()
-    o.type = type
-    o.frequency.setValueAtTime(f1, s)
-    o.frequency.exponentialRampToValueAtTime(f2, s + dur)
-    g.gain.setValueAtTime(vol, s)
-    g.gain.exponentialRampToValueAtTime(0.001, s + dur)
-    o.connect(g).connect(a.destination)
-    o.start(s)
-    o.stop(s + dur)
-  } catch { /* 不支持声音就算了 */ }
+// ---------------------------------------------------------------- 声音：真人配音 + 实物音效
+const audio = createTableAudio(lang.value === 'zh' || lang.value === 'zh-TW' ? 'th-zh' : 'th-en')
+const sfx = audio.sfx
+const dealerTalking = ref(false)
+const dealerLine = ref('')
+let talkTimer = 0
+/** 荷官说一句：嘴巴动、头顶冒气泡 */
+async function dealerSay(key: string, text: string) {
+  dealerLine.value = text
+  dealerTalking.value = true
+  clearTimeout(talkTimer)
+  const d = await audio.say('dealer', key)
+  talkTimer = window.setTimeout(() => { dealerTalking.value = false }, Math.max(d * 1000, 700))
+  window.setTimeout(() => { if (dealerLine.value === text) dealerLine.value = '' }, Math.max(d * 1000, 700) + 900)
 }
-const sfx = {
-  card: () => tone(1800, 900, 0.04, 'triangle', 0.05),
-  chip: () => { tone(2400, 1800, 0.03, 'square', 0.04); tone(2000, 1600, 0.03, 'square', 0.03, 0.04) },
-  check: () => tone(500, 450, 0.05, 'sine', 0.1),
-  fold: () => tone(300, 200, 0.08, 'sine', 0.06),
-  win: () => [659, 784, 988, 1319].forEach((f, i) => tone(f, f, 0.2, 'triangle', 0.15, i * 0.08)),
-  lose: () => tone(300, 150, 0.35, 'sine', 0.1),
+/** 玩家喊出自己的动作，配上对应的声音 */
+function actSound(i: number, kind: 'check' | 'call' | 'bet' | 'raise' | 'allin' | 'fold') {
+  if (kind === 'check') sfx.knock()
+  else if (kind === 'fold') sfx.flick()
+  else sfx.chips(kind === 'allin' ? 8 : kind === 'call' ? 3 : 5)
+  audio.say('s' + i, kind)
 }
 
 // ---------------------------------------------------------------- 工具
@@ -113,7 +111,6 @@ function put(i: number, amount: number) {
   s.bet += a
   s.total += a
   if (s.stack === 0) s.allin = true
-  if (a > 0) sfx.chip()
 }
 function collect() {
   for (const s of seats) { pot.value += s.bet; s.bet = 0 }
@@ -173,10 +170,10 @@ async function bettingRound(start: number, cur: number) {
       if (ch.a === 'fold') {
         s.folded = true
         s.act = t('th.fold')
-        sfx.fold()
+        actSound(i, 'fold')
       } else if (ch.a === 'call') {
-        if (toCall === 0) { s.act = t('th.check'); sfx.check() }
-        else { put(i, toCall); s.act = s.allin ? t('th.allin') : t('th.call') }
+        if (toCall === 0) { s.act = t('th.check'); actSound(i, 'check') }
+        else { put(i, toCall); s.act = s.allin ? t('th.allin') : t('th.call'); actSound(i, s.allin ? 'allin' : 'call') }
       } else if (ch.a === 'raise') {
         const to = Math.min(Math.max(ch.to, cur + 1), s.bet + s.stack)
         put(i, to - s.bet)
@@ -184,9 +181,10 @@ async function bettingRound(start: number, cur: number) {
         if (inc > 0) {
           if (inc >= minRaise) minRaise = inc
           s.act = s.allin ? t('th.allin') : cur === 0 ? t('th.bet') : t('th.raise')
+          actSound(i, s.allin ? 'allin' : cur === 0 ? 'bet' : 'raise')
           cur = s.bet
           need = new Set(seats.map((_, k) => k).filter(k => k !== i && canAct(seats[k])))
-        } else s.act = s.allin ? t('th.allin') : t('th.call')
+        } else { s.act = s.allin ? t('th.allin') : t('th.call'); actSound(i, s.allin ? 'allin' : 'call') }
       }
       need.delete(i)
       if (live().length === 1) break
@@ -211,11 +209,14 @@ async function hand() {
   const sb = next(dealer.value), bb = next(sb)
   put(sb, SB); seats[sb].act = t('th.sb')
   put(bb, BB); seats[bb].act = t('th.bb')
+  sfx.shuffle()
+  await wait(450)
+  sfx.chips(2)
   const deck = newDeck()
   for (let r = 0; r < 2; r++) for (let k = 1; k <= N; k++) {
     seats[(dealer.value + k) % N].hole.push(deck.pop()!)
-    sfx.card()
-    await wait(70)
+    sfx.flick()
+    await wait(90)
   }
   seats[0].show = true
 
@@ -226,7 +227,10 @@ async function hand() {
     for (const s of seats) if (!s.folded && !s.allin) s.act = ''
     await wait(350)
     deck.pop() // 烧一张
-    for (let k = 0; k < n; k++) { board.value = [...board.value, deck.pop()!]; sfx.card(); await wait(n === 3 ? 160 : 0) }
+    const street = board.value.length === 0 ? 'flop' : board.value.length === 3 ? 'turn' : 'river'
+    dealerSay(street, t(('th.' + street) as MsgKey))
+    await wait(500)
+    for (let k = 0; k < n; k++) { board.value = [...board.value, deck.pop()!]; sfx.flick(); await wait(n === 3 ? 180 : 0) }
     await wait(450)
     if (seats.filter(canAct).length >= 2) await bettingRound(next(dealer.value), 0)
   }
@@ -263,6 +267,7 @@ async function showdown() {
     }
     const mw = evals.get(mainWinner)!
     winCards.value = mw.best
+    dealerSay('h' + mw.cat, handName(mw.cat))
     const winnersAll = seats.map((s, i) => ({ s, i })).filter(x => x.s.win > 0)
     banner.value = winnersAll.length > 1 && winnersAll.every(x => evals.get(x.i)!.score === mw.score)
       ? t('th.split', { hand: handName(mw.cat) })
@@ -278,7 +283,11 @@ async function showdown() {
   }
   pot.value = 0
   setTimeout(() => { flies.value = [] }, 900)
-  if (seats[0].win > 0) sfx.win(); else if (!seats[0].folded) sfx.lose()
+  sfx.chips(6)
+  if (seats[0].win > 0) {
+    sfx.win()
+    window.setTimeout(() => { if (phase.value === 'done') dealerSay('youwin', t('th.youWin')) }, 1300)
+  } else if (!seats[0].folded) sfx.lose()
   saveChips()
   await Promise.race([ask({ kind: 'next' }), wait(seats[0].stack <= 0 ? 600000 : 7000)])
   resolver = null
@@ -342,7 +351,8 @@ onMounted(() => {
 onBeforeUnmount(() => {
   gen++
   window.removeEventListener('keydown', onKey)
-  actx?.close()
+  clearTimeout(talkTimer)
+  audio.close()
 })
 </script>
 
@@ -353,13 +363,18 @@ onBeforeUnmount(() => {
       <span class="th__stat">{{ t('th.best') }} <b class="num">{{ fmt(best) }}</b></span>
       <span class="th__stat">{{ t('th.blinds') }} <b class="num">{{ SB }}/{{ BB }}</b></span>
       <span class="th__tools">
-        <button type="button" class="th__btn" :aria-label="muted ? t('sound.on') : t('sound.off')" @click="muted = !muted">
+        <button type="button" class="th__btn" :aria-label="muted ? t('sound.on') : t('sound.off')" @click="muted = !muted; audio.muted = muted">
           <VolumeX v-if="muted" :size="18" /><Volume2 v-else :size="18" />
         </button>
       </span>
     </div>
 
     <div class="th__table">
+      <!-- 荷官站在桌子后面，桌沿挡住她的下半身 -->
+      <div class="dealer">
+        <Transition name="bub"><span v-if="dealerLine" :key="dealerLine" class="dealer__bubble">{{ dealerLine }}</span></Transition>
+        <Hostess variant="dealer" :talking="dealerTalking" :happy="phase === 'done' && (seats[0]?.win ?? 0) > 0" />
+      </div>
       <div class="felt">
         <div class="felt__logo">915800</div>
       </div>
@@ -473,8 +488,17 @@ onBeforeUnmount(() => {
 
 /* ---------- 牌桌 ---------- */
 .th__table { position: relative; flex: 1; min-height: 0; container-type: size; --cw: clamp(26px, 6.2cqw, 54px); }
+.dealer { position: absolute; left: 50%; top: 29%; width: clamp(104px, min(25cqw, 34cqh), 230px); translate: -50% -86%; z-index: 0; }
+.dealer__bubble {
+  position: absolute; left: 84%; top: 14%; white-space: nowrap; font-weight: 900; font-size: clamp(12px, 2.6cqw, 16px);
+  padding: 4px 12px; border-radius: 14px 14px 14px 4px; color: #2a0d4a; background: #fff;
+  box-shadow: 0 0 18px rgba(255, 120, 220, .7); z-index: 4;
+}
+.bub-enter-active { animation: pop .35s cubic-bezier(.2, 1.6, .4, 1); }
+.bub-leave-active { transition: opacity .3s; }
+.bub-leave-to { opacity: 0; }
 .felt {
-  position: absolute; inset: 9% 6% 13%; border-radius: 50% / 46%;
+  position: absolute; inset: 29% 5% 12%; z-index: 0; border-radius: 50% / 46%;
   background:
     radial-gradient(ellipse at 50% 40%, rgba(150, 90, 255, .35), transparent 60%),
     repeating-radial-gradient(circle at 50% 50%, rgba(255,255,255,.018) 0 2px, transparent 2px 5px),
@@ -487,11 +511,11 @@ onBeforeUnmount(() => {
 }
 @keyframes rim { 50% { box-shadow: 0 0 0 6px #1a0c3a, 0 0 0 9px #f2c25a, 0 0 0 11px #6b4a12, 0 0 54px 16px rgba(160, 90, 255, .6), 0 0 110px 26px rgba(255, 80, 200, .26), inset 0 0 60px rgba(0,0,0,.7); } }
 .felt__logo {
-  position: absolute; left: 50%; top: 72%; translate: -50% -50%; font-weight: 900; letter-spacing: .3em;
+  position: absolute; left: 50%; top: 80%; translate: -50% -50%; font-weight: 900; letter-spacing: .3em;
   font-size: clamp(12px, 3cqw, 22px); color: rgba(255, 215, 120, .14);
 }
 
-.board { position: absolute; left: 50%; top: 46%; translate: -50% -50%; display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 1; }
+.board { position: absolute; left: 50%; top: 55%; translate: -50% -50%; display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 1; }
 .board__cards { display: flex; gap: calc(var(--cw) * .12); }
 .slot { width: var(--cw); aspect-ratio: 5 / 7; border-radius: calc(var(--cw) * .1); border: 1px dashed rgba(255, 215, 120, .18); display: grid; }
 .pot {

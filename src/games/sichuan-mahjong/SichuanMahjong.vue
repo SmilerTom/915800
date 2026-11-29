@@ -5,6 +5,8 @@ import { RotateCcw, Volume2, VolumeX } from 'lucide-vue-next'
 import { t, tl, fmt, type MsgKey } from '../../i18n'
 import { reportScore } from '../../leaderboard'
 import Tile from './Tile.vue'
+import Hostess from '../Hostess.vue'
+import { createTableAudio } from '../table-audio'
 import { aiDiscard, canHu, pickQue, scoreHand, shuffledWall, suitOf, tingTiles, type Meld, type WinCtx } from './rules'
 
 const COINS_KEY = 'sichuan-mahjong:coins'
@@ -44,32 +46,10 @@ interface Callout { id: number; seat: number; text: string; big: boolean }
 const callouts = ref<Callout[]>([])
 let cid = 0
 
-// ---------------------------------------------------------------- 声音
-let actx: AudioContext | null = null
-function tone(f1: number, f2: number, dur: number, type: OscillatorType, vol: number, at = 0) {
-  if (muted.value) return
-  try {
-    actx ??= new AudioContext()
-    if (actx.state === 'suspended') actx.resume()
-    const a = actx, s = a.currentTime + at, o = a.createOscillator(), g = a.createGain()
-    o.type = type
-    o.frequency.setValueAtTime(f1, s)
-    o.frequency.exponentialRampToValueAtTime(f2, s + dur)
-    g.gain.setValueAtTime(vol, s)
-    g.gain.exponentialRampToValueAtTime(0.001, s + dur)
-    o.connect(g).connect(a.destination)
-    o.start(s)
-    o.stop(s + dur)
-  } catch { /* 不支持声音就算了 */ }
-}
-const sfx = {
-  tap: () => tone(1400, 900, 0.05, 'square', 0.06),
-  draw: () => tone(700, 500, 0.04, 'triangle', 0.05),
-  peng: () => { tone(300, 600, 0.12, 'square', 0.12); tone(600, 900, 0.1, 'triangle', 0.1, 0.08) },
-  gang: () => [220, 330, 440].forEach((f, i) => tone(f, f * 2, 0.14, 'sawtooth', 0.09, i * 0.06)),
-  hu: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, 0.22, 'triangle', 0.18, i * 0.08)),
-  lose: () => tone(330, 160, 0.4, 'sine', 0.12),
-}
+// ---------------------------------------------------------------- 声音：四个人各有自己的声音，出牌报牌名，碰杠胡都会喊
+const audio = createTableAudio('mj')
+const sfx = audio.sfx
+const voice = (seat: number, key: string) => { audio.say('s' + seat, key) }
 
 // ---------------------------------------------------------------- 工具
 const ABORT = Symbol('abort')
@@ -136,7 +116,9 @@ function settleWin(seat: number, c: number, from: number, ctx: WinCtx) {
   else pay(from, seat, pts)
   p.won = { fan, names, zimo: ctx.zimo, c, from, order: ++winOrder, pts }
   callout(seat, ctx.zimo ? 'mj.zimo' : 'mj.hu', true)
-  if (seat === 0) sfx.hu(); else sfx.lose()
+  sfx.slam()
+  voice(seat, ctx.zimo ? 'zimo' : 'hu')
+  if (seat === 0) sfx.win(); else window.setTimeout(() => sfx.lose(), 500)
 }
 
 // ---------------------------------------------------------------- 一局
@@ -171,7 +153,7 @@ async function round() {
   players[dealer.value].hand.push(first)
   players[dealer.value].drawnId = first.id
   players.forEach(sortHand)
-  sfx.draw()
+  sfx.slide()
   await wait(400)
   for (let s = 1; s < 4; s++) players[s].que = pickQue(codes(players[s]))
   const q = await ask({ kind: 'que' })
@@ -196,7 +178,7 @@ async function round() {
       p.hand.push(tt)
       p.drawnId = tt.id
       drew = true
-      sfx.draw()
+      sfx.slide()
       await wait(cur === 0 ? 120 : 260)
     }
     const isLast = wall.length === 0
@@ -262,7 +244,8 @@ async function round() {
       }
       sortHand(p)
       callout(cur, 'mj.gang')
-      sfx.gang()
+      sfx.slam()
+      voice(cur, peng ? 'gangM' : 'gangA')
       await wait(500)
       needDraw = true
       afterGang = true
@@ -277,8 +260,9 @@ async function round() {
     sortHand(p)
     p.discards.push(tile)
     lastDiscard.value = { seat: cur, id: tile.id }
-    sfx.tap()
-    await wait(280)
+    sfx.clack()
+    voice(cur, String(tile.c))
+    await wait(420)
     const gangPao = afterGang
     afterGang = false
     const c = tile.c
@@ -332,7 +316,8 @@ async function round() {
         lastDiscard.value = null
         pay(cur, i, BASE * 2)
         callout(i, 'mj.gang')
-        sfx.gang()
+        sfx.slam()
+        voice(i, 'gangM')
         cur = i
         needDraw = true
         afterGang = true
@@ -343,7 +328,8 @@ async function round() {
         p.discards.pop()
         lastDiscard.value = null
         callout(i, 'mj.peng')
-        sfx.peng()
+        sfx.slam()
+        voice(i, 'peng')
         cur = i
         needDraw = false
         taken = true
@@ -394,7 +380,7 @@ function canDiscard(x: T) { return myTurn.value && (!mustQue.value || suitOf(x.c
 function clickTile(x: T) {
   if (!canDiscard(x)) return
   if (selected.value === x.id) choose({ a: 'discard', id: x.id })
-  else { selected.value = x.id; sfx.tap() }
+  else { selected.value = x.id; sfx.clack(0.25) }
 }
 /** 听牌提示：轮到你时看“打出选中的牌后听什么”，平时看现在听什么 */
 const ting = computed(() => {
@@ -425,13 +411,14 @@ function onKey(e: KeyboardEvent) {
 
 onMounted(() => {
   reportScore('sichuan-mahjong', best.value)
+  audio.preload(['s0', 's1', 's2', 's3'])
   window.addEventListener('keydown', onKey)
   start()
 })
 onBeforeUnmount(() => {
   gen++
   window.removeEventListener('keydown', onKey)
-  actx?.close()
+  audio.close()
 })
 </script>
 
@@ -442,7 +429,7 @@ onBeforeUnmount(() => {
       <span class="mj__stat">{{ t('mj.best') }} <b class="num">{{ fmt(best) }}</b></span>
       <span class="mj__stat">{{ t('mj.wall') }} <b class="num">{{ wallLeft }}</b></span>
       <span class="mj__tools">
-        <button type="button" class="mj__btn" :aria-label="muted ? t('sound.on') : t('sound.off')" @click="muted = !muted">
+        <button type="button" class="mj__btn" :aria-label="muted ? t('sound.on') : t('sound.off')" @click="muted = !muted; audio.muted = muted">
           <VolumeX v-if="muted" :size="18" /><Volume2 v-else :size="18" />
         </button>
         <button type="button" class="mj__btn" @click="start"><RotateCcw :size="18" /> {{ t('mj.newRound') }}</button>
@@ -450,6 +437,10 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-if="players.length === 4" class="mj__table">
+      <!-- 旗袍姑娘在桌角陪你打牌，你胡了她会笑 -->
+      <div class="hostess">
+        <Hostess variant="qipao" :happy="!!me?.won" />
+      </div>
       <!-- 三家电脑 -->
       <div v-for="s in [2, 3, 1]" :key="s" class="opp" :class="'opp--' + SEAT_CLASS[s]">
         <div class="opp__info" :class="{ 'is-turn': turn === s, 'is-won': players[s].won }">
@@ -633,6 +624,15 @@ onBeforeUnmount(() => {
 }
 @keyframes sweep { from { background-position: 150% 0; } to { background-position: -100% 0; } }
 
+.hostess {
+  position: absolute; left: 1.5%; top: 1%; width: clamp(64px, min(17cqw, 26cqh), 150px); z-index: 0; pointer-events: none;
+  filter: drop-shadow(0 0 22px rgba(94, 255, 198, .25));
+}
+/* 窄屏时顶上一排被对家占满，她挪到左边对手的上方 */
+@container (max-width: 560px) {
+  .hostess { top: 15%; width: clamp(60px, 24cqw, 110px); }
+}
+.opp, .center, .me { position: relative; z-index: 1; }
 .tag { font-style: normal; font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 6px; background: linear-gradient(120deg, #ffcf4a, #ff8a3d); color: #2a1500; margin-left: 4px; }
 .que { font-style: normal; font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 6px; border: 1px solid currentColor; }
 .q0 { color: #ff8b8b; } .q1 { color: #6ee7a5; } .q2 { color: #8ec5ff; }

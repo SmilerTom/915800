@@ -1,4 +1,4 @@
-<!-- 贪吃龙：控制一条中国龙吃龙珠变长，金元宝限时出现、分更高；穿墙从另一边飞出，咬到自己就结束 -->
+<!-- 贪吃龙：控制一条中国龙吃各色龙珠变长（颜色越稀有分越高），金元宝限时出现；穿墙从另一边飞出，咬到自己就结束 -->
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { RotateCcw, Volume2, VolumeX } from 'lucide-vue-next'
@@ -10,9 +10,24 @@ const N = 20 // 20×20 格
 const CELL = 24
 const S = N * CELL // 逻辑尺寸 480
 const TAU = Math.PI * 2
-const PEARL_PTS = 10
-const INGOT_PTS = 50
+const INGOT_PTS = 100
 const INGOT_LIFE = 7 // 秒
+const PEARL_COUNT = 2 // 场上同时有几颗龙珠
+
+// 龙珠：越稀有分越高。core/mid/edge 是珠子的渐变色，glow 是光晕
+interface PearlType { pts: number; w: number; core: string; mid: string; edge: string; glow: string }
+const PEARLS: PearlType[] = [
+  { pts: 10, w: 40, core: '#ffffff', mid: '#e6f1ff', edge: '#9fb4d6', glow: '220,235,255' },
+  { pts: 20, w: 25, core: '#f2fff2', mid: '#7ef0a0', edge: '#1f9a55', glow: '110,240,150' },
+  { pts: 30, w: 17, core: '#f0fbff', mid: '#6cc8ff', edge: '#1f63c9', glow: '100,190,255' },
+  { pts: 50, w: 11, core: '#fbf2ff', mid: '#c792ff', edge: '#6a2cff', glow: '190,140,255' },
+  { pts: 80, w: 7, core: '#fff3f0', mid: '#ff7a6a', edge: '#c8102e', glow: '255,110,100' },
+]
+function pickPearl() {
+  let r = Math.random() * PEARLS.reduce((a, p) => a + p.w, 0)
+  for (let i = 0; i < PEARLS.length; i++) { r -= PEARLS[i].w; if (r <= 0) return i }
+  return 0
+}
 
 interface P { x: number; y: number }
 const DIRS: Record<'up' | 'down' | 'left' | 'right', P> = {
@@ -34,10 +49,10 @@ let prev: P[] = [] // 上一拍每节的位置，用来平滑移动
 let dir: P = DIRS.right
 let queue: P[] = []
 let grow = 0
-let pearls = 0
+let eaten = 0
 let acc = 0
 let tickMs = 140
-let pearl: P = { x: 0, y: 0 }
+let pearls: (P & { t: number })[] = []
 let ingot: (P & { ttl: number }) | null = null
 let time = 0
 let shake = 0
@@ -70,7 +85,7 @@ function tone(f1: number, f2: number, dur: number, type: OscillatorType, vol: nu
   } catch { /* 不支持声音就算了 */ }
 }
 const sfx = {
-  pearl: () => { tone(660, 990, 0.09, 'triangle', 0.18); tone(990, 1320, 0.08, 'sine', 0.1, 0.06) },
+  pearl: (k: number) => { const f = 660 * 2 ** (k / 4); tone(f, f * 1.5, 0.09, 'triangle', 0.18); tone(f * 1.5, f * 2, 0.08, 'sine', 0.1, 0.06) },
   ingot: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, f * 1.01, 0.14, 'triangle', 0.16, i * 0.06)),
   turn: () => tone(300, 340, 0.03, 'sine', 0.05),
   over: () => { tone(330, 110, 0.6, 'sawtooth', 0.14); tone(220, 70, 0.7, 'square', 0.06, 0.05) },
@@ -81,7 +96,7 @@ const same = (a: P, b: P) => a.x === b.x && a.y === b.y
 function freeCell(): P {
   for (let i = 0; i < 500; i++) {
     const c = { x: Math.floor(Math.random() * N), y: Math.floor(Math.random() * N) }
-    if (body.some(b => same(b, c)) || same(c, pearl) || (ingot && same(c, ingot))) continue
+    if (body.some(b => same(b, c)) || pearls.some(p => same(c, p)) || (ingot && same(c, ingot))) continue
     return c
   }
   return { x: 0, y: 0 }
@@ -93,7 +108,7 @@ function newGame() {
   dir = DIRS.right
   queue = []
   grow = 0
-  pearls = 0
+  eaten = 0
   score.value = 0
   length.value = body.length
   tickMs = 140
@@ -102,8 +117,8 @@ function newGame() {
   particles = []
   floaters = []
   paused = false
-  pearl = { x: -1, y: -1 }
-  pearl = freeCell()
+  pearls = []
+  for (let k = 0; k < PEARL_COUNT; k++) pearls.push({ ...freeCell(), t: k === 0 ? 0 : pickPearl() })
   state = 'ready'
 }
 function saveBest() {
@@ -151,16 +166,19 @@ function tick() {
   body.unshift(head)
   if (growing) { grow--; prev.push({ ...prev[prev.length - 1] }) } else body.pop()
 
-  if (same(head, pearl)) {
-    score.value += PEARL_PTS
+  const pi = pearls.findIndex(p => same(head, p))
+  if (pi >= 0) {
+    const T = PEARLS[pearls[pi].t]
+    score.value += T.pts
     grow += 1
-    pearls++
-    tickMs = Math.max(62, 140 - pearls * 2.5)
-    burst(head, ['#e8f6ff', '#9fd8ff', '#ffffff'], 12)
-    pop(head, '+' + PEARL_PTS, '#bfe6ff')
-    sfx.pearl()
-    pearl = freeCell()
-    if (!ingot && pearls >= 3 && Math.random() < 0.28) ingot = { ...freeCell(), ttl: INGOT_LIFE }
+    eaten++
+    tickMs = Math.max(62, 140 - eaten * 2.5)
+    burst(head, [T.mid, T.core, T.edge], 10 + pearls[pi].t * 4)
+    pop(head, '+' + T.pts, T.mid)
+    sfx.pearl(pearls[pi].t)
+    pearls.splice(pi, 1)
+    pearls.push({ ...freeCell(), t: pickPearl() })
+    if (!ingot && eaten >= 3 && Math.random() < 0.22) ingot = { ...freeCell(), ttl: INGOT_LIFE }
     saveBest()
   } else if (ingot && same(head, ingot)) {
     score.value += INGOT_PTS
@@ -235,19 +253,24 @@ function drawSky() {
   })
 }
 
-function drawPearl() {
-  const c = ctx!, p = cellCenter(pearl), pulse = 1 + Math.sin(time * 5) * 0.08
-  const halo = c.createRadialGradient(p.x, p.y, 2, p.x, p.y, 20 * pulse)
-  halo.addColorStop(0, 'rgba(160,220,255,.55)')
-  halo.addColorStop(1, 'rgba(160,220,255,0)')
+function drawPearl(pe: P & { t: number }, i: number) {
+  const c = ctx!, T = PEARLS[pe.t], p = cellCenter(pe), pulse = 1 + Math.sin(time * 5 + i * 2) * 0.08
+  const big = 1 + pe.t * 0.06 // 越值钱的珠子越大一点
+  const halo = c.createRadialGradient(p.x, p.y, 2, p.x, p.y, 20 * pulse * big)
+  halo.addColorStop(0, `rgba(${T.glow},.6)`)
+  halo.addColorStop(1, `rgba(${T.glow},0)`)
   c.fillStyle = halo
-  c.beginPath(); c.arc(p.x, p.y, 20 * pulse, 0, TAU); c.fill()
-  const g = c.createRadialGradient(p.x - 3, p.y - 3, 1, p.x, p.y, 8)
-  g.addColorStop(0, '#ffffff')
-  g.addColorStop(0.5, '#cdeeff')
-  g.addColorStop(1, '#5aa8e6')
+  c.beginPath(); c.arc(p.x, p.y, 20 * pulse * big, 0, TAU); c.fill()
+  const g = c.createRadialGradient(p.x - 3, p.y - 3, 1, p.x, p.y, 8 * big)
+  g.addColorStop(0, T.core)
+  g.addColorStop(0.5, T.mid)
+  g.addColorStop(1, T.edge)
   c.fillStyle = g
-  c.beginPath(); c.arc(p.x, p.y, 7.5, 0, TAU); c.fill()
+  c.beginPath(); c.arc(p.x, p.y, 7.5 * big, 0, TAU); c.fill()
+  if (pe.t >= 3) { // 紫珠、红珠会闪星光
+    c.fillStyle = `rgba(255,255,255,${0.5 + Math.sin(time * 8 + i) * 0.5})`
+    c.beginPath(); c.arc(p.x + 5, p.y - 6, 1.6, 0, TAU); c.fill()
+  }
 }
 function drawIngot() {
   if (!ingot) return
@@ -398,7 +421,7 @@ function draw() {
   c.save()
   if (shake > 0) c.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake)
   drawSky()
-  drawPearl()
+  pearls.forEach(drawPearl)
   drawIngot()
   drawDragon(k)
   for (const p of particles) { c.globalAlpha = Math.max(0, p.life * 2); c.fillStyle = p.color; c.beginPath(); c.arc(p.x, p.y, p.sz / 2, 0, TAU); c.fill() }
@@ -528,8 +551,11 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="gd__legend">
-      <span class="gd__chip"><i class="gd__pearl" /> <b class="num">+10</b></span>
-      <span class="gd__chip"><i class="gd__ingot" /> <b class="num">+50</b></span>
+      <span v-for="(p, i) in PEARLS" :key="i" class="gd__chip">
+        <i class="gd__pearl" :style="{ background: `radial-gradient(circle at 35% 35%, ${p.core}, ${p.mid} 50%, ${p.edge})`, boxShadow: `0 0 10px rgba(${p.glow},.8)` }" />
+        <b class="num">{{ p.pts }}</b>
+      </span>
+      <span class="gd__chip"><i class="gd__ingot" /> <b class="num">{{ INGOT_PTS }}</b></span>
     </div>
     <p class="gd__tip">{{ t('gd.tip') }}</p>
   </div>
@@ -554,7 +580,7 @@ onBeforeUnmount(() => {
 }
 .gd__canvas:focus-visible { outline: 3px solid #ffc53d; outline-offset: 3px; }
 
-.gd__legend { display: flex; justify-content: center; gap: 22px; }
+.gd__legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 16px; }
 .gd__chip { display: inline-flex; align-items: center; gap: 6px; }
 .gd__chip b { font-size: 15px; }
 .gd__pearl { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, #cdeeff 50%, #5aa8e6); box-shadow: 0 0 10px rgba(160,220,255,.7); }
