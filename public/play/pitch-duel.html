@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>绿茵对决｜915800 游乐场</title>
 <style>
-/* Layout: full-window 3D stadium; broadcast-style scoreboard on top, minimap top-right, joystick + action buttons on touch screens. Evening-match look by choice. */
+/* Layout: full-window 3D stadium; broadcast-style scoreboard on top, minimap top-right, arrow-key pad + action buttons on touch screens. Evening-match look by choice. */
 :root{
   --fg:#F3F7F2; --muted:#A9BDB0; --gold:#FFD34D; --home:#E8443A; --away:#3A7BE8; --panel:rgba(6,14,10,.7);
   --body:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
@@ -36,9 +36,13 @@ body{background:#071009;color:var(--fg);font-family:var(--body);overflow:hidden;
 #power b{display:block;height:100%;width:0;background:linear-gradient(90deg,#5CF08A,#FFD34D 70%,#FF5A4E)}
 /* 触屏操作 */
 .touch{position:fixed;inset:auto 0 0 0;height:46%;pointer-events:none}
-#joyZone{position:absolute;left:0;bottom:0;width:50%;height:100%;pointer-events:auto}
-#joy{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.28);background:rgba(255,255,255,.06);pointer-events:none}
-#knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(255,255,255,.55)}
+#pad{position:absolute;left:max(14px,env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:186px;height:186px;pointer-events:auto;touch-action:none}
+.dk{position:absolute;width:62px;height:62px;border-radius:14px;border:2px solid rgba(255,255,255,.35);background:rgba(10,20,14,.55);color:#fff;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);pointer-events:none;transition:background .06s}
+.dk svg{width:26px;height:26px}
+.dk.on{background:rgba(255,211,77,.55);border-color:#FFD34D}
+.dk.u{left:62px;top:0}.dk.d{left:62px;bottom:0}.dk.l{left:0;top:62px}.dk.r{right:0;top:62px}
+.dk.d svg{transform:rotate(180deg)}.dk.l svg{transform:rotate(-90deg)}.dk.r svg{transform:rotate(90deg)}
+.pc{position:absolute;left:73px;top:73px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.12);pointer-events:none}
 .acts{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));width:190px;height:190px;pointer-events:none}
 .act{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(10,20,14,.55);color:#fff;font:inherit;font-weight:900;display:flex;align-items:center;justify-content:center;pointer-events:auto;touch-action:none;backdrop-filter:blur(4px)}
 .act.on{background:rgba(255,211,77,.45)}
@@ -76,7 +80,13 @@ body{background:#071009;color:var(--fg);font-family:var(--body);overflow:hidden;
 <div class="toast" id="toast"><div class="big" id="tBig"></div><div class="sub" id="tSub"></div></div>
 
 <div class="touch" id="touch" hidden>
-  <div id="joyZone"><div id="joy" hidden><div id="knob"></div></div></div>
+  <div id="pad" aria-label="方向键">
+    <div class="dk u"><svg viewBox="0 0 24 24"><path d="M12 5l7 9H5z" fill="currentColor"/></svg></div>
+    <div class="dk d"><svg viewBox="0 0 24 24"><path d="M12 5l7 9H5z" fill="currentColor"/></svg></div>
+    <div class="dk l"><svg viewBox="0 0 24 24"><path d="M12 5l7 9H5z" fill="currentColor"/></svg></div>
+    <div class="dk r"><svg viewBox="0 0 24 24"><path d="M12 5l7 9H5z" fill="currentColor"/></svg></div>
+    <div class="pc"></div>
+  </div>
   <div class="acts">
     <button class="act" id="bShoot">射门</button>
     <button class="act" id="bPass">传球</button>
@@ -90,9 +100,9 @@ body{background:#071009;color:var(--fg);font-family:var(--body);overflow:hidden;
     <h1>绿茵对决</h1>
     <div class="tag">PITCH DUEL · 4 V 4</div>
     <div class="ctl">
-      <b>移动 / 运球</b><span>摇杆或 WASD，带球前后左右都能走</span>
-      <b>射门</b><span>按住蓄力，松手射门；推摇杆选左右角</span>
-      <b>传球</b><span>往摇杆方向找最近的队友</span>
+      <b>移动 / 运球</b><span>方向键（↑↓←→）或 WASD，带球前后左右都能走，按两个键斜着走</span>
+      <b>射门</b><span>按住蓄力，松手射门；同时按 ← 或 → 选左右角</span>
+      <b>传球</b><span>往方向键指的方向找最近的队友</span>
       <b>防守</b><span>射门键 = 铲球，传球键 = 换人</span>
       <b>冲刺</b><span>消耗体力，跑得更快</span>
     </div>
@@ -382,17 +392,28 @@ function readInput() {
 // 触屏
 const isTouch = matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
 if (isTouch) { $("touch").hidden = false; $("keys").hidden = true }
-let joyId = null, joyO = null, touchSprint = false;
-$("joyZone").addEventListener("pointerdown", e => { audio(); joyId = e.pointerId; joyO = { x: e.clientX, y: e.clientY }; const j = $("joy"); j.hidden = false; j.style.left = e.clientX + "px"; j.style.top = (e.clientY - $("touch").getBoundingClientRect().top) + "px"; $("joyZone").setPointerCapture(e.pointerId) });
-$("joyZone").addEventListener("pointermove", e => {
-  if (e.pointerId !== joyId) return;
-  let dx = e.clientX - joyO.x, dy = e.clientY - joyO.y; const l = Math.hypot(dx, dy), R = 50;
-  if (l > R) { dx *= R / l; dy *= R / l }
-  $("knob").style.transform = `translate(${dx}px,${dy}px)`;
-  input.joy.x = l > 6 ? dx / R : 0; input.joy.z = l > 6 ? dy / R : 0;
-});
-const joyEnd = e => { if (e.pointerId !== joyId) return; joyId = null; input.joy.x = input.joy.z = 0; $("knob").style.transform = ""; $("joy").hidden = true };
-$("joyZone").addEventListener("pointerup", joyEnd); $("joyZone").addEventListener("pointercancel", joyEnd);
+let touchSprint = false;
+// 方向键：手指按在十字键上，按位置判断方向，按在两个键中间就是斜着走，手指滑动可以直接换方向
+const pad = $("pad"), padKeys = { u: pad.querySelector(".u"), d: pad.querySelector(".d"), l: pad.querySelector(".l"), r: pad.querySelector(".r") };
+const padTouches = new Map();
+function padRead() {
+  let x = 0, z = 0;
+  const rc = pad.getBoundingClientRect(), cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2;
+  for (const p of padTouches.values()) {
+    const dx = p.x - cx, dy = p.y - cy;
+    if (Math.hypot(dx, dy) < 14) continue;
+    const a = Math.atan2(dy, dx), oct = Math.round(a / (Math.PI / 4));   // 8 个方向
+    const ang = oct * Math.PI / 4; x += Math.round(Math.cos(ang)); z += Math.round(Math.sin(ang));
+  }
+  x = clamp(x, -1, 1); z = clamp(z, -1, 1);
+  const l = Math.hypot(x, z) || 1; input.joy.x = x / l; input.joy.z = z / l;
+  padKeys.l.classList.toggle("on", x < 0); padKeys.r.classList.toggle("on", x > 0);
+  padKeys.u.classList.toggle("on", z < 0); padKeys.d.classList.toggle("on", z > 0);
+}
+pad.addEventListener("pointerdown", e => { e.preventDefault(); padTouches.set(e.pointerId, { x: e.clientX, y: e.clientY }); padRead(); try { pad.setPointerCapture(e.pointerId) } catch (err) { } audio() });
+pad.addEventListener("pointermove", e => { if (!padTouches.has(e.pointerId)) return; padTouches.set(e.pointerId, { x: e.clientX, y: e.clientY }); padRead() });
+const padEnd = e => { padTouches.delete(e.pointerId); padRead() };
+pad.addEventListener("pointerup", padEnd); pad.addEventListener("pointercancel", padEnd);
 const hold = (el, down, up) => {
   el.addEventListener("pointerdown", e => { e.preventDefault(); audio(); el.classList.add("on"); el.setPointerCapture(e.pointerId); down() });
   const u = () => { if (!el.classList.contains("on")) return; el.classList.remove("on"); up && up() };
