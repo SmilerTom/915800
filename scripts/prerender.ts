@@ -37,7 +37,7 @@ const LANGS: Lang[] = [
 ]
 
 // 和 src/data/games.ts 保持一致（只列可以玩的）
-const GAMES = ['big-fish', 'pitch-duel', 'city-lord', 'plane-war', 'angry-pig', 'texas-holdem', 'sichuan-mahjong', 'greedy-dragon', 'football-bounce', 'port-strike', 'jelly-match', 'bubble-wrap', 'wooden-fish', 'slime']
+const GAMES = ['moto-brawl', 'big-fish', 'pitch-duel', 'city-lord', 'plane-war', 'angry-pig', 'texas-holdem', 'sichuan-mahjong', 'greedy-dragon', 'football-bounce', 'port-strike', 'jelly-match', 'bubble-wrap', 'wooden-fish', 'slime']
 const INFO = ['about', 'privacy', 'terms'] as const
 
 type Route = { name: 'home' } | { name: 'game'; slug: string } | { name: 'info'; page: (typeof INFO)[number] }
