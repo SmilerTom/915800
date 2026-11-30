@@ -28,10 +28,17 @@ body{background:#071009;color:var(--fg);font-family:var(--body);overflow:hidden;
 #mini{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));width:62px;height:92px;border-radius:6px;background:rgba(20,60,30,.72);border:1px solid rgba(255,255,255,.18);pointer-events:none}
 .tl{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:max(10px,env(safe-area-inset-left,0px));display:flex;gap:6px}
 .btn{font:inherit;font-size:13px;font-weight:700;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:7px 10px;cursor:pointer;background:var(--panel);color:var(--fg)}
-.toast{position:fixed;left:0;right:0;top:26%;text-align:center;pointer-events:none;opacity:0;transform:scale(.6);transition:opacity .25s,transform .35s cubic-bezier(.2,1.6,.4,1)}
-.toast.on{opacity:1;transform:scale(1)}
-.toast .big{font-weight:900;font-size:clamp(46px,12vw,96px);line-height:1;letter-spacing:.06em;text-shadow:0 6px 30px rgba(0,0,0,.6)}
-.toast .sub{font-size:15px;font-weight:700;margin-top:8px;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+/* 进球：屏幕中间一条紧凑横幅；其他小事件：比分牌下方的小标签。不用大模糊阴影（手机浏览器会画成灰色大块） */
+.toast{position:fixed;left:50%;top:30%;transform:translateX(-50%);pointer-events:none;visibility:hidden}
+.toast.on{visibility:visible}
+.toast .box{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 26px 12px;border-radius:16px;background:rgba(6,14,10,.78);border:1px solid rgba(255,211,77,.45);white-space:nowrap;animation:pop .35s cubic-bezier(.2,1.5,.4,1)}
+.toast .big{font-weight:900;font-size:clamp(34px,10vw,64px);line-height:1.05;letter-spacing:.06em}
+.toast .sub{font-size:14px;font-weight:700;color:#d9e6dc}
+.chip{position:fixed;left:50%;top:calc(84px + env(safe-area-inset-top,0px));transform:translateX(-50%);pointer-events:none;padding:5px 14px;border-radius:999px;background:rgba(6,14,10,.8);font-size:14px;font-weight:800;white-space:nowrap;visibility:hidden}
+.chip.on{visibility:visible;animation:chipPop .25s ease-out}
+@keyframes chipPop{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.toast .box,.chip.on{animation:none}}
 #power{position:fixed;width:56px;height:8px;border-radius:4px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.5);overflow:hidden;pointer-events:none;transform:translate(-50%,-100%)}
 #power b{display:block;height:100%;width:0;background:linear-gradient(90deg,#5CF08A,#FFD34D 70%,#FF5A4E)}
 /* 触屏操作 */
@@ -77,7 +84,8 @@ body{background:#071009;color:var(--fg);font-family:var(--body);overflow:hidden;
 <canvas id="mini" width="124" height="184"></canvas>
 <div class="tl"><button class="btn" id="mute" aria-label="声音">声音 开</button></div>
 <div id="power" hidden><b></b></div>
-<div class="toast" id="toast"><div class="big" id="tBig"></div><div class="sub" id="tSub"></div></div>
+<div class="toast" id="toast"><div class="box"><div class="big" id="tBig"></div><div class="sub" id="tSub"></div></div></div>
+<div class="chip" id="chip"></div>
 
 <div class="touch" id="touch" hidden>
   <div id="pad" aria-label="方向键">
@@ -466,10 +474,18 @@ function endMatch() {
   $("again").textContent = win ? "下一场" : "再来一场";
   setTimeout(() => { $("over").hidden = false; if (win) { sfx.cheer() } }, 900);
 }
-let toastTimer = 0;
+let toastTimer = 0, chipTimer = 0;
+// 大横幅：只给进球/失球用
 function toast(big, color, sub = "", ms = 1600) {
   $("tBig").textContent = big; $("tBig").style.color = color; $("tSub").textContent = sub;
-  $("toast").classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.remove("on"), ms);
+  const t = $("toast"), box = t.firstElementChild; t.classList.remove("on"); box.style.animation = "none"; void box.offsetWidth; box.style.animation = "";
+  t.classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), ms);
+}
+// 小标签：界外球、抢断、扑救这类
+function chip(text, color = "#fff", ms = 1000) {
+  const c = $("chip"); c.textContent = text; c.style.color = color;
+  c.classList.remove("on"); void c.offsetWidth; c.classList.add("on");
+  clearTimeout(chipTimer); chipTimer = setTimeout(() => c.classList.remove("on"), ms);
 }
 function updateScore() { $("s0").textContent = S.score[0]; $("s1").textContent = S.score[1] }
 
@@ -555,7 +571,7 @@ function steal(from, by, take) {
   else { ball.owner = null; ball.last = by.team; const d = by.pos.clone().sub(from.pos).setY(0).normalize(); ball.vel.set(-d.x * 2 + rand(-2, 2), 1, -d.z * 2 + rand(-2, 2)) }
   if (from === S.ctrl) S.charging = false;
   sfx.tackle(); buzz(30);
-  if (by.team === 0) toast("抢断！", "#5CF08A", "", 900);
+  if (by.team === 0) chip("抢断！", "#5CF08A");
 }
 function switchCtrl(force) {
   const cand = field(0);
@@ -774,8 +790,8 @@ function possession() {
   if (!best) return;
   if (best.role === "gk") {
     const catchP = sp < 14 ? 1 : sp < 20 ? .7 : .45;
-    if (Math.random() < catchP) { ball.owner = best; ball.last = best.team; best.hold = 0; sfx.tackle(); if (S.shotTeam === 1 - best.team && S.shotClock < 2) toast(best.team === 0 ? "好扑！" : "被扑出", best.team === 0 ? "#5CF08A" : "#8fe3ff", "", 1000); }
-    else { const sg = Math.sign(ownZ(best.team)); ball.vel.set(Math.sign(ball.pos.x - best.pos.x || 1) * rand(3, 6), rand(2, 4), -sg * Math.abs(ball.vel.z) * .3); best.cd = .5; ball.last = best.team; sfx.tackle(); toast("扑救！", "#8fe3ff", "", 900) }
+    if (Math.random() < catchP) { ball.owner = best; ball.last = best.team; best.hold = 0; sfx.tackle(); if (S.shotTeam === 1 - best.team && S.shotClock < 2) chip(best.team === 0 ? "门将好扑！" : "被门将没收", best.team === 0 ? "#5CF08A" : "#8fe3ff"); }
+    else { const sg = Math.sign(ownZ(best.team)); ball.vel.set(Math.sign(ball.pos.x - best.pos.x || 1) * rand(3, 6), rand(2, 4), -sg * Math.abs(ball.vel.z) * .3); best.cd = .5; ball.last = best.team; sfx.tackle(); chip("扑救！", "#8fe3ff") }
     S.shotClock = 9; return;
   }
   if (sp > 17 && Math.random() < .55) { ball.vel.multiplyScalar(-.25); ball.vel.y = 2; best.cd = .3; ball.last = best.team; sfx.tackle(); return }
@@ -804,14 +820,14 @@ function restart(team, pos, label) {
   for (const o of T[1 - team]) { const d = o.pos.distanceTo(taker.pos); if (d < 4) o.pos.add(o.pos.clone().sub(taker.pos).setY(0).normalize().multiplyScalar(4 - d)) }
   if (team === 0 && taker.role !== "gk") { S.ctrl = taker; taker.protect = 1.5 }
   S.state = "dead"; S.deadT = .9; S.charging = false;
-  sfx.whistle(.2); toast(label, "#ffffff", team === 0 ? "我方球权" : "对方球权", 900);
+  sfx.whistle(.2); chip(`${label} · ${team === 0 ? "我方球权" : "对方球权"}`);
 }
 function goal(team) {
   ball.inNet = true; ball.netHit = false; ball.owner = null;
   S.score[team]++; updateScore();
   S.state = "goal"; S.goalT = 3; S.charging = false;
-  if (team === 0) { toast("GOAL!", "#FFD34D", "漂亮的进球", 2400); sfx.cheer(); confetti(-HL); buzz([30, 40, 80]) }
-  else { toast("失球", "#FF8A7A", "蓝队得分", 2000); sfx.groan() }
+  if (team === 0) { toast("GOAL!", "#FFD34D", "漂亮的进球", 2000); sfx.cheer(); confetti(-HL); buzz([30, 40, 80]) }
+  else { toast("失球", "#FF8A7A", "蓝队得分", 1600); sfx.groan() }
   setTimeout(() => sfx.whistle(), 400);
 }
 
@@ -964,7 +980,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__pd = { S, T, ball, players, update, input, shootDown, shootUp, newMatch, kickoff, setDiff };
+window.__pd = { S, T, ball, players, update, input, shootDown, shootUp, newMatch, kickoff, setDiff, toast, chip };
 </script>
 </body>
 </html>
