@@ -145,8 +145,8 @@ const ownZ = t => -attackZ(t);
 // ======================================================================= three 基础
 const canvas = $("view");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(1.5, devicePixelRatio || 1));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b1622);
@@ -161,7 +161,7 @@ addEventListener("resize", resize);
 scene.add(new THREE.HemisphereLight(0xe4f0ff, 0x2a4a2a, 1.1));
 const sun = new THREE.DirectionalLight(0xfff4e0, 2.0);
 sun.position.set(14, 32, 12); sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(1024, 1024);
 Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 90 });
 sun.shadow.bias = -0.0005;
 scene.add(sun);
@@ -430,8 +430,8 @@ const S = {
 function setDiff() {
   const L = S.level;
   S.diff = [
-    { speed: 0.97, tackle: 0.42, gkReact: 0.2, gkSpeed: 6.2, err: 0.7, shoot: 0.4 },
-    { speed: Math.min(1.08, 0.86 + L * 0.025), tackle: Math.min(0.62, 0.24 + L * 0.04), gkReact: Math.max(0.1, 0.34 - L * 0.022), gkSpeed: Math.min(7.8, 4.6 + L * 0.3), err: Math.max(0.35, 1.3 - L * 0.08), shoot: Math.min(0.6, 0.28 + L * 0.03) },
+    { speed: 1.0, tackle: 0.5, gkReact: 0.16, gkSpeed: 6.8, err: 0.6, shoot: 0.45, reach: 1.7 },
+    { speed: Math.min(1.06, 0.88 + L * 0.025), tackle: Math.min(0.55, 0.22 + L * 0.035), gkReact: Math.max(0.12, 0.42 - L * 0.022), gkSpeed: Math.min(7.5, 4.0 + L * 0.28), err: Math.max(0.4, 1.6 - L * 0.08), shoot: Math.min(0.55, 0.22 + L * 0.03), reach: Math.min(1.7, 1.2 + L * 0.05) },
   ];
 }
 setDiff();
@@ -441,9 +441,9 @@ function kickoff(team) {
   lay(0, 0, 0, HL - 0.9); lay(1, 0, 0, -HL + 0.9);
   lay(0, 1, -8, 7); lay(0, 2, 0, 5.5); lay(0, 3, 8, 7);
   lay(1, 1, -8, -7); lay(1, 2, 0, -5.5); lay(1, 3, 8, -7);
-  const taker = T[team][2]; taker.pos.set(0, 0, team === 0 ? 0.6 : -0.6);
+  const taker = T[team][2]; taker.pos.set(0, 0, team === 0 ? 0.6 : -0.6); taker.protect = 2.2;
   ball.pos.set(0, BR, 0); ball.vel.set(0, 0, 0); ball.owner = taker; ball.last = team; ball.inNet = false;
-  if (team === 0) S.ctrl = taker; else S.ctrl = T[0][2];
+  if (team === 0) { S.ctrl = taker; taker.protect = 1.5 } else S.ctrl = T[0][2];
   S.state = "dead"; S.deadT = 1.0; S.kickoffTeam = team; S.charging = false;
   sfx.whistle(.5);
 }
@@ -501,8 +501,12 @@ function shoot(p, power, side) {
   const gz = attackZ(p.team), sgn = Math.sign(gz);
   let ax;
   if (Math.abs(side) > .25) ax = Math.sign(side) * (GW - .55);
-  else ax = Math.abs(p.pos.x) > 1.5 ? -Math.sign(p.pos.x) * (GW - .8) : (Math.random() < .5 ? -1 : 1) * 1.6;
-  const err = p.team === 0 && p === S.ctrl ? .25 : S.diff[p.team].err;
+  else {
+    // 没选方向：自动射门将不在的那一边
+    const k = gkOf(1 - p.team), ks = Math.sign(k.pos.x - ball.pos.x * .3);
+    ax = (Math.abs(k.pos.x) > .15 ? -ks : Math.abs(p.pos.x) > 1.5 ? -Math.sign(p.pos.x) : (Math.random() < .5 ? -1 : 1)) * (GW - .75);
+  }
+  const err = p.team === 0 && p === S.ctrl ? .35 : S.diff[p.team].err;
   ax += gauss() * (err + Math.max(0, power - .88) * 6);
   const from = ball.pos.clone(); from.y = BR;
   const h = new V3(ax - from.x, 0, gz - from.z); const dist = h.length(); h.normalize();
@@ -547,7 +551,7 @@ function startSlide(p) {
 }
 function steal(from, by, take) {
   from.stun = .55; from.cd = .6;
-  if (take) { ball.owner = by; ball.last = by.team; if (by.team === 0 && by.role !== "gk") S.ctrl = by }
+  if (take) { ball.owner = by; ball.last = by.team; if (by.team === 0 && by.role !== "gk") { S.ctrl = by; by.protect = .8 } }
   else { ball.owner = null; ball.last = by.team; const d = by.pos.clone().sub(from.pos).setY(0).normalize(); ball.vel.set(-d.x * 2 + rand(-2, 2), 1, -d.z * 2 + rand(-2, 2)) }
   if (from === S.ctrl) S.charging = false;
   sfx.tackle(); buzz(30);
@@ -592,7 +596,7 @@ function aiField(p, dt) {
     const o = ball.owner;
     if (o && o.team !== p.team && d < 1.05 && p.tackleCD <= 0) {
       p.tackleCD = .7 + Math.random() * .6;
-      let chance = D.tackle; if (o === S.ctrl && input.sprint) chance *= .8;
+      let chance = o.protect > 0 ? 0 : D.tackle; if (o === S.ctrl) chance *= input.sprint ? .7 : .85;
       if (Math.random() < chance) steal(o, p, Math.random() < .55);
     }
     return;
@@ -671,30 +675,31 @@ function aiKeeper(k, dt) {
 // ======================================================================= 物理
 function movePlayers(dt) {
   for (const p of players) {
-    p.cd -= dt; p.tackleCD -= dt; p.kick -= dt; p.dive -= dt;
+    p.cd -= dt; p.tackleCD -= dt; p.kick -= dt; p.dive -= dt; p.protect = (p.protect || 0) - dt;
     if (p.stun > 0) { p.stun -= dt; p.want.set(0, 0, 0) }
     if (p.slide > 0) {
       p.slide -= dt; const s = 9.5 * Math.min(1, p.slide / .25 + .2);
       p.vel.copy(p.slideDir).multiplyScalar(s);
       // 铲球判定
       const d = Math.hypot(ball.pos.x - p.pos.x - p.slideDir.x * .5, ball.pos.z - p.pos.z - p.slideDir.z * .5);
-      if (d < 1.0 && ball.pos.y < .8) {
+      if (d < (p === S.ctrl ? 1.3 : 1.0) && ball.pos.y < .8) {
         const o = ball.owner;
-        if (o && o.team !== p.team) { if (o.role !== "gk") { steal(o, p, false); ball.vel.set(p.slideDir.x * 6, 1, p.slideDir.z * 6) } }
+        if (o && o.team !== p.team) { if (o.role !== "gk" && !(o.protect > 0)) { steal(o, p, false); ball.vel.set(p.slideDir.x * 6, 1, p.slideDir.z * 6) } }
         else if (!o) { ball.vel.set(p.slideDir.x * 7 + ball.vel.x * .2, .8, p.slideDir.z * 7 + ball.vel.z * .2); ball.last = p.team; p.cd = .15 }
       }
       if (p.slide <= 0) p.stun = .3;
     } else {
-      const k = 1 - Math.exp(-dt * (p.stun > 0 ? 4 : 9));
+      const k = 1 - Math.exp(-dt * (p.stun > 0 ? 4 : p === S.ctrl ? 16 : 9));
       p.vel.x += (p.want.x - p.vel.x) * k; p.vel.z += (p.want.z - p.vel.z) * k;
     }
     p.pos.addScaledVector(p.vel, dt);
     p.pos.x = clamp(p.pos.x, -HW - 2, HW + 2); p.pos.z = clamp(p.pos.z, -HL - 1.5, HL + 1.5);
     const sp = Math.hypot(p.vel.x, p.vel.z);
-    if (sp > .4 && p.slide <= 0) {
-      const target = Math.atan2(p.vel.x, p.vel.z);
+    const steer = p === S.ctrl && Math.hypot(p.want.x, p.want.z) > .5;
+    if ((sp > .4 || steer) && p.slide <= 0) {
+      const target = steer ? Math.atan2(p.want.x, p.want.z) : Math.atan2(p.vel.x, p.vel.z);
       let da = target - p.face; da = Math.atan2(Math.sin(da), Math.cos(da));
-      const rate = hasBall(p) ? 9 : 12; p.face += clamp(da, -rate * dt, rate * dt);
+      const rate = p === S.ctrl ? 18 : hasBall(p) ? 9 : 12; p.face += clamp(da, -rate * dt, rate * dt);
     }
   }
   // 互相推开
@@ -710,9 +715,9 @@ function stepBall(dt) {
     if (o.role === "gk") { const f = dirOf(o.face); ball.pos.set(o.pos.x + f.x * .35, 1.05, o.pos.z + f.z * .35); ball.vel.copy(o.vel); return }
     // 运球：球在脚前，随步子一推一推
     const f = dirOf(o.face), sp = Math.hypot(o.vel.x, o.vel.z);
-    const reach = .55 + .3 * Math.abs(Math.sin(o.anim * .5)) * Math.min(1, sp / 6);
+    const reach = .6 + .1 * Math.abs(Math.sin(o.anim * .5)) * Math.min(1, sp / 6);
     const tx = o.pos.x + f.x * reach, tz = o.pos.z + f.z * reach;
-    const k = 1 - Math.exp(-dt * 16);
+    const k = 1 - Math.exp(-dt * 24);
     const px = ball.pos.x, pz = ball.pos.z;
     ball.pos.x += (tx - ball.pos.x) * k; ball.pos.z += (tz - ball.pos.z) * k; ball.pos.y = BR;
     ball.vel.set((ball.pos.x - px) / dt, 0, (ball.pos.z - pz) / dt);
@@ -762,7 +767,7 @@ function possession() {
     if (p.stun > 0 || p.cd > 0 || p.slide > 0) continue;
     const gk = p.role === "gk";
     if (gk && Math.abs(ball.pos.z - ownZ(p.team)) > 9) continue;
-    const reach = gk ? (p.dive > 0 ? 1.7 : 1.0) : .75, hmax = gk ? (p.dive > 0 ? 2.6 : 2.3) : .75;
+    const reach = gk ? (p.dive > 0 ? S.diff[p.team].reach : 1.0) : (p === S.ctrl ? .95 : .75), hmax = gk ? (p.dive > 0 ? 2.6 : 2.3) : .75;
     const d = Math.hypot(ball.pos.x - p.pos.x, ball.pos.z - p.pos.z);
     if (d < reach && ball.pos.y < hmax && d < bd) { bd = d; best = p }
   }
@@ -775,7 +780,7 @@ function possession() {
   }
   if (sp > 17 && Math.random() < .55) { ball.vel.multiplyScalar(-.25); ball.vel.y = 2; best.cd = .3; ball.last = best.team; sfx.tackle(); return }
   ball.owner = best; ball.last = best.team; best.receive = 0; sfx.touch();
-  if (best.team === 0) { S.ctrl = best; S.switchCD = .5 }
+  if (best.team === 0) { S.ctrl = best; S.switchCD = .5; best.protect = .7 }
 }
 function rules() {
   const x = ball.pos.x, z = ball.pos.z;
@@ -793,11 +798,11 @@ function restart(team, pos, label) {
   let taker;
   if (!pos) { taker = gkOf(team); taker.pos.set(0, 0, ownZ(team) - Math.sign(ownZ(team)) * 1.5) }
   else { taker = nearestTo(field(team), pos); taker.pos.copy(pos) }
-  taker.vel.set(0, 0, 0); taker.stun = 0; taker.cd = 0;
+  taker.vel.set(0, 0, 0); taker.stun = 0; taker.cd = 0; taker.protect = 1.6;
   taker.face = Math.atan2(-taker.pos.x * .3, attackZ(team) - taker.pos.z);
   ball.vel.set(0, 0, 0); ball.owner = taker; ball.last = team;
   for (const o of T[1 - team]) { const d = o.pos.distanceTo(taker.pos); if (d < 4) o.pos.add(o.pos.clone().sub(taker.pos).setY(0).normalize().multiplyScalar(4 - d)) }
-  if (team === 0 && taker.role !== "gk") S.ctrl = taker;
+  if (team === 0 && taker.role !== "gk") { S.ctrl = taker; taker.protect = 1.5 }
   S.state = "dead"; S.deadT = .9; S.charging = false;
   sfx.whistle(.2); toast(label, "#ffffff", team === 0 ? "我方球权" : "对方球权", 900);
 }
@@ -831,11 +836,11 @@ function update(dt) {
   for (const p of players) {
     if (S.state === "goal") { p.want.set(0, 0, 0); continue }
     if (p === S.ctrl) {
-      let sp = 6.3;
+      let sp = 6.5;
       const moving = Math.hypot(input.x, input.z) > .1;
-      if (input.sprint && moving && S.stamina > .02) { sp = 8.4; S.stamina = Math.max(0, S.stamina - dt * .32) } else S.stamina = Math.min(1, S.stamina + dt * .14);
+      if (input.sprint && moving && S.stamina > .02) { sp = 8.6; S.stamina = Math.max(0, S.stamina - dt * .24) } else S.stamina = Math.min(1, S.stamina + dt * .18);
       if (hasBall(p)) sp *= .93;
-      if (S.charging) sp *= .7;
+      if (S.charging) sp *= .85;
       p.want.set(input.x * sp, 0, input.z * sp);
       if (S.state === "dead" && hasBall(p)) p.want.set(0, 0, 0);
       if (S.state === "dead" && hasBall(p) && moving) p.face = Math.atan2(input.x, input.z);
@@ -847,6 +852,9 @@ function update(dt) {
   if (S.state === "dead") {
     // 定位球：只允许持球人转身，其他人慢慢跑位
     for (const p of players) if (!hasBall(p)) p.want.multiplyScalar(.6);
+    // 开球/定位球时，防守方不能贴上来
+    const tk = ball.owner;
+    if (tk) for (const p of T[1 - tk.team]) { const d = p.pos.distanceTo(tk.pos); if (d < 4) { const v = p.pos.clone().sub(tk.pos).setY(0).normalize(); if (p.want.dot(v) < 0) p.want.set(0, 0, 0) } }
   }
   movePlayers(dt);
   if (S.state === "dead") { for (const p of players) if (hasBall(p)) { p.vel.set(0, 0, 0) } }
@@ -911,10 +919,13 @@ function render(dt) {
     confGeo.attributes.position.needsUpdate = true; if (confT <= 0) conf.visible = false;
   }
   // 镜头：跟球，从我方半场斜上方看向对方球门
-  const focus = ball.owner ? tmpV.copy(ball.owner.pos) : tmpV.copy(ball.pos);
+  const who = ball.owner || null;
+  const focus = who ? tmpV.copy(who.pos).addScaledVector(who.vel, .35) : tmpV.copy(ball.pos).addScaledVector(ball.vel, .15);
   const fx = clamp(focus.x, -HW + 4, HW - 4), fz = clamp(focus.z, -HL + 5, HL - 3);
-  const kf = 1 - Math.exp(-dt * 3.2);
-  S.camF.x += (fx - S.camF.x) * kf; S.camF.z += (fz - S.camF.z) * kf;
+  // 临界阻尼弹簧：不抖、不突然跳
+  const w = 4.2; S.camV ??= { x: 0, z: 0 };
+  S.camV.x += ((fx - S.camF.x) * w * w - 2 * w * S.camV.x) * dt; S.camV.z += ((fz - S.camF.z) * w * w - 2 * w * S.camV.z) * dt;
+  S.camF.x += S.camV.x * dt; S.camF.z += S.camV.z * dt;
   if (S.state === "menu") { const a = performance.now() / 9000; camera.position.set(Math.sin(a) * 34, 20, Math.cos(a) * 40); camera.lookAt(0, 0, 0) }
   else {
     const portrait = innerWidth < innerHeight;
@@ -953,7 +964,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__pd = { S, T, ball, players };
+window.__pd = { S, T, ball, players, update, input, shootDown, shootUp, newMatch, kickoff, setDiff };
 </script>
 </body>
 </html>
