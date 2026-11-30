@@ -218,23 +218,23 @@ const store = { get(k, d){ try{ const v = localStorage.getItem('bf:' + k); retur
 
 /* ================= species ================= */
 const SPECIES = {
-  neon:     { name:'霓虹灯鱼', min:9,  max:18,  speed:1.55, h:12, tail:'fork', colors:['#2e5fd6','#3fc8ff','#dff4ff'], pattern:'neon', fin:'rgba(200,240,255,.45)', school:[6,11], value:1, depth:[.2,.75] },
-  sardine:  { name:'沙丁鱼',   min:13, max:28,  speed:1.7,  h:11, tail:'fork', tailSize:1.3, colors:['#2f557d','#a9c7dc','#f3f8fb'], pattern:'sardine', fin:'rgba(190,215,235,.55)', school:[5,9], value:1, depth:[.05,.5] },
-  clown:    { name:'小丑鱼',   min:16, max:32,  speed:1.15, h:19, tail:'round', colors:['#ff9a2e','#ff6d0a','#ffb35c'], pattern:'clown', fin:'#ff7a12', finEdge:'#1a1410', value:1.3, depth:[.6,.95] },
+  neon:     { name:'霓虹灯鱼', min:9,  max:18,  speed:1.55, h:12, tail:'fork', colors:['#2e5fd6','#3fc8ff','#dff4ff'], pattern:'neon', scale:2.4, fin:'rgba(200,240,255,.45)', school:[6,11], value:1, depth:[.2,.75] },
+  sardine:  { name:'沙丁鱼',   min:13, max:28,  speed:1.7,  h:11, tail:'fork', tailSize:1.3, colors:['#2f557d','#a9c7dc','#f3f8fb'], pattern:'sardine', scale:2.8, iris:'#e6eef5', fin:'rgba(190,215,235,.55)', school:[5,9], value:1, depth:[.05,.5] },
+  clown:    { name:'小丑鱼',   min:16, max:32,  speed:1.15, h:19, tail:'round', colors:['#ff9a2e','#ff6d0a','#ffb35c'], pattern:'clown', iris:'#ff9a3a', fin:'#ff7a12', finEdge:'#1a1410', value:1.3, depth:[.6,.95] },
   butterfly:{ name:'蝴蝶鱼',   min:20, max:42,  speed:1.1,  h:31, tail:'round', colors:['#ffd93b','#fff3b8','#fffbe6'], pattern:'butterfly', fin:'#ffcf1f', value:1.3, depth:[.45,.92] },
   ytang:    { name:'黄金吊',   min:24, max:48,  speed:1.2,  h:31, tail:'crescent', colors:['#ffcf00','#ffe033','#fff07a'], pattern:'ytang', fin:'#ffc800', dorsal:'tall', value:1.3, depth:[.4,.9] },
-  btang:    { name:'蓝吊',     min:26, max:54,  speed:1.25, h:25, tail:'crescent', colors:['#1847c8','#2a78ff','#5aa6ff'], pattern:'btang', fin:'#1636a8', tailColor:'#ffd400', dorsal:'tall', value:1.4, depth:[.35,.85] },
+  btang:    { name:'蓝吊',     min:26, max:54,  speed:1.25, h:25, tail:'crescent', colors:['#1847c8','#2a78ff','#5aa6ff'], pattern:'btang', iris:'#5a6a9a', fin:'#1636a8', tailColor:'#ffd400', dorsal:'tall', value:1.4, depth:[.35,.85] },
   angel:    { name:'神仙鱼',   min:30, max:62,  speed:1.0,  h:33, tail:'fan', colors:['#dfe6ee','#f6f1dc','#ffffff'], pattern:'angel', fin:'rgba(235,235,215,.75)', dorsal:'angel', value:1.5, depth:[.4,.85] },
   puffer:   { name:'河豚',     min:28, max:66,  speed:.8,   special:'puffer', colors:['#cda24a','#ecd28c','#fff7df'], fin:'rgba(240,215,150,.8)', value:1.6, depth:[.5,.95] },
-  lion:     { name:'狮子鱼',   min:40, max:92,  speed:.95,  h:20, tail:'fan', colors:['#f2ddd0','#f7e8de','#fff5ee'], pattern:'lion', fin:'rgba(250,230,220,.7)', dorsal:'spiky', pect:'fan', predator:true, value:1.7, depth:[.55,.95] },
-  tuna:     { name:'金枪鱼',   min:60, max:150, speed:2.0,  h:17, tail:'crescent', tailSize:1.7, colors:['#122a4e','#3a6492','#e9eff5'], counter:true, pattern:'tuna', fin:'#24446e', dorsal:'tuna', pointy:true, predator:true, value:1.5, depth:[.08,.6] },
-  barracuda:{ name:'梭鱼',     min:70, max:170, speed:2.15, h:9.5, tail:'fork', tailSize:1.9, colors:['#4d6474','#a6bac7','#eef3f6'], counter:true, pattern:'bars', fin:'#6e8596', pointy:true, predator:true, value:1.5, depth:[.15,.7] },
-  sword:    { name:'旗鱼',     min:110,max:240, speed:2.3,  h:13, tail:'crescent', tailSize:2.1, colors:['#0f2d5c','#3a6db0','#dfe9f2'], counter:true, pattern:'sail', fin:'#2c5a9a', dorsal:'sail', pointy:true, bill:true, predator:true, value:1.6, depth:[.05,.55] },
-  shark:    { name:'大白鲨',   min:150,max:380, speed:1.95, h:15, tail:'shark', tailSize:1.5, colors:['#4b6072','#7a8fa0','#f1f4f6'], counter:true, fin:'#55697b', dorsal:'shark', pect:'shark', pointy:true, eye:'dark', gills:true, predator:true, value:1.8, depth:[.1,.8] },
-  whale:    { name:'鲸鲨',     min:270,max:560, speed:1.25, h:16, tail:'shark', tailSize:1.5, colors:['#283c5a','#3d5980','#dde6ee'], counter:true, pattern:'whale', fin:'#32496b', dorsal:'shark', pect:'shark', eye:'dark', gills:true, predator:true, value:2, depth:[.15,.75] },
+  lion:     { name:'狮子鱼',   min:40, max:92,  speed:.95,  h:20, tail:'fan', colors:['#f2ddd0','#f7e8de','#fff5ee'], pattern:'lion', iris:'#d9774a', fin:'rgba(250,230,220,.7)', dorsal:'spiky', pect:'fan', predator:true, value:1.7, depth:[.55,.95] },
+  tuna:     { name:'金枪鱼',   min:60, max:150, speed:2.0,  h:17, tail:'crescent', tailSize:1.7, colors:['#122a4e','#3a6492','#e9eff5'], counter:true, pattern:'tuna', scale:2.3, fin:'#24446e', dorsal:'tuna', pointy:true, predator:true, value:1.5, depth:[.08,.6] },
+  barracuda:{ name:'梭鱼',     min:70, max:170, speed:2.15, h:9.5, tail:'fork', tailSize:1.9, colors:['#4d6474','#a6bac7','#eef3f6'], counter:true, pattern:'bars', scale:2.3, iris:'#e6e2c0', fin:'#6e8596', pointy:true, predator:true, value:1.5, depth:[.15,.7] },
+  sword:    { name:'旗鱼',     min:110,max:240, speed:2.3,  h:13, tail:'crescent', tailSize:2.1, colors:['#0f2d5c','#3a6db0','#dfe9f2'], counter:true, pattern:'sail', smooth:true, fin:'#2c5a9a', dorsal:'sail', pointy:true, bill:true, predator:true, value:1.6, depth:[.05,.55] },
+  shark:    { name:'大白鲨',   min:150,max:380, speed:1.95, h:15, tail:'shark', tailSize:1.5, colors:['#4b6072','#7a8fa0','#f1f4f6'], counter:true, fin:'#55697b', dorsal:'shark', pect:'shark', pointy:true, smooth:true, eye:'dark', gills:true, predator:true, value:1.8, depth:[.1,.8] },
+  whale:    { name:'鲸鲨',     min:270,max:560, speed:1.25, h:16, tail:'shark', tailSize:1.5, colors:['#283c5a','#3d5980','#dde6ee'], counter:true, pattern:'whale', smooth:true, fin:'#32496b', dorsal:'shark', pect:'shark', eye:'dark', gills:true, predator:true, value:2, depth:[.15,.75] },
   jelly:    { name:'水母',     min:30, max:84,  speed:.45,  special:'jelly', hazard:true, value:1.2, depth:[.1,.8] },
 };
-const PLAYER_SP = { name:'你', special:'player', h:19 };
+const PLAYER_SP = { key:'player', name:'你', special:'player', h:19, colors:['#ff7a3d','#ffad4d','#ffe6ad'] };
 const DEX_ORDER = ['neon','sardine','clown','butterfly','ytang','btang','angel','puffer','lion','jelly','tuna','barracuda','sword','shark','whale'];
 const SPAWNABLE = DEX_ORDER;
 for (const k in SPECIES) SPECIES[k].key = k;
@@ -247,16 +247,14 @@ const cm = s => s * 0.45; // 1px of game length ≈ 0.45cm
 const fmtLen = s => { const c = cm(s); return c >= 100 ? (c / 100).toFixed(2) + ' 米' : c.toFixed(1) + ' 厘米'; };
 
 /* ================= fish drawing ================= */
+// Each species is painted once into a detailed high-res sprite (scales, shading, ray fins, eye),
+// then drawn as vertical slices sheared along a travelling wave so the whole body bends like a real swimmer.
 function gradCache(c){ return c.__gc || (c.__gc = new Map()); }
+function circle(c, x, y, r){ c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
 function bodyGrad(c, sp){
-  const m = gradCache(c); let g = m.get(sp.key);
-  if (!g){
-    const h = sp.h; g = c.createLinearGradient(0, -h, 0, h);
-    const [a, b, d] = sp.colors;
-    if (sp.counter){ g.addColorStop(0, a); g.addColorStop(.42, b); g.addColorStop(.56, d); g.addColorStop(1, d); }
-    else { g.addColorStop(0, a); g.addColorStop(.55, b); g.addColorStop(1, d); }
-    m.set(sp.key, g);
-  }
+  const h = sp.h, g = c.createLinearGradient(0, -h, 0, h), [a, b, d] = sp.colors;
+  if (sp.counter){ g.addColorStop(0, a); g.addColorStop(.4, b); g.addColorStop(.56, d); g.addColorStop(1, d); }
+  else { g.addColorStop(0, a); g.addColorStop(.55, b); g.addColorStop(1, d); }
   return g;
 }
 function bodyPath(c, h, sw, pointy){
@@ -272,14 +270,44 @@ function bodyPath(c, h, sw, pointy){
   else c.bezierCurveTo(26, h, 49, h*.75, 50, 0);
   c.closePath();
 }
-function circle(c, x, y, r){ c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
-function eye(c, x, y, r, dark){
-  if (dark){ c.fillStyle = '#0d1116'; circle(c, x, y, r * .55); c.fillStyle = 'rgba(255,255,255,.55)'; circle(c, x + r*.15, y - r*.18, r*.16); return; }
-  c.fillStyle = '#fff'; circle(c, x, y, r);
-  c.fillStyle = '#0b1420'; circle(c, x + r*.18, y, r*.64);
-  c.fillStyle = 'rgba(255,255,255,.92)'; circle(c, x + r*.38, y - r*.32, r*.26);
+function eye(c, x, y, r, dark, iris){
+  c.fillStyle = 'rgba(0,0,0,.16)'; circle(c, x, y + r * .1, r * 1.3);
+  if (dark){
+    const g = c.createRadialGradient(x - r * .2, y - r * .2, 0, x, y, r * .7);
+    g.addColorStop(0, '#2a3440'); g.addColorStop(1, '#05070a');
+    c.fillStyle = g; circle(c, x, y, r * .62);
+    c.fillStyle = 'rgba(255,255,255,.7)'; circle(c, x + r * .18, y - r * .2, r * .14);
+    return;
+  }
+  const g = c.createRadialGradient(x, y, r * .3, x, y, r);
+  g.addColorStop(0, iris || '#e8cf7a'); g.addColorStop(.8, iris || '#c9a648'); g.addColorStop(1, 'rgba(40,30,10,.9)');
+  c.fillStyle = g; circle(c, x, y, r);
+  c.fillStyle = '#06080b'; circle(c, x + r * .12, y, r * .58);
+  c.fillStyle = 'rgba(255,255,255,.95)'; circle(c, x + r * .34, y - r * .34, r * .22);
+  c.fillStyle = 'rgba(255,255,255,.5)'; circle(c, x - r * .18, y + r * .3, r * .1);
 }
-function drawTail(c, sp, h, ph){
+// paint the current path as a translucent fin: base colour, light edge, fin rays
+function finPaint(c, col, rays, edge){
+  c.fillStyle = col; c.fill();
+  if (edge){ c.strokeStyle = edge; c.lineWidth = 1.6; c.stroke(); }
+  c.save(); c.clip();
+  if (rays){
+    const [bx, by] = rays.fan ? rays.fan : [(rays.par[0] + rays.par[1]) / 2, rays.par[2]];
+    const g = c.createRadialGradient(bx, by, 0, bx, by, 70);
+    g.addColorStop(0, 'rgba(0,0,0,.1)'); g.addColorStop(.55, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,.28)');
+    c.fillStyle = g; c.fillRect(bx - 120, by - 120, 240, 240);
+    c.strokeStyle = 'rgba(0,0,0,.18)'; c.lineWidth = .55;
+    if (rays.fan){
+      const [x, y, a, s] = rays.fan;
+      for (let k = -s; k <= s + 1e-6; k += s / 7){ c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a + k) * 140, y + Math.sin(a + k) * 140); c.stroke(); }
+    } else {
+      const [x0, x1, y, a] = rays.par, n = Math.max(5, Math.round((x1 - x0) / 3.2));
+      for (let i = 0; i <= n; i++){ const x = lerp(x0, x1, i / n); c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * 140, y + Math.sin(a) * 140); c.stroke(); }
+    }
+  }
+  c.restore();
+}
+function drawTail(c, sp, h){
   const T = sp.tailSize || 1, H = Math.max(h * .95, 9) * T;
   c.beginPath();
   switch (sp.tail){
@@ -298,61 +326,62 @@ function drawTail(c, sp, h, ph){
       c.quadraticCurveTo(-15, H*.4, -19, H*.95); c.quadraticCurveTo(-6, H*.4, 4, 2); break;
   }
   c.closePath();
-  c.fillStyle = sp.tailColor || sp.fin; c.fill();
-  if (sp.tail === 'fan' || sp.tail === 'round'){
-    c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = .8;
-    for (let i = -3; i <= 3; i++){ c.beginPath(); c.moveTo(2, 0); c.lineTo(-22, i * H * .27); c.stroke(); }
-  }
-  if (sp.finEdge){ c.strokeStyle = sp.finEdge; c.lineWidth = 1.6; c.stroke(); }
+  if (sp.tail === 'shark'){
+    const g = c.createLinearGradient(0, -H, 0, H); g.addColorStop(0, sp.colors[0]); g.addColorStop(1, sp.fin);
+    c.fillStyle = g; c.fill();
+  } else finPaint(c, sp.tailColor || sp.fin, { fan: [4, 0, Math.PI, .85] }, sp.finEdge);
 }
-function backFins(c, sp, h, fl, sw){
-  c.fillStyle = sp.fin;
-  const d = sp.dorsal || 'normal';
+function backFins(c, sp, h){
+  const d = sp.dorsal || 'normal', up = -2.15, dn = 2.15;
   if (d === 'normal'){
-    c.beginPath(); c.moveTo(22, -h*.85); c.quadraticCurveTo(6, -h*1.55 - fl*2, -22, -h*.9 + sw*.1); c.lineTo(-14, -h*.55); c.closePath(); c.fill();
-    c.beginPath(); c.moveTo(-2, h*.85); c.quadraticCurveTo(-14, h*1.42 + fl*2, -26, h*.72 + sw*.1); c.lineTo(-16, h*.5); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(22, -h*.85); c.quadraticCurveTo(6, -h*1.55, -22, -h*.9); c.lineTo(-14, -h*.55); c.closePath(); finPaint(c, sp.fin, { par: [-18, 22, -h*.7, up] }, sp.finEdge);
+    c.beginPath(); c.moveTo(-2, h*.85); c.quadraticCurveTo(-14, h*1.42, -26, h*.72); c.lineTo(-16, h*.5); c.closePath(); finPaint(c, sp.fin, { par: [-24, -2, h*.6, dn] }, sp.finEdge);
   } else if (d === 'tall'){
-    c.beginPath(); c.moveTo(28, -h*.75); c.quadraticCurveTo(2, -h*1.72 - fl*2, -30, -h*.5 + sw*.2); c.lineTo(-20, -h*.4); c.closePath(); c.fill();
-    c.beginPath(); c.moveTo(16, h*.8); c.quadraticCurveTo(-4, h*1.62 + fl*2, -30, h*.5 + sw*.2); c.lineTo(-20, h*.4); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(28, -h*.75); c.quadraticCurveTo(2, -h*1.72, -30, -h*.5); c.lineTo(-20, -h*.4); c.closePath(); finPaint(c, sp.fin, { par: [-24, 28, -h*.6, up] });
+    c.beginPath(); c.moveTo(16, h*.8); c.quadraticCurveTo(-4, h*1.62, -30, h*.5); c.lineTo(-20, h*.4); c.closePath(); finPaint(c, sp.fin, { par: [-24, 16, h*.6, dn] });
   } else if (d === 'angel'){
-    c.beginPath(); c.moveTo(26, -h*.78); c.quadraticCurveTo(-4, -h*1.9, -44 + sw*.6, -h*2.5 + fl*3); c.quadraticCurveTo(-26, -h*1.05, -24, -h*.4); c.closePath(); c.fill();
-    c.beginPath(); c.moveTo(20, h*.78); c.quadraticCurveTo(-4, h*1.9, -44 + sw*.6, h*2.5 - fl*3); c.quadraticCurveTo(-26, h*1.05, -24, h*.4); c.closePath(); c.fill();
-    c.strokeStyle = 'rgba(240,240,220,.6)'; c.lineWidth = 1.2;
-    c.beginPath(); c.moveTo(14, h*.6); c.quadraticCurveTo(4, h*1.6, -12 + sw, h*2.7); c.stroke();
+    c.beginPath(); c.moveTo(26, -h*.78); c.quadraticCurveTo(-4, -h*1.9, -44, -h*2.5); c.quadraticCurveTo(-26, -h*1.05, -24, -h*.4); c.closePath(); finPaint(c, sp.fin, { par: [-24, 26, -h*.6, -2.45] });
+    c.beginPath(); c.moveTo(20, h*.78); c.quadraticCurveTo(-4, h*1.9, -44, h*2.5); c.quadraticCurveTo(-26, h*1.05, -24, h*.4); c.closePath(); finPaint(c, sp.fin, { par: [-24, 20, h*.6, 2.45] });
     c.strokeStyle = 'rgba(30,30,30,.45)'; c.lineWidth = 2.2;
-    c.beginPath(); c.moveTo(-6, -h*.9); c.quadraticCurveTo(-14, -h*1.6, -34 + sw*.5, -h*2.2); c.stroke();
-    c.beginPath(); c.moveTo(-6, h*.9); c.quadraticCurveTo(-14, h*1.6, -34 + sw*.5, h*2.2); c.stroke();
+    c.beginPath(); c.moveTo(-6, -h*.9); c.quadraticCurveTo(-14, -h*1.6, -34, -h*2.2); c.stroke();
+    c.beginPath(); c.moveTo(-6, h*.9); c.quadraticCurveTo(-14, h*1.6, -34, h*2.2); c.stroke();
+    c.strokeStyle = 'rgba(240,240,220,.7)'; c.lineWidth = 1.2;
+    c.beginPath(); c.moveTo(14, h*.6); c.quadraticCurveTo(4, h*1.6, -12, h*2.7); c.stroke();
   } else if (d === 'spiky'){
     for (let i = 0; i < 12; i++){
-      const x = 28 - i * 4.8, len = h * (2.1 - i * .07), tipx = x - 7 + fl * 2.2, tipy = -h*.75 - len;
-      c.fillStyle = i % 2 ? 'rgba(170,50,30,.75)' : 'rgba(250,235,225,.7)';
+      const x = 28 - i * 4.8, len = h * (2.1 - i * .07), tipx = x - 7, tipy = -h*.75 - len;
+      c.fillStyle = i % 2 ? 'rgba(170,50,30,.72)' : 'rgba(250,235,225,.66)';
       c.beginPath(); c.moveTo(x + 2, -h*.75); c.lineTo(tipx, tipy); c.lineTo(x - 4, -h*.7); c.closePath(); c.fill();
-      c.strokeStyle = 'rgba(120,30,20,.8)'; c.lineWidth = .9; c.beginPath(); c.moveTo(x, -h*.75); c.lineTo(tipx, tipy); c.stroke();
+      c.strokeStyle = 'rgba(110,26,16,.85)'; c.lineWidth = .9; c.beginPath(); c.moveTo(x, -h*.75); c.lineTo(tipx, tipy); c.stroke();
+      c.fillStyle = 'rgba(110,26,16,.6)'; for (let k = 1; k < 4; k++) circle(c, lerp(x, tipx, k / 4), lerp(-h*.75, tipy, k / 4), .9);
     }
-    c.fillStyle = 'rgba(200,80,60,.55)';
-    c.beginPath(); c.moveTo(-6, h*.8); c.quadraticCurveTo(-16, h*1.7 + fl*2, -28, h*.7); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(-6, h*.8); c.quadraticCurveTo(-16, h*1.7, -28, h*.7); c.closePath(); finPaint(c, 'rgba(200,80,60,.55)', { par: [-26, -6, h*.7, dn] });
   } else if (d === 'sail'){
     const g = c.createLinearGradient(0, -h*3, 0, -h);
     g.addColorStop(0, 'rgba(70,140,230,.85)'); g.addColorStop(1, 'rgba(20,60,130,.95)');
-    c.fillStyle = g;
-    c.beginPath(); c.moveTo(36, -h*.8); c.bezierCurveTo(30, -h*3.3 - fl*3, -4, -h*3.0, -18, -h*.85); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(36, -h*.8); c.bezierCurveTo(30, -h*3.3, -4, -h*3.0, -18, -h*.85); c.closePath(); finPaint(c, g, { par: [-16, 36, -h*.8, -1.75] });
     c.fillStyle = 'rgba(10,30,70,.55)';
-    for (let i = 0; i < 7; i++){ circle(c, 28 - i * 6, -h*1.4 - (i % 2) * h*.45, 1.6); }
-    c.fillStyle = sp.fin; c.beginPath(); c.moveTo(-12, h*.85); c.quadraticCurveTo(-20, h*1.6, -28, h*.6); c.closePath(); c.fill();
+    for (let i = 0; i < 7; i++) circle(c, 28 - i * 6, -h*1.4 - (i % 2) * h*.45, 1.6);
+    c.beginPath(); c.moveTo(-12, h*.85); c.quadraticCurveTo(-20, h*1.6, -28, h*.6); c.closePath(); finPaint(c, sp.fin, null);
   } else if (d === 'shark'){
+    const g = c.createLinearGradient(0, -h*2.2, 0, -h*.8); g.addColorStop(0, sp.colors[0]); g.addColorStop(1, sp.colors[1]);
+    c.fillStyle = g;
     c.beginPath(); c.moveTo(16, -h*.9); c.quadraticCurveTo(4, -h*1.5, -8, -h*2.15); c.quadraticCurveTo(-5, -h*1.25, -15, -h*.8); c.closePath(); c.fill();
     c.beginPath(); c.moveTo(-26, -h*.45); c.lineTo(-31, -h*.9); c.lineTo(-33, -h*.35); c.closePath(); c.fill();
+    c.fillStyle = sp.fin;
     c.beginPath(); c.moveTo(-24, h*.5); c.lineTo(-30, h*.85); c.lineTo(-32, h*.35); c.closePath(); c.fill();
   } else if (d === 'tuna'){
-    c.beginPath(); c.moveTo(18, -h*.9); c.quadraticCurveTo(10, -h*1.6, 2, -h*1.7); c.quadraticCurveTo(0, -h*1.1, -6, -h*.9); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(18, -h*.9); c.quadraticCurveTo(10, -h*1.6, 2, -h*1.7); c.quadraticCurveTo(0, -h*1.1, -6, -h*.9); c.closePath(); finPaint(c, sp.fin, { par: [-4, 18, -h*.85, up] });
+    c.beginPath(); c.moveTo(4, h*.9); c.quadraticCurveTo(-2, h*1.6, -8, h*1.65); c.quadraticCurveTo(-8, h*1.1, -12, h*.85); c.closePath(); finPaint(c, '#c9a63a', null);
     c.fillStyle = '#e8c23a';
     for (let i = 0; i < 6; i++){ const x = -14 - i * 4; c.beginPath(); c.moveTo(x + 2, -h*.55 + i*.6); c.lineTo(x - 1.5, -h*.9 + i*.9); c.lineTo(x - 2, -h*.5 + i*.6); c.closePath(); c.fill();
       c.beginPath(); c.moveTo(x + 2, h*.55 - i*.6); c.lineTo(x - 1.5, h*.9 - i*.9); c.lineTo(x - 2, h*.5 - i*.6); c.closePath(); c.fill(); }
   }
 }
 const PAT = {
-  neon(c, h){ c.fillStyle = 'rgba(90,245,255,.95)'; c.fillRect(-36, -h*.36, 84, h*.3); c.fillStyle = '#ff2d55'; c.fillRect(-40, h*.02, 48, h); },
-  sardine(c, h){ c.fillStyle = 'rgba(150,205,255,.35)'; c.fillRect(-40, -h*.18, 90, h*.2); c.fillStyle = 'rgba(20,40,70,.55)'; for (let i = 0; i < 5; i++) circle(c, 22 - i*7, -h*.3, 1.5); },
+  neon(c, h){ const g = c.createLinearGradient(0, -h*.4, 0, -h*.02); g.addColorStop(0, 'rgba(120,250,255,.6)'); g.addColorStop(.5, 'rgba(90,245,255,1)'); g.addColorStop(1, 'rgba(60,180,255,.7)');
+    c.fillStyle = g; c.fillRect(-36, -h*.38, 86, h*.36); c.fillStyle = '#ff2d55'; c.fillRect(-40, h*.02, 48, h); },
+  sardine(c, h){ c.fillStyle = 'rgba(150,205,255,.4)'; c.fillRect(-40, -h*.2, 90, h*.22); c.fillStyle = 'rgba(20,40,70,.55)'; for (let i = 0; i < 5; i++) circle(c, 22 - i*7, -h*.32, 1.5); },
   clown(c, h){
     for (const [x, w] of [[27, 8], [3, 9], [-27, 6]]){
       for (const [lw, col] of [[w + 3.5, '#1c1410'], [w, '#fffaf2']]){
@@ -376,7 +405,7 @@ const PAT = {
   },
   angel(c, h){ c.fillStyle = 'rgba(25,25,30,.72)'; for (const x of [30, 10, -12]){ c.beginPath(); c.moveTo(x, -h*1.2); c.lineTo(x + 4, -h*1.2); c.lineTo(x + 1, h*1.2); c.lineTo(x - 3, h*1.2); c.fill(); }
     c.fillStyle = 'rgba(255,210,90,.35)'; c.beginPath(); c.ellipse(40, -h*.4, 14, h*.5, 0, 0, TAU); c.fill(); },
-  lion(c, h){ for (let i = 0; i < 15; i++){ const x = 46 - i * 6.2; c.fillStyle = i % 2 ? 'rgba(160,40,22,.9)' : 'rgba(120,28,14,.0)'; if (i % 2){ c.beginPath(); c.moveTo(x, -h*1.2); c.lineTo(x + 3.2, -h*1.2); c.lineTo(x - 1, h*1.2); c.lineTo(x - 4.2, h*1.2); c.fill(); } } },
+  lion(c, h){ c.fillStyle = 'rgba(160,40,22,.9)'; for (let i = 1; i < 15; i += 2){ const x = 46 - i * 6.2; c.beginPath(); c.moveTo(x, -h*1.2); c.lineTo(x + 3.2, -h*1.2); c.lineTo(x - 1, h*1.2); c.lineTo(x - 4.2, h*1.2); c.fill(); } },
   tuna(c, h){ c.strokeStyle = 'rgba(255,215,90,.55)'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(38, -h*.12); c.quadraticCurveTo(0, -h*.25, -38, 0); c.stroke(); },
   bars(c, h){ c.fillStyle = 'rgba(30,45,55,.32)'; for (let i = 0; i < 10; i++){ const x = 30 - i*7; c.beginPath(); c.moveTo(x, -h*1.1); c.lineTo(x + 3.5, -h*1.1); c.lineTo(x - 2, -h*.05); c.lineTo(x - 5.5, -h*.05); c.fill(); }
     c.fillStyle = 'rgba(20,30,40,.5)'; for (let i = 0; i < 5; i++) circle(c, -14 - i*5, h*.25, 1.3); },
@@ -390,62 +419,172 @@ const PAT = {
     for (const y of [-h*.55, -h*.25]){ c.beginPath(); c.moveTo(34, y); c.lineTo(-36, y*.4); c.stroke(); }
   },
 };
-function drawGeneric(c, sp, f){
-  const h = sp.h, ph = f.phase, amp = f.amp;
-  const s = Math.sin(ph), sw = s * amp * 5, ta = Math.sin(ph - .7) * .42 * amp, fl = Math.sin(ph * 1.3);
-  backFins(c, sp, h, fl, sw);
-  c.save(); c.translate(-37, sw * .5); c.rotate(ta); drawTail(c, sp, h, ph); c.restore();
-  if (sp.bill){ c.strokeStyle = sp.colors[0]; c.lineWidth = 2.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(44, -1); c.lineTo(86, -2.5); c.stroke(); c.lineCap = 'butt'; }
-  bodyPath(c, h, sw, sp.pointy); c.fillStyle = bodyGrad(c, sp); c.fill();
-  c.save(); c.clip();
-  if (sp.pattern) PAT[sp.pattern](c, h, sw);
-  c.fillStyle = 'rgba(255,255,255,.16)'; c.beginPath(); c.ellipse(12, -h*.52, 30, h*.28, -.05, 0, TAU); c.fill();
+// one-time detailed paint of a species at rest, used as the sprite
+function paintSpecies(c, sp){
+  const h = sp.h;
+  backFins(c, sp, h);
+  c.save(); c.translate(-37, 0); drawTail(c, sp, h); c.restore();
+  if (sp.bill){ c.strokeStyle = sp.colors[0]; c.lineWidth = 2.6; c.lineCap = 'round'; c.beginPath(); c.moveTo(44, -1); c.lineTo(88, -2.6); c.stroke(); c.lineCap = 'butt'; }
+  bodyPath(c, h, 0, sp.pointy); c.fillStyle = bodyGrad(c, sp); c.fill();
+  c.save(); bodyPath(c, h, 0, sp.pointy); c.clip();
+  if (sp.pattern) PAT[sp.pattern](c, h);
+  // scales: overlapping arcs whose visible edge faces the tail
+  if (!sp.smooth){
+    const s = sp.scale || 3.6;
+    for (let x = 30; x > -42; x -= s * 1.25){
+      for (let y = -h * 1.1, r = 0; y < h * 1.1; y += s * .95, r++){
+        const xx = x + (r % 2) * s * .62;
+        c.strokeStyle = 'rgba(255,255,255,.17)'; c.lineWidth = .55; c.beginPath(); c.arc(xx, y, s * .8, Math.PI * .62, Math.PI * 1.38); c.stroke();
+        c.strokeStyle = 'rgba(0,0,0,.1)'; c.beginPath(); c.arc(xx + .5, y, s * .8, Math.PI * .62, Math.PI * 1.38); c.stroke();
+      }
+    }
+  } else {
+    c.fillStyle = 'rgba(255,255,255,.04)';
+    for (let i = 0; i < 60; i++){ const a = i * 2.4, r = (i * 7.3) % 40; circle(c, Math.cos(a) * r, Math.sin(a) * r * .3 - h * .3, 1.2 + (i % 3) * .4); }
+  }
+  // round the body: dark at back and belly edges, soft highlight along the upper flank
+  const cy = c.createLinearGradient(0, -h, 0, h);
+  cy.addColorStop(0, 'rgba(0,10,25,.38)'); cy.addColorStop(.18, 'rgba(0,10,25,.06)'); cy.addColorStop(.3, 'rgba(255,255,255,.2)');
+  cy.addColorStop(.45, 'rgba(255,255,255,0)'); cy.addColorStop(.85, 'rgba(0,10,25,.05)'); cy.addColorStop(1, 'rgba(0,10,25,.32)');
+  c.fillStyle = cy; c.fillRect(-60, -h * 1.2, 120, h * 2.4);
+  // head slightly darker, tail slightly lighter for depth
+  const hx = c.createLinearGradient(50, 0, -40, 0);
+  hx.addColorStop(0, 'rgba(0,0,0,.12)'); hx.addColorStop(.3, 'rgba(0,0,0,0)'); hx.addColorStop(1, 'rgba(255,255,255,.06)');
+  c.fillStyle = hx; c.fillRect(-60, -h * 1.2, 120, h * 2.4);
+  // gill cover shadow + rim light
+  c.fillStyle = 'rgba(0,0,0,.13)';
+  c.beginPath(); c.moveTo(27, -h * .85); c.quadraticCurveTo(17, 0, 27, h * .85); c.lineTo(22, h * .85); c.quadraticCurveTo(12, 0, 22, -h * .85); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = .9;
+  c.beginPath(); c.moveTo(28.5, -h * .62); c.quadraticCurveTo(20, 0, 28.5, h * .62); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.ellipse(10, -h * .55, 30, h * .16, -.04, 0, TAU); c.fill();
   c.restore();
-  bodyPath(c, h, sw, sp.pointy); c.lineWidth = 1.1; c.strokeStyle = 'rgba(0,18,36,.3)'; c.stroke();
-  c.strokeStyle = 'rgba(0,0,0,.16)'; c.lineWidth = 1;
-  c.beginPath(); c.moveTo(25, -h*.55); c.quadraticCurveTo(19, 0, 25, h*.55); c.stroke();
-  if (sp.gills){ c.strokeStyle = 'rgba(20,30,40,.35)'; c.lineWidth = .9; for (let i = 0; i < 5; i++){ const x = 22 - i*2.6; c.beginPath(); c.moveTo(x, -h*.35); c.quadraticCurveTo(x - 1.5, 0, x, h*.3); c.stroke(); } }
-  // front fins
+  // lateral line
+  c.strokeStyle = 'rgba(0,0,0,.14)'; c.lineWidth = .8; c.setLineDash([1.6, 1.6]);
+  c.beginPath(); c.moveTo(24, -h * .38); c.quadraticCurveTo(-4, -h * .5, -34, -h * .02); c.stroke(); c.setLineDash([]);
+  bodyPath(c, h, 0, sp.pointy); c.lineWidth = 1; c.strokeStyle = 'rgba(0,15,30,.32)'; c.stroke();
+  if (sp.gills){ c.strokeStyle = 'rgba(20,30,40,.4)'; c.lineWidth = .9; for (let i = 0; i < 5; i++){ const x = 22 - i*2.6; c.beginPath(); c.moveTo(x, -h*.35); c.quadraticCurveTo(x - 1.5, 0, x, h*.3); c.stroke(); } }
   if (sp.pect === 'fan'){
     for (let i = 0; i < 9; i++){
-      const a = 1.85 + i * .17 + Math.sin(ph * 1.4) * .08, L = 40 - Math.abs(i - 4) * 2;
+      const a = 1.85 + i * .17, L = 40 - Math.abs(i - 4) * 2;
       c.fillStyle = i % 2 ? 'rgba(175,55,32,.6)' : 'rgba(250,236,226,.55)';
       c.beginPath(); c.moveTo(14, h*.3); c.lineTo(14 + Math.cos(a) * L, h*.3 + Math.sin(a) * L); c.lineTo(14 + Math.cos(a + .17) * L, h*.3 + Math.sin(a + .17) * L); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(110,26,16,.7)'; c.lineWidth = .7; c.beginPath(); c.moveTo(14, h*.3); c.lineTo(14 + Math.cos(a) * L, h*.3 + Math.sin(a) * L); c.stroke();
     }
   } else if (sp.pect === 'shark'){
-    c.fillStyle = sp.fin; c.beginPath(); c.moveTo(20, h*.45); c.quadraticCurveTo(8, h*1.4, -4 + fl*1.5, h*2.1); c.quadraticCurveTo(4, h*1.1, 8, h*.6); c.closePath(); c.fill();
-  } else {
-    c.save(); c.translate(17, h*.3); c.rotate(.55 + Math.sin(ph * 1.7) * .35);
-    c.globalAlpha *= .85; c.fillStyle = sp.fin; c.beginPath(); c.ellipse(-7, 0, 9, Math.max(h*.15, 2.4) + 1.5, 0, 0, TAU); c.fill(); c.restore();
+    const g = c.createLinearGradient(0, h * .4, 0, h * 2.1); g.addColorStop(0, sp.colors[1]); g.addColorStop(1, sp.fin);
+    c.fillStyle = g; c.beginPath(); c.moveTo(20, h*.45); c.quadraticCurveTo(8, h*1.4, -4, h*2.1); c.quadraticCurveTo(4, h*1.1, 8, h*.6); c.closePath(); c.fill();
   }
   if (sp.eye === 'dark'){
     eye(c, 36, -h*.22, 5, true);
     c.strokeStyle = 'rgba(30,30,40,.5)'; c.lineWidth = 1; c.beginPath(); c.moveTo(46, h*.28); c.quadraticCurveTo(38, h*.5, 30, h*.42); c.stroke();
   } else {
-    eye(c, 34, -h*.2, clamp(h * .17, 3.4, 6.5));
-    c.strokeStyle = 'rgba(40,10,10,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(49, h*.08); c.lineTo(44, h*.14); c.stroke();
+    eye(c, 34, -h*.2, clamp(h * .17, 3.4, 6.5), false, sp.iris);
+    c.strokeStyle = 'rgba(40,10,10,.4)'; c.lineWidth = 1; c.beginPath(); c.moveTo(49.5, h*.05); c.quadraticCurveTo(46, h*.14, 43, h*.12); c.stroke();
+    c.fillStyle = 'rgba(0,0,0,.35)'; circle(c, 44, -h*.2, .8);
   }
 }
+function paintPlayerBody(c){
+  const h = 19, sp = PLAYER_SP;
+  bodyPath(c, h, 0, false);
+  const gb = c.createLinearGradient(0, -h, 0, h); gb.addColorStop(0, '#ff6f35'); gb.addColorStop(.5, '#ffad4d'); gb.addColorStop(1, '#ffe6ad');
+  c.fillStyle = gb; c.fill();
+  c.save(); c.clip();
+  for (let x = 30, r = 0; x > -42; x -= 4.6, r++){
+    for (let y = -h * 1.1, k = 0; y < h * 1.1; y += 3.6, k++){
+      const xx = x + (k % 2) * 2.3, hue = 20 + ((x + y * 2) * 1.5 % 60);
+      c.strokeStyle = `hsla(${hue + 160},90%,80%,.28)`; c.lineWidth = .6; c.beginPath(); c.arc(xx, y, 3, Math.PI * .62, Math.PI * 1.38); c.stroke();
+    }
+  }
+  const ir = c.createLinearGradient(40, -h, -40, h); ir.addColorStop(0, 'rgba(120,220,255,0)'); ir.addColorStop(.6, 'rgba(160,120,255,.18)'); ir.addColorStop(1, 'rgba(255,120,200,.25)');
+  c.fillStyle = ir; c.fillRect(-60, -h * 1.2, 120, h * 2.4);
+  const cy = c.createLinearGradient(0, -h, 0, h);
+  cy.addColorStop(0, 'rgba(90,10,0,.35)'); cy.addColorStop(.3, 'rgba(255,255,255,.24)'); cy.addColorStop(.45, 'rgba(255,255,255,0)'); cy.addColorStop(1, 'rgba(120,40,0,.22)');
+  c.fillStyle = cy; c.fillRect(-60, -h * 1.2, 120, h * 2.4);
+  c.fillStyle = 'rgba(120,20,0,.14)'; c.beginPath(); c.moveTo(27, -h * .85); c.quadraticCurveTo(17, 0, 27, h * .85); c.lineTo(22, h * .85); c.quadraticCurveTo(12, 0, 22, -h * .85); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,.3)'; c.lineWidth = .9; c.beginPath(); c.moveTo(28.5, -h * .62); c.quadraticCurveTo(20, 0, 28.5, h * .62); c.stroke();
+  c.restore();
+  bodyPath(c, h, 0, false); c.lineWidth = 1.1; c.strokeStyle = 'rgba(120,35,8,.4)'; c.stroke();
+  eye(c, 33, -h*.2, 6.2, false, '#ffd86b');
+  c.strokeStyle = 'rgba(110,30,10,.55)'; c.lineWidth = 1.1; c.beginPath(); c.moveTo(49.5, h*.05); c.quadraticCurveTo(46, h*.15, 43, h*.13); c.stroke();
+}
+const SPR = new Map();
+function spriteFor(sp){
+  let s = SPR.get(sp.key); if (s) return s;
+  const h = sp.h, T = sp.tailSize || 1, isP = sp.special === 'player';
+  const finH = { angel: 2.75, sail: 3.45, spiky: 3.0, shark: 2.25, tall: 1.8, tuna: 1.8, normal: 1.6 }[sp.dorsal || 'normal'];
+  let ym = isP ? h * 1.15 : Math.max(h * finH, Math.max(h * .95, 9) * T * (sp.tail === 'shark' ? 1.65 : 1.15), (sp.pect ? h * 2.2 : 0)) + 6;
+  const x0 = isP ? -42 : -37 - 30 * Math.max(1, T) - 6, x1 = sp.bill ? 92 : 56, S = 4;
+  const w = x1 - x0, hh = ym * 2, cvs = document.createElement('canvas');
+  cvs.width = Math.ceil(w * S); cvs.height = Math.ceil(hh * S);
+  const c = cvs.getContext('2d'); c.scale(S, S); c.translate(-x0, ym);
+  isP ? paintPlayerBody(c) : paintSpecies(c, sp);
+  s = { cvs, x0, y0: -ym, w, h: hh, S }; SPR.set(sp.key, s); return s;
+}
+// lateral displacement of the spine at body position x (head +50, tail -40): small yaw at the head, big sweep at the tail
+function waveD(f, x){ const u = (50 - x) / 100; return (f.amp || 0) * 8 * (u * u * 1.05 + .035) * Math.sin(f.phase - u * 5.4); }
+function drawSliced(c, spr, f, N){
+  const { cvs, x0, y0, w, h, S } = spr, sw = w / N, g = f.gulp || 0, gx = 30 - (1 - g) * 75;
+  let xa = x0, da = waveD(f, xa);
+  for (let i = 0; i < N; i++){
+    const xb = xa + sw, db = waveD(f, xb), sl = (db - da) / sw, xc = xa + sw / 2;
+    const sy = g > .01 ? 1 + .17 * g * Math.exp(-(((xc - gx) / 15) ** 2)) : 1;
+    const ov = i < N - 1 ? 1.2 / S : 0;
+    c.save(); c.transform(1, sl, 0, sy, 0, da - sl * xa);
+    c.drawImage(cvs, (xa - x0) * S, 0, Math.min((sw + ov) * S, cvs.width - (xa - x0) * S), h * S, xa, y0, sw + ov, h);
+    c.restore(); xa = xb; da = db;
+  }
+}
+function pectoral(c, f, h, col){
+  c.save(); c.translate(17, h * .3 + waveD(f, 17)); c.rotate(.5 + Math.sin(f.phase * 1.7) * .4);
+  c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(-8, -Math.max(h * .2, 3), -17, -1); c.quadraticCurveTo(-9, Math.max(h * .22, 3.4), 0, 0);
+  c.globalAlpha *= .85; finPaint(c, col, { fan: [0, 0, Math.PI, .4] }); c.restore();
+}
+function drawMouth(c, sp, f){
+  const m = f.mouth || 0; if (m < .14) return;
+  const h = sp.h || 19, low = sp.eye === 'dark', nx = sp.bill ? 44 : low ? 45 : 49.5, ny = (low ? h * .3 : h * .04) + waveD(f, nx - 5);
+  const o = m * Math.max(h * .9, 9), back = -Math.max(12, h * .62) * (.55 + .45 * m), cols = sp.colors || ['#ff8a3d', '#ffad4d', '#ffe6ad'];
+  c.save(); c.translate(nx, ny);
+  const g = c.createLinearGradient(0, 0, back, 0); g.addColorStop(0, '#6a1c26'); g.addColorStop(1, '#12030a');
+  c.fillStyle = g; c.beginPath(); c.moveTo(1.5, -o * .42); c.quadraticCurveTo(back * .45, -o * .32, back, 0); c.quadraticCurveTo(back * .45, o * .45, 1.5, o * .68); c.closePath(); c.fill();
+  if (sp.predator && m > .25){
+    c.fillStyle = '#f3efe6'; const n = 5;
+    for (let i = 0; i < n; i++){ const t = i / n, x = lerp(0, back * .8, t), yu = lerp(-o * .4, -o * .05, t), yl = lerp(o * .64, o * .08, t);
+      c.beginPath(); c.moveTo(x, yu); c.lineTo(x - 1.2, yu + 2.6 * m); c.lineTo(x - 2.4, yu); c.fill();
+      c.beginPath(); c.moveTo(x, yl); c.lineTo(x - 1.2, yl - 2.4 * m); c.lineTo(x - 2.4, yl); c.fill(); }
+  }
+  c.strokeStyle = cols[0]; c.lineWidth = 1.8; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(2, -o * .42); c.quadraticCurveTo(back * .45, -o * .33, back, 0); c.stroke();
+  c.fillStyle = cols[2];
+  c.beginPath(); c.moveTo(2, o * .68); c.quadraticCurveTo(back * .45, o * .6, back * 1.05, o * .08);
+  c.lineTo(back * 1.05, o * .08 + 3.4 * m); c.quadraticCurveTo(back * .4, o * .95 + 2.6 * m, 2, o * .68 + 2.8 * m); c.closePath(); c.fill();
+  c.restore();
+}
 function drawPuffer(c, sp, f){
-  const ph = f.phase, inf = f.inflate || 0, R = 26 * (1 + inf * .32), sw = Math.sin(ph) * 2;
-  c.save(); c.translate(-R - 2, 0); c.rotate(Math.sin(ph - .6) * .4);
-  c.fillStyle = sp.fin; c.beginPath(); c.moveTo(4, 0); c.bezierCurveTo(-2, -12, -16, -12, -16, 0); c.bezierCurveTo(-16, 12, -2, 12, 4, 0); c.fill(); c.restore();
-  c.fillStyle = sp.fin; c.beginPath(); c.moveTo(-4, -R*.8); c.quadraticCurveTo(-14, -R*1.15 + sw, -18, -R*.6); c.fill();
+  const ph = f.phase, inf = f.inflate || 0, R = 26 * (1 + inf * .32), sw = Math.sin(ph) * 2, g0 = f.gulp || 0;
+  c.save(); c.translate(-R - 2, waveD(f, -30) * .5); c.rotate(Math.sin(ph - .6) * .45);
+  c.beginPath(); c.moveTo(4, 0); c.bezierCurveTo(-2, -12, -16, -12, -16, 0); c.bezierCurveTo(-16, 12, -2, 12, 4, 0); finPaint(c, sp.fin, { fan: [4, 0, Math.PI, .9] }); c.restore();
+  c.beginPath(); c.moveTo(-4, -R*.8); c.quadraticCurveTo(-14, -R*1.15 + sw, -18, -R*.6); c.closePath(); finPaint(c, sp.fin, null);
   if (inf > .05){
     c.strokeStyle = `rgba(120,90,40,${.75 * inf})`; c.lineWidth = 1.3;
     for (let i = 0; i < 26; i++){ const a = i / 26 * TAU; c.beginPath(); c.moveTo(4 + Math.cos(a) * R * .95, Math.sin(a) * R * .88); c.lineTo(4 + Math.cos(a) * R * (1.08 + inf * .16), Math.sin(a) * R * (1 + inf * .16)); c.stroke(); }
   }
+  c.save(); c.scale(1, 1 + g0 * .08);
   const g = c.createLinearGradient(0, -R, 0, R); g.addColorStop(0, sp.colors[0]); g.addColorStop(.5, sp.colors[1]); g.addColorStop(.62, sp.colors[2]); g.addColorStop(1, sp.colors[2]);
   c.fillStyle = g; c.beginPath(); c.ellipse(4, 0, R * 1.08, R * .92, 0, 0, TAU); c.fill();
   c.save(); c.clip();
   c.fillStyle = 'rgba(90,60,20,.55)';
   for (let i = 0; i < 16; i++){ const a = i * 2.39996, rr = Math.sqrt(i / 16) * R * .9; const x = 2 + Math.cos(a) * rr, y = -R * .35 + Math.sin(a) * rr * .55; if (y < R * .1) circle(c, x, y, 2.2 + (i % 3) * .5); }
-  c.fillStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.ellipse(8, -R * .5, R * .6, R * .25, 0, 0, TAU); c.fill();
+  const sh = c.createRadialGradient(R * .2, -R * .45, R * .1, 4, 0, R * 1.2);
+  sh.addColorStop(0, 'rgba(255,255,255,.3)'); sh.addColorStop(.5, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(60,30,0,.3)');
+  c.fillStyle = sh; c.fillRect(-R * 1.2, -R * 1.2, R * 2.6, R * 2.4);
   c.restore();
-  c.strokeStyle = 'rgba(60,40,10,.25)'; c.lineWidth = 1; c.beginPath(); c.ellipse(4, 0, R * 1.08, R * .92, 0, 0, TAU); c.stroke();
-  c.save(); c.translate(10, R * .28); c.rotate(.6 + Math.sin(ph * 2.2) * .5); c.fillStyle = sp.fin; c.beginPath(); c.ellipse(-5, 0, 7, 4, 0, 0, TAU); c.fill(); c.restore();
-  eye(c, R * .78, -R * .3, 6.5);
-  c.fillStyle = '#8a4a2a'; c.beginPath(); c.ellipse(R * 1.08 + 3, R * .12, 2.2, 1.6, 0, 0, TAU); c.fill();
+  c.strokeStyle = 'rgba(60,40,10,.3)'; c.lineWidth = 1; c.beginPath(); c.ellipse(4, 0, R * 1.08, R * .92, 0, 0, TAU); c.stroke();
+  c.restore();
+  c.save(); c.translate(10, R * .28); c.rotate(.6 + Math.sin(ph * 2.2) * .5); c.beginPath(); c.ellipse(-5, 0, 7, 4, 0, 0, TAU); finPaint(c, sp.fin, { fan: [2, 0, Math.PI, .5] }); c.restore();
+  eye(c, R * .78, -R * .3, 6.5, false, '#9fd36a');
+  const m = f.mouth || 0;
+  c.fillStyle = '#7a3a22'; c.beginPath(); c.ellipse(R * 1.08 + 3, R * .12, 2.2 + m * 1.5, 1.6 + m * 3.2, 0, 0, TAU); c.fill();
+  if (m > .2){ c.fillStyle = '#f1ead8'; c.fillRect(R * 1.08 + 1.6, R * .12 - 1.6 - m * 2, 2.8, 1.2); }
 }
 function drawJelly(c, f){
   const ph = f.phase, p = Math.sin(ph), bw = 24 * (1 + p * .1), bh = 20 * (1 - p * .12), hue = f.hue;
@@ -479,55 +618,51 @@ function drawJelly(c, f){
   c.strokeStyle = `hsla(${hue + 30},90%,85%,.6)`; c.lineWidth = 1.6;
   for (let i = 0; i < 4; i++){ c.beginPath(); c.ellipse(-bw*.45 + i * bw*.3, -bh*.45, 3.4, 2.4, 0, 0, TAU); c.stroke(); }
 }
-let playerGrads = null;
 function drawPlayer(c, f){
-  const h = 19, ph = f.phase, amp = f.amp, sw = Math.sin(ph) * amp * 5, ta = Math.sin(ph - .7) * .32 * amp;
+  const h = 19, ph = f.phase;
   const w1 = Math.sin(ph * .9) * 4, w2 = Math.sin(ph * .9 - 1) * 6, w3 = Math.sin(ph * .9 - 2) * 6, w4 = Math.sin(ph * .9 - 2.6) * 5, w5 = Math.sin(ph * .9 - 3.2) * 4;
   const m = gradCache(c);
-  let gv = m.get('pv'), gb = m.get('pb'), gd = m.get('pd');
+  let gv = m.get('pv'), gd = m.get('pd');
   if (!gv){
-    gv = c.createLinearGradient(0, 0, -70, 0); gv.addColorStop(0, 'rgba(255,170,90,.95)'); gv.addColorStop(.45, 'rgba(255,110,140,.85)'); gv.addColorStop(1, 'rgba(160,110,255,.55)'); m.set('pv', gv);
-    gb = c.createLinearGradient(0, -h, 0, h); gb.addColorStop(0, '#ff7a3d'); gb.addColorStop(.5, '#ffad4d'); gb.addColorStop(1, '#ffe6ad'); m.set('pb', gb);
+    gv = c.createLinearGradient(0, 0, -70, 0); gv.addColorStop(0, 'rgba(255,170,90,.95)'); gv.addColorStop(.45, 'rgba(255,110,140,.82)'); gv.addColorStop(1, 'rgba(160,110,255,.5)'); m.set('pv', gv);
     gd = c.createLinearGradient(0, -h * 2.2, 0, -h * .6); gd.addColorStop(0, 'rgba(170,120,255,.5)'); gd.addColorStop(1, 'rgba(255,120,130,.9)'); m.set('pd', gd);
   }
-  // flowing dorsal & anal fins
+  // flowing dorsal & anal fins ride the body wave
+  c.save(); c.translate(0, waveD(f, -8));
   c.fillStyle = gd;
-  c.beginPath(); c.moveTo(18, -h*.85); c.bezierCurveTo(6, -h*1.9 + w1, -20, -h*2.15 + w2, -36 + sw*.4, -h*1.3 + w3); c.lineTo(-28, -h*.55); c.closePath(); c.fill();
-  c.beginPath(); c.moveTo(10, h*.85); c.bezierCurveTo(0, h*1.9 + w2, -22, h*2.3 + w3, -38 + sw*.4, h*1.45 + w4); c.lineTo(-26, h*.5); c.closePath(); c.fill();
-  // veil tail
-  c.save(); c.translate(-34, sw * .5); c.rotate(ta);
+  c.beginPath(); c.moveTo(18, -h*.85); c.bezierCurveTo(6, -h*1.9 + w1, -20, -h*2.15 + w2, -36, -h*1.3 + w3); c.lineTo(-28, -h*.55); c.closePath(); c.fill();
+  c.beginPath(); c.moveTo(10, h*.85); c.bezierCurveTo(0, h*1.9 + w2, -22, h*2.3 + w3, -38, h*1.45 + w4); c.lineTo(-26, h*.5); c.closePath(); c.fill();
+  c.restore();
+  // veil tail hinged on the bending peduncle
+  const tb = waveD(f, -34), sl = (waveD(f, -30) - waveD(f, -38)) / 8;
+  c.save(); c.translate(-34, tb); c.rotate(Math.atan(sl) * 1.4);
   c.fillStyle = gv;
   c.beginPath(); c.moveTo(4, -h*.45);
   c.bezierCurveTo(-10, -h*1.4 + w1, -36, -h*2.2 + w2, -58, -h*1.45 + w2);
   c.bezierCurveTo(-68, -h*.6 + w3, -60, h*.2 + w3, -68, h*.8 + w4);
   c.bezierCurveTo(-60, h*1.9 + w4, -30, h*2.05 + w5, -12, h*1.2);
   c.bezierCurveTo(-6, h*.9, 0, h*.6, 4, h*.45); c.closePath(); c.fill();
-  c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = .9;
-  for (let i = 0; i < 7; i++){ const t = i / 6; c.beginPath(); c.moveTo(2, 0); c.quadraticCurveTo(-30, (t - .5) * h * 2.4 + w3 * .5, -58 - Math.sin(t * Math.PI) * 6, (t - .5) * h * 3.2 + lerp(w2, w4, t)); c.stroke(); }
+  c.strokeStyle = 'rgba(255,255,255,.26)'; c.lineWidth = .8;
+  for (let i = 0; i < 9; i++){ const t = i / 8; c.beginPath(); c.moveTo(2, 0); c.quadraticCurveTo(-30, (t - .5) * h * 2.4 + w3 * .5, -58 - Math.sin(t * Math.PI) * 6, (t - .5) * h * 3.2 + lerp(w2, w4, t)); c.stroke(); }
   c.restore();
-  bodyPath(c, h, sw, false); c.fillStyle = gb; c.fill();
-  c.save(); c.clip();
-  c.strokeStyle = 'rgba(255,255,255,.2)'; c.lineWidth = .9;
-  for (let x = 24; x > -36; x -= 6) for (let y = -h; y < h; y += 6){ c.beginPath(); c.arc(x + ((y / 6) & 1) * 3, y, 3.4, -1.2, 1.2); c.stroke(); }
-  c.fillStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.ellipse(12, -h*.55, 30, h*.26, 0, 0, TAU); c.fill();
-  c.fillStyle = 'rgba(120,200,255,.25)'; c.beginPath(); c.ellipse(-10, h*.2, 26, h*.3, 0, 0, TAU); c.fill();
-  c.restore();
-  bodyPath(c, h, sw, false); c.lineWidth = 1.2; c.strokeStyle = 'rgba(120,40,10,.35)'; c.stroke();
-  c.save(); c.translate(17, h*.32); c.rotate(.55 + Math.sin(ph * 1.8) * .4); c.fillStyle = 'rgba(255,200,170,.8)'; c.beginPath(); c.ellipse(-7, 0, 9, 4.5, 0, 0, TAU); c.fill(); c.restore();
-  eye(c, 33, -h*.2, 6.2);
-  const mo = f.chomp || 0;
-  c.strokeStyle = 'rgba(110,30,10,.6)'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(49, h*.06); c.lineTo(43, h*.16 + mo * 5); c.stroke();
+  drawSliced(c, spriteFor(PLAYER_SP), f, f.slices || 12);
+  pectoral(c, f, h, 'rgba(255,200,170,.85)');
+  drawMouth(c, PLAYER_SP, f);
 }
 function drawFish(c, f){
-  const sp = f.sp;
+  const sp = f.sp, sz = f.size * (f.shrink == null ? 1 : f.shrink);
   c.save(); c.translate(f.x, f.y);
-  if (sp.special === 'jelly'){ const k = f.size / 60; c.scale(k, k); drawJelly(c, f); c.restore(); return; }
+  if (sp.special === 'jelly'){ const k = sz / 60; c.scale(k, k); drawJelly(c, f); c.restore(); return; }
   let fx = f.face; if (Math.abs(fx) < .08) fx = fx < 0 ? -.08 : .08;
-  c.scale(fx, 1); c.rotate(f.tilt);
-  const k = f.size / 100 * (1 + (f.chomp || 0) * .1); c.scale(k, k);
+  c.scale(fx, 1); c.rotate(f.tilt + (f.spin || 0));
+  const k = sz / 100 * (1 + (f.chomp || 0) * .07); c.scale(k, k);
   if (sp.special === 'puffer') drawPuffer(c, sp, f);
   else if (sp.special === 'player') drawPlayer(c, f);
-  else drawGeneric(c, sp, f);
+  else {
+    drawSliced(c, spriteFor(sp), f, f.slices || 12);
+    if (!sp.pect) pectoral(c, f, sp.h, sp.fin);
+    drawMouth(c, sp, f);
+  }
   c.restore();
 }
 
@@ -817,25 +952,64 @@ function hurtPlayer(by){
   P.invuln = 2.6; P.size = Math.max(28, P.size * .9); P.r = P.size * .3;
   toast(`被${by}咬了一口`, `还剩 ${lives} 条命`, 1600);
 }
-function eatFish(f){
+// Eating is animated: the eater lunges with its mouth wide open, the prey is sucked into the mouth while it
+// shrinks and struggles, then the jaw snaps shut and a swallow bulge travels down the eater's belly.
+function mouthPos(e){ const s = e.face >= 0 ? 1 : -1, L = e.size * .5; return [e.x + Math.cos(e.tilt) * L * s, e.y + Math.sin(e.tilt) * L]; }
+function startEat(e, prey){
+  prey.eatenBy = e; prey.eatT = 0; prey.eatDur = .16 + Math.min(.18, prey.size / e.size * .22);
+  prey.sx0 = prey.x; prey.sy0 = prey.y; prey.mouth = .8;
+  e.eatingN = (e.eatingN || 0) + 1; e.mouth = Math.max(e.mouth || 0, .75);
+  const dx = prey.x - e.x, dy = prey.y - e.y, d = Math.hypot(dx, dy) || 1, lunge = e === player ? 90 : 60;
+  e.vx += dx / d * lunge; e.vy += dy / d * lunge;
+  if (e === player) SFX.tone(380, 160, .09, 'sine', .08);
+}
+function updateEaten(f, dt){
+  const e = f.eatenBy;
+  if (!e || (e.dead && e !== player)){ f.dead = true; return; }
+  f.eatT += dt;
+  const t = Math.min(1, f.eatT / f.eatDur), ease = t * t * (3 - 2 * t), [mx, my] = mouthPos(e);
+  f.x = lerp(f.sx0, mx, ease); f.y = lerp(f.sy0, my, ease);
+  f.shrink = 1 - .72 * ease; f.amp = 1.2; f.phase += dt * 26; f.spin = Math.sin(f.eatT * 45) * .3 * (1 - t * .5);
+  f.face = lerp(f.face, -Math.sign(e.face || 1), Math.min(1, dt * 10));
+  if (f.sp.special === 'jelly') f.phase += dt * 10;
+  if (t >= 1) finishEat(e, f);
+}
+function finishEat(e, f){
+  f.dead = true; e.eatingN = Math.max(0, (e.eatingN || 1) - 1);
+  if (!e.eatingN) e.mouth = Math.min(e.mouth, .2);
+  e.chomp = 1; e.gulp = 1;
+  const [mx, my] = mouthPos(e), sp = f.sp;
+  const cols = sp.special === 'jelly' ? ['#ffc8f0', '#d9b8ff', '#fff'] : sp.colors ? [sp.colors[0], sp.colors[1], '#ffffff'] : ['#fff'];
+  burst(mx, my, 6 + Math.min(14, f.size / 8), cols, 50 + f.size * .6, 1.4 + f.size / 60);
+  const gx = e.x - (e.face >= 0 ? 1 : -1) * e.size * .12;
+  for (let i = 0; i < 3 + Math.min(5, f.size / 25); i++) bubble(gx + rand(-4, 4), e.y - e.size * .1 + rand(-4, 4), rand(1.5, 2.5 + f.size / 40));
+  if (e === player && !player.dead) creditEat(f);
+}
+function creditEat(f){
   const P = player, sp = f.sp;
-  f.dead = true; eaten++;
+  eaten++;
   comboT > 0 ? combo++ : (combo = 1); comboT = 2.4;
   const mult = 1 + Math.min(combo - 1, 8) * .25;
   const pts = Math.max(1, Math.round(f.size * (sp.value || 1) * mult));
   score += pts;
   P.size = Math.sqrt(P.size * P.size + f.size * f.size * .2); P.r = P.size * .3; maxSize = Math.max(maxSize, P.size);
-  P.chomp = 1;
   SFX.eat(f.size);
-  const cols = sp.special === 'jelly' ? ['#ffc8f0', '#d9b8ff', '#fff'] : sp.colors ? [sp.colors[0], sp.colors[1], '#ffffff'] : ['#fff'];
-  burst(f.x, f.y, 10 + Math.min(20, f.size / 6), cols, 90 + f.size, 2 + f.size / 40);
-  for (let i = 0; i < 4; i++) bubble(f.x + rand(-10, 10), f.y + rand(-10, 10), rand(2, 5));
-  addText(f.x, f.y - f.size * .3, '+' + pts, combo >= 3 ? '#ffd36b' : '#eafcff');
+  if (f.size > P.size * .45 && !REDUCED) cam.shake = Math.max(cam.shake, 4);
+  const [mx, my] = mouthPos(P);
+  addText(mx, my - P.size * .25, '+' + pts, combo >= 3 ? '#ffd36b' : '#eafcff');
   while (stageIdx < STAGES.length - 1 && P.size >= STAGES[stageIdx + 1].s){
     stageIdx++; SFX.level(); toast(STAGES[stageIdx].n, '长大了，更大的猎物现在也能吃了', 2200);
     burst(P.x, P.y, 40, ['#3ee0cf', '#ffd36b', '#fff'], 260, 3.5);
     if (lives < 3 && stageIdx % 2 === 0){ lives++; renderLives(); addText(P.x, P.y - 40, '+1 命', '#7ff5c6', true); }
   }
+}
+function mouthUpdate(f, dt){
+  const tgt = f.eatingN > 0 ? 1 : f.mouthT != null ? f.mouthT : .05 + .05 * Math.sin(clock * 2.6 + f.phase * .05);
+  const cur = f.mouth || 0;
+  f.mouth = cur + (tgt - cur) * Math.min(1, dt * (tgt > cur ? 11 : 20));
+  f.mouthT = null;
+  f.chomp = Math.max(0, (f.chomp || 0) - dt * 4.5);
+  f.gulp = Math.max(0, (f.gulp || 0) - dt * 2.1);
 }
 
 /* ================= update ================= */
@@ -891,19 +1065,19 @@ function updateFish(f, dt){
   }
   if (mode === 'wander' && sp.predator){
     f.preyT -= dt;
-    if (f.prey && (f.prey.dead || f.preyT < -4)) f.prey = null;
+    if (f.prey && (f.prey.dead || f.prey.eatenBy || f.preyT < -4)) f.prey = null;
     if (!f.prey && f.preyT <= 0){
       f.preyT = rand(2, 5);
       if (Math.random() < .4){
         let bd = 320 + f.size, bf = null;
-        for (const o of fishes) if (o !== f && !o.dead && o.sp.special !== 'jelly' && o.size < f.size * .55){ const d = Math.hypot(o.x - f.x, o.y - f.y); if (d < bd){ bd = d; bf = o; } }
+        for (const o of fishes) if (o !== f && !o.dead && !o.eatenBy && o.sp.special !== 'jelly' && o.size < f.size * .55){ const d = Math.hypot(o.x - f.x, o.y - f.y); if (d < bd){ bd = d; bf = o; } }
         f.prey = bf;
       }
     }
     if (f.prey){
       mode = 'hunt'; spd = base * 1.15; steer(f, f.prey.x - f.x, f.prey.y - f.y, spd, dt, 2.5);
       if (Math.hypot(f.prey.x - f.x, f.prey.y - f.y) < (f.r + f.prey.r) * .8){
-        f.prey.dead = true; burst(f.prey.x, f.prey.y, 8, ['#ffffff', '#cfe8ff'], 80, 2); f.prey = null;
+        startEat(f, f.prey); f.prey = null;
       }
     }
   }
@@ -925,6 +1099,10 @@ function updateFish(f, dt){
   }
   if (sp.special === 'puffer') f.inflate = lerp(f.inflate, mode === 'flee' ? 1 : 0, Math.min(1, dt * 3));
   f.mode = mode;
+  if (mode === 'chase' && P){ const d = Math.hypot(P.x - f.x, P.y - f.y); f.mouthT = clamp(1.5 - d / (f.size * .9 + P.size), 0, 1); }
+  else if (mode === 'hunt' && f.prey){ const d = Math.hypot(f.prey.x - f.x, f.prey.y - f.y); f.mouthT = clamp(1.5 - d / (f.size * .9 + 20), 0, 1); }
+  else if (mode === 'flee') f.mouthT = .25;
+  mouthUpdate(f, dt);
   f.x += f.vx * dt; f.y += f.vy * dt;
   if (f.x < 30){ f.x = 30; f.vx = Math.abs(f.vx); f.tx = f.x + 400; }
   if (f.x > W - 30){ f.x = W - 30; f.vx = -Math.abs(f.vx); f.tx = f.x - 400; }
@@ -935,7 +1113,7 @@ function updateFish(f, dt){
 }
 function updatePlayer(dt){
   const P = player;
-  P.invuln = Math.max(0, P.invuln - dt); P.stun = Math.max(0, P.stun - dt); P.chomp = Math.max(0, P.chomp - dt * 4);
+  P.invuln = Math.max(0, P.invuln - dt); P.stun = Math.max(0, P.stun - dt); 
   const wantDash = (input.dash || input.touchDash) && P.stun <= 0;
   if (wantDash && P.energy > .04){ if (!P.dashing){ P.dashing = true; SFX.dash(); } P.energy = Math.max(0, P.energy - dt * .55); }
   else { P.dashing = false; P.energy = Math.min(1, P.energy + dt * .2); }
@@ -956,19 +1134,32 @@ function updatePlayer(dt){
   P.bubbleT -= dt;
   if (P.bubbleT <= 0){ P.bubbleT = P.dashing ? .06 : rand(.8, 2); bubble(P.x + P.face * P.size * .45, P.y - P.size * .05, rand(1.5, 3.5) * (P.dashing ? 1 : 1.2)); }
   if (P.dashing && Math.random() < .5) parts.push({ x: P.x - P.face * P.size * .5, y: P.y + rand(-5, 5), vx: -P.vx * .1, vy: rand(-10, 10), life: .5, max: .5, r: rand(1, 2.5), col: 'rgba(220,250,255,.8)' });
+  // mouth opens as edible prey comes within reach ahead
+  let open = 0;
+  for (const f of fishes){
+    if (f.dead || f.eatenBy) continue;
+    if (f.sp.hazard ? P.size < f.size * 2.2 : P.size < f.size * 1.12) continue;
+    const dx = f.x - P.x, dy = f.y - P.y, R = P.size * 1.4 + f.size;
+    if (Math.abs(dx) > R || Math.abs(dy) > R || dx * (P.face >= 0 ? 1 : -1) < -P.size * .1) continue;
+    open = Math.max(open, clamp(1.35 - Math.hypot(dx, dy) / R, 0, 1));
+  }
+  P.mouthT = Math.min(1, open * 1.3);
+  mouthUpdate(P, dt);
   // interactions
   for (const f of fishes){
-    if (f.dead || f.alpha < .6) continue;
+    if (f.dead || f.eatenBy || f.alpha < .6) continue;
     const dd = Math.hypot(f.x - P.x, f.y - P.y);
-    if (dd > (P.r + f.r) * 1.05) continue;
+    const [pmx, pmy] = mouthPos(P), canEat = f.sp.hazard ? P.size >= f.size * 2.2 : P.size >= f.size * 1.12;
+    const inMouth = canEat && Math.hypot(f.x - pmx, f.y - pmy) < f.r + P.size * .3;
+    if (!inMouth && dd > (P.r + f.r) * 1.05) continue;
     if (f.sp.hazard){
-      if (P.size >= f.size * 2.2){ eatFish(f); }
+      if (P.size >= f.size * 2.2){ startEat(P, f); }
       else if (P.invuln <= 0){
         P.stun = 1; P.invuln = 1.4; P.size = Math.max(26, P.size * .94); P.r = P.size * .3; SFX.sting(); cam.shake = REDUCED ? 0 : 6;
         burst(P.x, P.y, 14, ['#ffc8f0', '#d9b8ff'], 120, 2.5); toast('被水母蜇了', '晕了一下，体型变小了', 1400);
       }
-    } else if (P.size >= f.size * 1.12){ eatFish(f); }
-    else if (f.size >= P.size * 1.12){ if (P.invuln <= 0 && dd < (P.r + f.r) * .8){ f.vx *= .3; hurtPlayer(f.sp.name); if (P.dead) return; } }
+    } else if (P.size >= f.size * 1.12){ startEat(P, f); }
+    else if (f.size >= P.size * 1.12){ if (P.invuln <= 0 && dd < (P.r + f.r) * .8){ f.vx *= .3; f.mouth = .1; f.chomp = 1; f.gulp = .7; hurtPlayer(f.sp.name); if (P.dead) return; } }
     else { const nx = (P.x - f.x) / (dd || 1), ny = (P.y - f.y) / (dd || 1); P.vx += nx * 60; P.vy += ny * 60; f.vx -= nx * 50; f.vy -= ny * 50; }
   }
   comboT = Math.max(0, comboT - dt); if (comboT === 0 && combo) combo = 0;
@@ -990,7 +1181,7 @@ function updateCamera(dt){
 let spawnT = 0, lastCam = null;
 function update(dt){
   if (state === 'play' && player && !player.dead) updatePlayer(dt);
-  for (const f of fishes) if (!f.dead) updateFish(f, dt);
+  for (const f of fishes) if (!f.dead) f.eatenBy ? updateEaten(f, dt) : updateFish(f, dt);
   // cull & respawn
   spawnT -= dt;
   if (spawnT <= 0){
@@ -999,7 +1190,7 @@ function update(dt){
     for (const f of fishes){
       if (f.dead) continue;
       const off = f.x < x0 || f.x > x1 || f.y < y0 || f.y > y1;
-      if (off && (f.size < P * .18 || f.size > P * 4.2 || Math.random() < .015)) f.dead = true;
+      if (off && !f.eatenBy && !f.eatingN && (f.size < P * .18 || f.size > P * 4.2 || Math.random() < .015)) f.dead = true;
     }
     const target = state === 'play' ? 80 : 74;
     if (fishes.filter(f => !f.dead).length < target) spawnOne(false);
@@ -1200,15 +1391,19 @@ function drawEntities(t){
     ctx.fillStyle = 'rgba(255,255,255,.8)'; circle(ctx, b.x - b.r * .35, b.y - b.r * .35, b.r * .25);
   }
   const vis = fishes.filter(f => f.x > x0 - f.size && f.x < x1 + f.size && f.y > y0 - f.size && f.y < y1 + f.size);
-  vis.sort((a, b) => b.size - a.size);
+  vis.sort((a, b) => (a.eatenBy ? 1e6 : 0) - (b.eatenBy ? 1e6 : 0) + b.size - a.size);
+  const eatAlpha = f => f.eatenBy ? 1 - clamp((f.eatT / f.eatDur - .5) / .5, 0, 1) : 1;
+  const gulped = vis.filter(f => f.eatenBy === P);
+  const sliceN = f => clamp(Math.round(f.size * cam.z * DPR / 11), 3, 16);
   for (const f of vis){
-    ctx.globalAlpha = f.alpha;
-    if (P && !P.dead && !f.sp.hazard && f.size >= P.size * 1.12){
+    if (f.eatenBy === P && P) continue;
+    ctx.globalAlpha = f.alpha * eatAlpha(f);
+    if (P && !P.dead && !f.eatenBy && !f.sp.hazard && f.size >= P.size * 1.12){
       const rg = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.size * .62);
       rg.addColorStop(0, 'rgba(255,60,90,.22)'); rg.addColorStop(1, 'rgba(255,60,90,0)');
       ctx.fillStyle = rg; circle(ctx, f.x, f.y, f.size * .62);
     }
-    drawFish(ctx, f);
+    f.slices = sliceN(f); drawFish(ctx, f);
   }
   ctx.globalAlpha = 1;
   if (P && !P.dead){
@@ -1218,7 +1413,9 @@ function drawEntities(t){
     ctx.fillStyle = rg; circle(ctx, P.x, P.y, P.size * .9);
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = P.invuln > 0 ? (Math.sin(t * 22) > 0 ? .45 : .95) : 1;
-    drawFish(ctx, P);
+    P.slices = sliceN(P); drawFish(ctx, P);
+    ctx.globalAlpha = 1;
+    for (const f of gulped){ ctx.globalAlpha = eatAlpha(f); f.slices = sliceN(f); drawFish(ctx, f); }
     ctx.globalAlpha = 1;
     if (P.stun > 0){ ctx.fillStyle = '#ffe9a8'; for (let i = 0; i < 3; i++){ const a = t * 5 + i * TAU / 3; circle(ctx, P.x + Math.cos(a) * P.size * .35, P.y - P.size * .35 + Math.sin(a) * P.size * .12, 2.5 / cam.z + 1); } }
   }
