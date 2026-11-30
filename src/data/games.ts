@@ -9,6 +9,9 @@ import footballBounce from '../games/football-bounce'
 import greedyDragon from '../games/greedy-dragon'
 import sichuanMahjong from '../games/sichuan-mahjong'
 import texasHoldem from '../games/texas-holdem'
+import angryPig from '../games/angry-pig'
+import planeWar from '../games/plane-war'
+import cityLord from '../games/city-lord'
 
 export type Tag = 'relax' | 'action'
 /** ready = 可以玩；dev = 开发中，只展示卡片 */
@@ -50,7 +53,7 @@ export const TAG_LABEL: Record<Tag, string> = {
   get action() { return t('tag.action') },
 }
 
-const raw: GameMeta[] = [texasHoldem, sichuanMahjong, greedyDragon, footballBounce, portStrike, jellyMatch, bubbleWrap, woodenFish, slime]
+const raw: GameMeta[] = [cityLord, planeWar, angryPig, texasHoldem, sichuanMahjong, greedyDragon, footballBounce, portStrike, jellyMatch, bubbleWrap, woodenFish, slime]
 
 // 列表顺序 = 新到旧
 export const GAMES: Game[] = raw.map((g, i) => {
