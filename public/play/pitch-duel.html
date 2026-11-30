@@ -1,0 +1,938 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>绿茵对决｜915800 游乐场</title>
+<style>
+/* Layout: full-window 3D stadium; broadcast-style scoreboard on top, minimap top-right, joystick + action buttons on touch screens. Evening-match look by choice. */
+:root{
+  --fg:#F3F7F2; --muted:#A9BDB0; --gold:#FFD34D; --home:#E8443A; --away:#3A7BE8; --panel:rgba(6,14,10,.7);
+  --body:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --num:"DIN Alternate","Bahnschrift","Arial Narrow",system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:#071009;color:var(--fg);font-family:var(--body);overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+.sb{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;align-items:stretch;border-radius:10px;overflow:hidden;background:var(--panel);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 4px 18px rgba(0,0,0,.35);pointer-events:none;font-weight:700}
+.sb .tm{display:flex;align-items:center;gap:6px;padding:6px 10px;font-size:13px;white-space:nowrap}
+.sb .tm i{width:10px;height:10px;border-radius:2px}
+.sb .sc{font-family:var(--num);font-size:22px;padding:2px 12px;background:rgba(255,255,255,.08);display:flex;align-items:center;font-variant-numeric:tabular-nums;letter-spacing:.06em}
+.sb .clk{font-family:var(--num);font-size:15px;padding:0 10px;display:flex;align-items:center;color:var(--gold);font-variant-numeric:tabular-nums;background:rgba(0,0,0,.25)}
+.lvl{position:fixed;top:calc(52px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font-size:11px;color:var(--muted);letter-spacing:.2em;pointer-events:none;text-shadow:0 1px 3px #000}
+.stam{position:fixed;top:calc(70px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:120px;height:4px;border-radius:2px;background:rgba(255,255,255,.15);overflow:hidden;pointer-events:none}
+.stam b{display:block;height:100%;background:linear-gradient(90deg,#5CF08A,#C6F22A);width:100%}
+#mini{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));width:62px;height:92px;border-radius:6px;background:rgba(20,60,30,.72);border:1px solid rgba(255,255,255,.18);pointer-events:none}
+.tl{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:max(10px,env(safe-area-inset-left,0px));display:flex;gap:6px}
+.btn{font:inherit;font-size:13px;font-weight:700;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:7px 10px;cursor:pointer;background:var(--panel);color:var(--fg)}
+.toast{position:fixed;left:0;right:0;top:26%;text-align:center;pointer-events:none;opacity:0;transform:scale(.6);transition:opacity .25s,transform .35s cubic-bezier(.2,1.6,.4,1)}
+.toast.on{opacity:1;transform:scale(1)}
+.toast .big{font-weight:900;font-size:clamp(46px,12vw,96px);line-height:1;letter-spacing:.06em;text-shadow:0 6px 30px rgba(0,0,0,.6)}
+.toast .sub{font-size:15px;font-weight:700;margin-top:8px;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+#power{position:fixed;width:56px;height:8px;border-radius:4px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.5);overflow:hidden;pointer-events:none;transform:translate(-50%,-100%)}
+#power b{display:block;height:100%;width:0;background:linear-gradient(90deg,#5CF08A,#FFD34D 70%,#FF5A4E)}
+/* 触屏操作 */
+.touch{position:fixed;inset:auto 0 0 0;height:46%;pointer-events:none}
+#joyZone{position:absolute;left:0;bottom:0;width:50%;height:100%;pointer-events:auto}
+#joy{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.28);background:rgba(255,255,255,.06);pointer-events:none}
+#knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(255,255,255,.55)}
+.acts{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));width:190px;height:190px;pointer-events:none}
+.act{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(10,20,14,.55);color:#fff;font:inherit;font-weight:900;display:flex;align-items:center;justify-content:center;pointer-events:auto;touch-action:none;backdrop-filter:blur(4px)}
+.act.on{background:rgba(255,211,77,.45)}
+#bShoot{width:92px;height:92px;right:0;bottom:0;font-size:19px;background:rgba(232,68,58,.55)}
+#bPass{width:68px;height:68px;right:104px;bottom:4px;font-size:15px}
+#bSprint{width:64px;height:64px;right:14px;bottom:104px;font-size:14px}
+.keys{position:fixed;left:12px;right:12px;text-align:center;bottom:calc(10px + env(safe-area-inset-bottom,0px));font-size:12px;color:var(--muted);text-shadow:0 1px 3px #000;pointer-events:none}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(4,12,8,.5),rgba(4,12,8,.9));padding:20px;z-index:5}
+.card{max-width:400px;width:100%;text-align:center}
+.card h1{font-size:46px;font-weight:900;margin:0;letter-spacing:.1em}
+.card .tag{color:var(--gold);letter-spacing:.35em;font-size:13px;margin-top:4px;font-weight:700}
+.card .ctl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:20px auto;text-align:left;font-size:14px;color:#d9e6dc;max-width:320px}
+.card .ctl b{color:var(--gold);white-space:nowrap}
+.cta{font:inherit;font-size:18px;font-weight:900;letter-spacing:.2em;padding:14px 40px;border-radius:999px;border:none;background:linear-gradient(180deg,#FFE27A,#F5B423);color:#2a1a00;cursor:pointer;box-shadow:0 8px 24px rgba(245,180,35,.35)}
+.res{font-size:22px;font-weight:900;letter-spacing:.2em;margin-bottom:6px}
+.fs{font-family:var(--num);font-size:64px;font-weight:700;line-height:1}
+.fs span{color:var(--muted);padding:0 8px}
+.meta{color:var(--muted);font-size:13px;margin:12px 0 22px}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0"></canvas>
+
+<div class="sb">
+  <div class="tm"><i style="background:var(--home)"></i>红队</div>
+  <div class="sc"><span id="s0">0</span>&nbsp;-&nbsp;<span id="s1">0</span></div>
+  <div class="tm">蓝队<i style="background:var(--away)"></i></div>
+  <div class="clk" id="clock">2:30</div>
+</div>
+<div class="lvl" id="lvl">第 1 场</div>
+<div class="stam"><b id="stam"></b></div>
+<canvas id="mini" width="124" height="184"></canvas>
+<div class="tl"><button class="btn" id="mute" aria-label="声音">声音 开</button></div>
+<div id="power" hidden><b></b></div>
+<div class="toast" id="toast"><div class="big" id="tBig"></div><div class="sub" id="tSub"></div></div>
+
+<div class="touch" id="touch" hidden>
+  <div id="joyZone"><div id="joy" hidden><div id="knob"></div></div></div>
+  <div class="acts">
+    <button class="act" id="bShoot">射门</button>
+    <button class="act" id="bPass">传球</button>
+    <button class="act" id="bSprint">冲刺</button>
+  </div>
+</div>
+<div class="keys" id="keys">WASD / 方向键 移动 · J 或空格 射门/铲球（按住蓄力） · K 传球/换人 · Shift 冲刺</div>
+
+<div class="ov" id="start">
+  <div class="card">
+    <h1>绿茵对决</h1>
+    <div class="tag">PITCH DUEL · 4 V 4</div>
+    <div class="ctl">
+      <b>移动 / 运球</b><span>摇杆或 WASD，带球前后左右都能走</span>
+      <b>射门</b><span>按住蓄力，松手射门；推摇杆选左右角</span>
+      <b>传球</b><span>往摇杆方向找最近的队友</span>
+      <b>防守</b><span>射门键 = 铲球，传球键 = 换人</span>
+      <b>冲刺</b><span>消耗体力，跑得更快</span>
+    </div>
+    <button class="cta" id="go">开 赛</button>
+    <p class="meta" id="record"></p>
+  </div>
+</div>
+<div class="ov" id="over" hidden>
+  <div class="card">
+    <div class="res" id="resT">胜利</div>
+    <div class="fs"><span style="color:var(--home);padding:0" id="f0">0</span><span>:</span><span style="color:var(--away);padding:0" id="f1">0</span></div>
+    <p class="meta" id="resM"></p>
+    <button class="cta" id="again">下一场</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from "./lib/three.module.min.js";
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const rand = (a, b) => a + Math.random() * (b - a);
+const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.2832 * v) };
+const store = { get(k, d) { try { const v = localStorage.getItem("pd:" + k); return v == null ? d : JSON.parse(v) } catch (e) { return d } }, set(k, v) { try { localStorage.setItem("pd:" + k, JSON.stringify(v)) } catch (e) { } } };
+const V3 = THREE.Vector3;
+
+// ======================================================================= 场地尺寸（米）
+const HW = 17, HL = 26;              // 半宽、半长
+const GW = 3.2, GH = 2.2, GD = 1.6;  // 球门半宽、高、深
+const BR = 0.2, POST = 0.07;
+const MATCH = 150;                   // 每场真实秒数
+const KIT = [
+  { shirt: 0xe8443a, shorts: 0xffffff, socks: 0xe8443a, num: "#ffffff" },
+  { shirt: 0x3a7be8, shorts: 0x13254d, socks: 0x3a7be8, num: "#ffffff" },
+];
+const GK_KIT = [{ shirt: 0xc6f22a, shorts: 0x1d1d1d, socks: 0xc6f22a, num: "#1d1d1d" }, { shirt: 0xff9a2e, shorts: 0x1d1d1d, socks: 0xff9a2e, num: "#1d1d1d" }];
+const attackZ = t => t === 0 ? -HL : HL;   // 红队往 -z 进攻（屏幕上方）
+const ownZ = t => -attackZ(t);
+
+// ======================================================================= three 基础
+const canvas = $("view");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1622);
+scene.fog = new THREE.Fog(0x0b1622, 70, 140);
+const camera = new THREE.PerspectiveCamera(48, 1, 0.5, 300);
+function resize() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.fov = w < h ? 62 : 46; camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize);
+
+scene.add(new THREE.HemisphereLight(0xe4f0ff, 0x2a4a2a, 1.1));
+const sun = new THREE.DirectionalLight(0xfff4e0, 2.0);
+sun.position.set(14, 32, 12); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 90 });
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+
+function canvasTex(w, h, draw, repeat) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat) }
+  return t;
+}
+
+// ----------------------------------------------------------------------- 草地 + 白线
+const MW = HW + 5, ML = HL + 5, PPM = 20;
+const pitchTex = canvasTex(MW * 2 * PPM, ML * 2 * PPM, (g, w, h) => {
+  for (let i = 0; i * 4 * PPM < h; i++) { g.fillStyle = i % 2 ? "#2f8a3e" : "#2a7d38"; g.fillRect(0, i * 4 * PPM, w, 4 * PPM) }
+  const X = x => (x + MW) * PPM, Z = z => (z + ML) * PPM;
+  g.strokeStyle = "rgba(245,250,245,.92)"; g.lineWidth = 0.14 * PPM;
+  g.strokeRect(X(-HW), Z(-HL), HW * 2 * PPM, HL * 2 * PPM);
+  g.beginPath(); g.moveTo(X(-HW), Z(0)); g.lineTo(X(HW), Z(0)); g.stroke();
+  g.beginPath(); g.arc(X(0), Z(0), 5 * PPM, 0, 6.29); g.stroke();
+  for (const s of [-1, 1]) {
+    const ez = s * HL;
+    g.strokeRect(X(-8.5), Z(s < 0 ? ez : ez - 9), 17 * PPM, 9 * PPM);
+    g.strokeRect(X(-4.5), Z(s < 0 ? ez : ez - 3.5), 9 * PPM, 3.5 * PPM);
+    g.fillStyle = "rgba(245,250,245,.92)"; g.beginPath(); g.arc(X(0), Z(ez - s * 6.5), 0.18 * PPM, 0, 6.29); g.fill();
+    g.beginPath(); g.arc(X(0), Z(ez - s * 6.5), 4 * PPM, s < 0 ? 0.6 : Math.PI + 0.6, s < 0 ? Math.PI - 0.6 : 2 * Math.PI - 0.6); g.stroke();
+    for (const cx of [-1, 1]) { g.beginPath(); g.arc(X(cx * HW), Z(ez), 0.8 * PPM, 0, 6.29); g.stroke() }
+  }
+  g.beginPath(); g.arc(X(0), Z(0), 0.18 * PPM, 0, 6.29); g.fill();
+});
+const pitch = new THREE.Mesh(new THREE.PlaneGeometry(MW * 2, ML * 2), new THREE.MeshLambertMaterial({ map: pitchTex }));
+pitch.rotation.x = -Math.PI / 2; pitch.receiveShadow = true; scene.add(pitch);
+const apron = new THREE.Mesh(new THREE.PlaneGeometry(160, 180), new THREE.MeshLambertMaterial({ color: 0x1f5e2b }));
+apron.rotation.x = -Math.PI / 2; apron.position.y = -0.02; apron.receiveShadow = true; scene.add(apron);
+
+// ----------------------------------------------------------------------- 广告牌 + 看台
+const adTex = canvasTex(1024, 64, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, "#0f3c8a"); gr.addColorStop(0.5, "#1652c4"); gr.addColorStop(1, "#0f3c8a");
+  g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = "#fff"; g.font = "900 40px sans-serif"; g.textBaseline = "middle";
+  g.fillText("915800.XYZ", 40, 34); g.fillStyle = "#FFD34D"; g.fillText("绿茵对决", 330, 34); g.fillStyle = "#fff"; g.fillText("915800.XYZ", 560, 34); g.fillStyle = "#FFD34D"; g.fillText("免费小游戏", 830, 34);
+}, [1, 1]);
+adTex.wrapS = THREE.RepeatWrapping;
+function board(len, x, z, ry) {
+  const t = adTex.clone(); t.needsUpdate = true; t.repeat.set(len / 22, 1);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(len, 0.9, 0.15), [0, 0, 0, 0, 1, 1].map(i => i ? new THREE.MeshBasicMaterial({ map: t }) : new THREE.MeshLambertMaterial({ color: 0x0f2c66 })));
+  m.position.set(x, 0.45, z); m.rotation.y = ry; m.castShadow = true; scene.add(m);
+}
+board(HW * 2 + 8, 0, -HL - 3.2, 0); board(HW * 2 + 8, 0, HL + 3.2, Math.PI); board(HL * 2 + 4, -HW - 3, 0, Math.PI / 2); board(HL * 2 + 4, HW + 3, 0, -Math.PI / 2);
+const crowdTex = canvasTex(512, 256, (g, w, h) => {
+  g.fillStyle = "#16222c"; g.fillRect(0, 0, w, h);
+  const cols = ["#e8443a", "#f2f2f2", "#ffd34d", "#3a7be8", "#e8443a", "#3a7be8", "#2a2a2a", "#c9a27a"];
+  for (let r = 0; r < 20; r++) { g.fillStyle = "rgba(0,0,0,.4)"; g.fillRect(0, r * 12.8 + 10, w, 2); for (let x = (r % 2) * 3; x < w; x += 6 + Math.random() * 2) { if (Math.random() < .1) continue; g.fillStyle = cols[(Math.random() * cols.length) | 0]; g.globalAlpha = .55 + Math.random() * .45; g.beginPath(); g.arc(x, r * 12.8 + 5 + Math.random() * 2, 2.4, 0, 6.3); g.fill() } }
+  g.globalAlpha = 1;
+}, [6, 1]);
+function stand(len, x, z, ry) {
+  const geo = new THREE.PlaneGeometry(len, 16); const t = crowdTex.clone(); t.needsUpdate = true; t.repeat.set(len / 12, 1.4);
+  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide }));
+  m.position.set(x, 6, z); m.rotation.order = "YXZ"; m.rotation.y = ry; m.rotation.x = -0.75; scene.add(m);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(len, 0.6, 8), new THREE.MeshLambertMaterial({ color: 0x2a3440 }));
+  roof.position.set(x, 13, z); roof.rotation.y = ry; roof.translateZ(-3); scene.add(roof);
+}
+stand(80, 0, -HL - 11, 0); stand(80, 0, HL + 11, Math.PI); stand(100, -HW - 11, 0, Math.PI / 2); stand(100, HW + 11, 0, -Math.PI / 2);
+// 灯塔
+for (const [x, z] of [[-HW - 9, -HL - 9], [HW + 9, -HL - 9], [-HW - 9, HL + 9], [HW + 9, HL + 9]]) {
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.4, 28, 8), new THREE.MeshLambertMaterial({ color: 0x55606a })); pole.position.set(x, 14, z); scene.add(pole);
+  const lamp = new THREE.Mesh(new THREE.BoxGeometry(4, 2, 0.4), new THREE.MeshBasicMaterial({ color: 0xfffbe6 })); lamp.position.set(x, 28, z); lamp.lookAt(0, 0, 0); scene.add(lamp);
+}
+
+// ----------------------------------------------------------------------- 球门
+const netTex = canvasTex(64, 64, (g, w, h) => { g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 2; g.strokeRect(0, 0, w, h) });
+netTex.wrapS = netTex.wrapT = THREE.RepeatWrapping;
+const nets = [];
+function makeGoal(s) {   // s = -1 远端（红队进攻） / 1 近端
+  const g = new THREE.Group(); g.position.z = s * HL; if (s > 0) g.rotation.y = Math.PI;
+  const pm = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  const post = (x) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(POST, POST, GH, 10), pm); m.position.set(x, GH / 2, 0); m.castShadow = true; g.add(m) };
+  post(-GW); post(GW);
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(POST, POST, GW * 2 + POST * 2, 10), pm); bar.rotation.z = Math.PI / 2; bar.position.set(0, GH, 0); bar.castShadow = true; g.add(bar);
+  const nm = (rx, ry) => { const t = netTex.clone(); t.needsUpdate = true; t.repeat.set(rx, ry); return new THREE.MeshBasicMaterial({ map: t, transparent: true, side: THREE.DoubleSide, depthWrite: false, opacity: .75 }) };
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2, GH, 12, 6), nm(26, 9)); back.position.set(0, GH / 2, -GD); g.add(back);
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2, GD), nm(26, 6)); top.rotation.x = Math.PI / 2; top.position.set(0, GH, -GD / 2); g.add(top);
+  for (const x of [-GW, GW]) { const sd = new THREE.Mesh(new THREE.PlaneGeometry(GD, GH), nm(6, 9)); sd.rotation.y = Math.PI / 2; sd.position.set(x, GH / 2, -GD / 2); g.add(sd) }
+  scene.add(g);
+  nets.push({ s, back, base: back.geometry.attributes.position.array.slice(), hit: null, t: 9 });
+}
+makeGoal(-1); makeGoal(1);
+function shakeNet(s, x, y) { const n = nets.find(n => n.s === s); n.hit = { x: s > 0 ? -x : x, y: y - GH / 2 }; n.t = 0 }
+function updateNets(dt) {
+  for (const n of nets) {
+    if (n.t > 2) continue; n.t += dt;
+    const pos = n.back.geometry.attributes.position, a = pos.array;
+    for (let i = 0; i < a.length; i += 3) {
+      const d = Math.hypot(a[i] - n.hit.x, n.base[i + 1] - n.hit.y);
+      a[i + 2] = n.base[i + 2] - 0.55 * Math.exp(-d * 1.2) * Math.exp(-n.t * 2.5) * Math.cos(n.t * 12 - d * 2);
+    }
+    pos.needsUpdate = true;
+  }
+}
+
+// ----------------------------------------------------------------------- 球
+const ballTex = canvasTex(512, 256, (g, w, h) => {
+  g.fillStyle = "#f6f6f2"; g.fillRect(0, 0, w, h); g.fillStyle = "#16181a";
+  const pent = (x, y, r) => { g.beginPath(); for (let k = 0; k < 5; k++) { const a = k * 1.2566 - 1.57; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) } g.fill() };
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) pent(c * 85 + (r % 2) * 42 + 20, 40 + r * 88, 26);
+  g.strokeStyle = "rgba(0,0,0,.25)"; g.lineWidth = 2; for (let x = 0; x < w; x += 42) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 20, h); g.stroke() }
+});
+const ballMesh = new THREE.Mesh(new THREE.SphereGeometry(BR, 24, 16), new THREE.MeshLambertMaterial({ map: ballTex }));
+ballMesh.castShadow = true; scene.add(ballMesh);
+const ball = { pos: new V3(0, BR, 0), vel: new V3(), owner: null, last: 0, inNet: false };
+
+// ----------------------------------------------------------------------- 球员
+function numTex(n, col) { return canvasTex(64, 64, (g) => { g.fillStyle = col; g.font = "900 44px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(n, 32, 36) }) }
+const SKINS = [0xf1c9a5, 0xd6a37a, 0x8d5a3b, 0x5e3a24, 0xe9b48c], HAIRS = [0x221a14, 0x3a2a1a, 0x111111, 0x7a5230, 0xc9a24a];
+function makeMesh(kit, num) {
+  const M = c => new THREE.MeshLambertMaterial({ color: c });
+  const skin = M(SKINS[(Math.random() * SKINS.length) | 0]), shirt = M(kit.shirt), shorts = M(kit.shorts), socks = M(kit.socks), boot = M(0x151515);
+  const root = new THREE.Group(); root.rotation.order = "YXZ";
+  const body = new THREE.Group(); root.add(body);
+  const add = (geo, mat, x, y, z, parent = body) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m };
+  const torso = add(new THREE.CapsuleGeometry(0.22, 0.4, 4, 10), shirt, 0, 1.28, 0); torso.scale.set(1.2, 1, 0.75);
+  add(new THREE.CylinderGeometry(0.24, 0.27, 0.26, 10), shorts, 0, 0.94, 0);
+  add(new THREE.SphereGeometry(0.16, 14, 10), skin, 0, 1.79, 0);
+  const hair = add(new THREE.SphereGeometry(0.17, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), M(HAIRS[(Math.random() * HAIRS.length) | 0]), 0, 1.81, -0.02); hair.rotation.x = -0.3;
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.32), new THREE.MeshBasicMaterial({ map: numTex(num, kit.num), transparent: true }));
+  back.position.set(0, 1.32, -0.175); back.rotation.y = Math.PI; body.add(back);
+  const limb = (x, y, parts) => { const piv = new THREE.Group(); piv.position.set(x, y, 0); body.add(piv); for (const [geo, mat, py, pz] of parts) add(geo, mat, 0, py, pz || 0, piv); return piv };
+  const legGeo = new THREE.CapsuleGeometry(0.085, 0.32, 3, 8);
+  const legL = limb(-0.12, 0.86, [[legGeo, skin, -0.22], [legGeo, socks, -0.56], [new THREE.BoxGeometry(0.13, 0.09, 0.26), boot, -0.82, 0.05]]);
+  const legR = limb(0.12, 0.86, [[legGeo, skin, -0.22], [legGeo, socks, -0.56], [new THREE.BoxGeometry(0.13, 0.09, 0.26), boot, -0.82, 0.05]]);
+  const armGeo = new THREE.CapsuleGeometry(0.065, 0.42, 3, 8);
+  const armL = limb(-0.33, 1.5, [[new THREE.SphereGeometry(0.09, 8, 6), shirt, -0.04], [armGeo, skin, -0.3]]);
+  const armR = limb(0.33, 1.5, [[new THREE.SphereGeometry(0.09, 8, 6), shirt, -0.04], [armGeo, skin, -0.3]]);
+  armL.rotation.z = -0.12; armR.rotation.z = 0.12;
+  scene.add(root);
+  return { root, body, legL, legR, armL, armR };
+}
+const players = [];
+function makePlayer(team, role, num, lane) {
+  const kit = role === "gk" ? GK_KIT[team] : KIT[team];
+  const p = { team, role, num, lane, pos: new V3(), vel: new V3(), want: new V3(), face: team === 0 ? Math.PI : 0,
+    stun: 0, cd: 0, tackleCD: 0, slide: 0, slideDir: new V3(), kick: 0, anim: Math.random() * 6, think: 0, hold: 0, dive: 0, diveSide: 0, receive: 0, m: makeMesh(kit, String(num)) };
+  players.push(p); return p;
+}
+const T = [[], []];
+for (const t of [0, 1]) { T[t].push(makePlayer(t, "gk", 1, 0)); T[t].push(makePlayer(t, "fw", 7, -1)); T[t].push(makePlayer(t, "fw", 10, 0)); T[t].push(makePlayer(t, "fw", 11, 1)) }
+const gkOf = t => T[t][0];
+const field = t => T[t].slice(1);
+
+// 当前操控球员的标记
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.64, 32), new THREE.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: .9, depthWrite: false }));
+ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; scene.add(ring);
+const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.36, 3), new THREE.MeshBasicMaterial({ color: 0xffd34d }));
+arrow.rotation.x = Math.PI / 2; scene.add(arrow);
+const marker = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.3, 4), new THREE.MeshBasicMaterial({ color: 0xffd34d }));
+marker.rotation.x = Math.PI; scene.add(marker);
+
+// 进球彩带
+const CONF = 260, confGeo = new THREE.BufferGeometry(), confPos = new Float32Array(CONF * 3), confCol = new Float32Array(CONF * 3), confVel = new Float32Array(CONF * 3);
+confGeo.setAttribute("position", new THREE.BufferAttribute(confPos, 3)); confGeo.setAttribute("color", new THREE.BufferAttribute(confCol, 3));
+const conf = new THREE.Points(confGeo, new THREE.PointsMaterial({ size: 0.25, vertexColors: true })); conf.visible = false; scene.add(conf);
+let confT = 0;
+function confetti(z) {
+  const cols = [[1, .83, .3], [1, 1, 1], [.91, .27, .23], [.36, .94, .54], [.23, .48, .91]];
+  for (let i = 0; i < CONF; i++) { confPos.set([rand(-6, 6), rand(4, 9), z + rand(-3, 3)], i * 3); confVel.set([rand(-2, 2), rand(-1, 3), rand(-2, 2)], i * 3); confCol.set(cols[(Math.random() * 5) | 0], i * 3) }
+  confGeo.attributes.color.needsUpdate = true; conf.visible = true; confT = 4;
+}
+
+// ======================================================================= 声音
+let ac = null, master = null, crowdGain = null, muted = store.get("muted", false), _nb = null;
+function audio() {
+  if (ac) { if (ac.state === "suspended") ac.resume(); return }
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    master = ac.createGain(); master.gain.value = muted ? 0 : 0.9; master.connect(ac.destination);
+    const s = ac.createBufferSource(); s.buffer = nbuf(); s.loop = true;
+    const f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 520; f.Q.value = .5;
+    crowdGain = ac.createGain(); crowdGain.gain.value = .05; s.connect(f).connect(crowdGain).connect(master); s.start();
+  } catch (e) { ac = null }
+}
+function nbuf() { if (_nb) return _nb; const b = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return _nb = b }
+function noise(dur, type, f1, f2, q, vol, attack = .005) {
+  if (!ac) return; const t = ac.currentTime, s = ac.createBufferSource(); s.buffer = nbuf();
+  const fl = ac.createBiquadFilter(); fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f1, t); fl.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  s.connect(fl).connect(g).connect(master); s.start(t, Math.random() * 2); s.stop(t + dur + .05);
+}
+function tone(f1, f2, dur, type, vol) {
+  if (!ac) return; const t = ac.currentTime, o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(master); o.start(t); o.stop(t + dur + .05);
+}
+const sfx = {
+  kick(p) { tone(150, 45, .16, "sine", .8 * p); noise(.06, "lowpass", 2400, 400, .7, .5 * p) },
+  touch() { tone(200, 90, .06, "sine", .12) },
+  tackle() { tone(110, 60, .14, "sine", .6); noise(.1, "lowpass", 900, 200, .6, .4) },
+  net() { noise(.4, "bandpass", 3200, 900, .9, .3) },
+  post() { tone(1250, 1180, .6, "triangle", .3); tone(640, 610, .5, "sine", .2) },
+  cheer() { noise(2.8, "bandpass", 900, 1300, .45, .5, .35); noise(2.2, "bandpass", 2200, 1800, .8, .16, .3); if (crowdGain) { crowdGain.gain.setTargetAtTime(.15, ac.currentTime, .1); crowdGain.gain.setTargetAtTime(.05, ac.currentTime + 2.5, .8) } },
+  groan() { noise(1.3, "lowpass", 700, 260, .6, .3, .12) },
+  whistle(len = .35) {
+    if (!ac) return; const t = ac.currentTime, o = ac.createOscillator(); o.frequency.value = 2700;
+    const l = ac.createOscillator(); l.frequency.value = 28; const lg = ac.createGain(); lg.gain.value = 160; l.connect(lg).connect(o.frequency);
+    const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.1, t + .02); g.gain.setValueAtTime(.1, t + len - .08); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+    o.connect(g).connect(master); o.start(t); l.start(t); o.stop(t + len + .05); l.stop(t + len + .05);
+  },
+};
+const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms) } catch (e) { } };
+
+// ======================================================================= 输入
+const keys = {};
+const input = { x: 0, z: 0, sprint: false, joy: { x: 0, z: 0 } };
+addEventListener("keydown", e => {
+  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault();
+  if (e.repeat) return; keys[e.code] = true; audio();
+  if (e.code === "Space" || e.code === "KeyJ") shootDown();
+  if (e.code === "KeyK") passDown();
+});
+addEventListener("keyup", e => { keys[e.code] = false; if (e.code === "Space" || e.code === "KeyJ") shootUp() });
+addEventListener("blur", () => { for (const k in keys) keys[k] = false; shootUp() });
+function readInput() {
+  let x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  let z = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
+  x += input.joy.x; z += input.joy.z;
+  const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l }
+  input.x = x; input.z = z;
+  input.sprint = !!(keys.ShiftLeft || keys.ShiftRight || keys.KeyL || touchSprint);
+}
+// 触屏
+const isTouch = matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
+if (isTouch) { $("touch").hidden = false; $("keys").hidden = true }
+let joyId = null, joyO = null, touchSprint = false;
+$("joyZone").addEventListener("pointerdown", e => { audio(); joyId = e.pointerId; joyO = { x: e.clientX, y: e.clientY }; const j = $("joy"); j.hidden = false; j.style.left = e.clientX + "px"; j.style.top = (e.clientY - $("touch").getBoundingClientRect().top) + "px"; $("joyZone").setPointerCapture(e.pointerId) });
+$("joyZone").addEventListener("pointermove", e => {
+  if (e.pointerId !== joyId) return;
+  let dx = e.clientX - joyO.x, dy = e.clientY - joyO.y; const l = Math.hypot(dx, dy), R = 50;
+  if (l > R) { dx *= R / l; dy *= R / l }
+  $("knob").style.transform = `translate(${dx}px,${dy}px)`;
+  input.joy.x = l > 6 ? dx / R : 0; input.joy.z = l > 6 ? dy / R : 0;
+});
+const joyEnd = e => { if (e.pointerId !== joyId) return; joyId = null; input.joy.x = input.joy.z = 0; $("knob").style.transform = ""; $("joy").hidden = true };
+$("joyZone").addEventListener("pointerup", joyEnd); $("joyZone").addEventListener("pointercancel", joyEnd);
+const hold = (el, down, up) => {
+  el.addEventListener("pointerdown", e => { e.preventDefault(); audio(); el.classList.add("on"); el.setPointerCapture(e.pointerId); down() });
+  const u = () => { if (!el.classList.contains("on")) return; el.classList.remove("on"); up && up() };
+  el.addEventListener("pointerup", u); el.addEventListener("pointercancel", u);
+};
+hold($("bShoot"), shootDown, shootUp); hold($("bPass"), passDown); hold($("bSprint"), () => touchSprint = true, () => touchSprint = false);
+
+// ======================================================================= 比赛状态
+const S = {
+  state: "menu", score: [0, 0], time: MATCH, level: store.get("level", 1), wins: store.get("wins", 0),
+  ctrl: null, charging: false, power: 0, stamina: 1, switchCD: 0, deadT: 0, goalT: 0, shotClock: 9, shotTeam: -1, kickoffTeam: 0,
+  diff: null, camF: new V3(0, 0, 0),
+};
+function setDiff() {
+  const L = S.level;
+  S.diff = [
+    { speed: 0.97, tackle: 0.42, gkReact: 0.2, gkSpeed: 6.2, err: 0.7, shoot: 0.4 },
+    { speed: Math.min(1.08, 0.86 + L * 0.025), tackle: Math.min(0.62, 0.24 + L * 0.04), gkReact: Math.max(0.1, 0.34 - L * 0.022), gkSpeed: Math.min(7.8, 4.6 + L * 0.3), err: Math.max(0.35, 1.3 - L * 0.08), shoot: Math.min(0.6, 0.28 + L * 0.03) },
+  ];
+}
+setDiff();
+
+function kickoff(team) {
+  const lay = (t, i, x, z) => { const p = T[t][i]; p.pos.set(x, 0, z); p.vel.set(0, 0, 0); p.face = t === 0 ? Math.PI : 0; p.stun = p.cd = p.slide = p.dive = 0; p.receive = 0 };
+  lay(0, 0, 0, HL - 0.9); lay(1, 0, 0, -HL + 0.9);
+  lay(0, 1, -8, 7); lay(0, 2, 0, 5.5); lay(0, 3, 8, 7);
+  lay(1, 1, -8, -7); lay(1, 2, 0, -5.5); lay(1, 3, 8, -7);
+  const taker = T[team][2]; taker.pos.set(0, 0, team === 0 ? 0.6 : -0.6);
+  ball.pos.set(0, BR, 0); ball.vel.set(0, 0, 0); ball.owner = taker; ball.last = team; ball.inNet = false;
+  if (team === 0) S.ctrl = taker; else S.ctrl = T[0][2];
+  S.state = "dead"; S.deadT = 1.0; S.kickoffTeam = team; S.charging = false;
+  sfx.whistle(.5);
+}
+function newMatch() {
+  audio(); setDiff();
+  S.score = [0, 0]; S.time = MATCH; S.stamina = 1;
+  $("start").hidden = true; $("over").hidden = true;
+  $("lvl").textContent = `第 ${S.level} 场 · 对手 ${["新手", "业余", "半职业", "职业", "明星", "传奇"][Math.min(5, Math.floor((S.level - 1) / 2))]}`;
+  updateScore(); kickoff(Math.random() < .5 ? 0 : 1);
+  canvas.focus();
+}
+function endMatch() {
+  S.state = "end"; sfx.whistle(.25); setTimeout(() => sfx.whistle(.25), 300); setTimeout(() => sfx.whistle(.7), 600);
+  const [a, b] = S.score, win = a > b, draw = a === b;
+  if (win) { S.wins++; S.level++; store.set("wins", S.wins); store.set("level", S.level) }
+  $("resT").textContent = win ? "胜利！" : draw ? "平局" : "惜败";
+  $("resT").style.color = win ? "#FFD34D" : draw ? "#fff" : "#FF8A7A";
+  $("f0").textContent = a; $("f1").textContent = b;
+  $("resM").textContent = win ? `晋级第 ${S.level} 场，对手会更强` : draw ? "再踢一场，拿下他们" : "再来一场，换个打法";
+  $("again").textContent = win ? "下一场" : "再来一场";
+  setTimeout(() => { $("over").hidden = false; if (win) { sfx.cheer() } }, 900);
+}
+let toastTimer = 0;
+function toast(big, color, sub = "", ms = 1600) {
+  $("tBig").textContent = big; $("tBig").style.color = color; $("tSub").textContent = sub;
+  $("toast").classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.remove("on"), ms);
+}
+function updateScore() { $("s0").textContent = S.score[0]; $("s1").textContent = S.score[1] }
+
+// ======================================================================= 动作
+const dirOf = a => new V3(Math.sin(a), 0, Math.cos(a));
+function hasBall(p) { return ball.owner === p }
+function shootDown() {
+  if (S.state !== "play" && S.state !== "dead") return;
+  const p = S.ctrl; if (!p) return;
+  if (hasBall(p)) { S.charging = true; S.power = 0 }
+  else if (S.state === "play" && p.slide <= 0 && p.stun <= 0) startSlide(p);
+}
+function shootUp() {
+  if (!S.charging) return; S.charging = false;
+  const p = S.ctrl;
+  if (p && hasBall(p)) { if (S.state === "dead") S.state = "play"; shoot(p, Math.max(.15, S.power), input.x) }
+}
+function passDown() {
+  if (S.state !== "play" && S.state !== "dead") return;
+  const p = S.ctrl; if (!p) return;
+  if (hasBall(p)) {
+    if (S.state === "dead") S.state = "play";
+    const d = Math.hypot(input.x, input.z) > .2 ? new V3(input.x, 0, input.z).normalize() : dirOf(p.face);
+    pass(p, d);
+  } else switchCtrl(true);
+}
+function release(p) { ball.owner = null; p.cd = .3; p.kick = .28; ball.last = p.team }
+function shoot(p, power, side) {
+  const gz = attackZ(p.team), sgn = Math.sign(gz);
+  let ax;
+  if (Math.abs(side) > .25) ax = Math.sign(side) * (GW - .55);
+  else ax = Math.abs(p.pos.x) > 1.5 ? -Math.sign(p.pos.x) * (GW - .8) : (Math.random() < .5 ? -1 : 1) * 1.6;
+  const err = p.team === 0 && p === S.ctrl ? .25 : S.diff[p.team].err;
+  ax += gauss() * (err + Math.max(0, power - .88) * 6);
+  const from = ball.pos.clone(); from.y = BR;
+  const h = new V3(ax - from.x, 0, gz - from.z); const dist = h.length(); h.normalize();
+  const sp = 13 + power * 17;
+  const t = dist / sp;
+  // 想让球在门前的高度：力量越大越高，太大就飞了
+  let wantH = .25 + power * 1.7 + Math.max(0, power - .9) * 6 + gauss() * .15;
+  let vy = (wantH - BR + 4.9 * t * t) / t; vy = clamp(vy, 0, 10);
+  release(p);
+  ball.vel.set(h.x * sp, vy, h.z * sp);
+  ball.pos.copy(from).addScaledVector(h, .1);
+  S.shotClock = 0; S.shotTeam = p.team;
+  sfx.kick(clamp(power + .3, .4, 1)); if (p.team === 0) buzz(20);
+}
+function pass(p, dir) {
+  let best = null, bs = 1e9;
+  for (const q of T[p.team]) {
+    if (q === p) continue;
+    const v = q.pos.clone().sub(p.pos); const d = v.length(); if (d < 2) continue;
+    const ang = Math.acos(clamp(v.dot(dir) / d, -1, 1));
+    if (ang > 1.0) continue;
+    let s = ang * 9 + d * .18;
+    // 线路上有对手就减分
+    for (const o of T[1 - p.team]) { const w = o.pos.clone().sub(p.pos); const along = w.dot(v) / d; if (along > 0 && along < d) { const off = w.clone().addScaledVector(v, -along / d).length(); if (off < 1.5) s += 6 } }
+    if (q.role === "gk") s += 8;
+    if (s < bs) { bs = s; best = q }
+  }
+  let target, d;
+  if (best) { d = best.pos.distanceTo(p.pos); target = best.pos.clone().addScaledVector(best.vel, d / 15) }
+  else { d = 12; target = p.pos.clone().addScaledVector(dir, d) }
+  const v = target.sub(p.pos); v.y = 0; d = v.length(); v.normalize();
+  const sp = clamp(7 + d * .85, 9, 21);
+  release(p);
+  ball.vel.set(v.x * sp, d > 20 ? 5 : 0.4, v.z * sp);
+  if (best) { best.receive = 1.6; if (p.team === 0 && best.role !== "gk") { S.ctrl = best; S.switchCD = 1 } }
+  sfx.kick(.5);
+}
+function startSlide(p) {
+  p.slide = .45; p.slideDir.copy(dirOf(p.face)); p.kick = 0;
+  if (Math.hypot(input.x, input.z) > .2) { p.slideDir.set(input.x, 0, input.z).normalize(); p.face = Math.atan2(input.x, input.z) }
+  noise(.25, "lowpass", 1200, 300, .5, .2);
+}
+function steal(from, by, take) {
+  from.stun = .55; from.cd = .6;
+  if (take) { ball.owner = by; ball.last = by.team; if (by.team === 0 && by.role !== "gk") S.ctrl = by }
+  else { ball.owner = null; ball.last = by.team; const d = by.pos.clone().sub(from.pos).setY(0).normalize(); ball.vel.set(-d.x * 2 + rand(-2, 2), 1, -d.z * 2 + rand(-2, 2)) }
+  if (from === S.ctrl) S.charging = false;
+  sfx.tackle(); buzz(30);
+  if (by.team === 0) toast("抢断！", "#5CF08A", "", 900);
+}
+function switchCtrl(force) {
+  const cand = field(0);
+  let best = null, bd = 1e9;
+  for (const p of cand) { if (p === S.ctrl && force) continue; const d = p.pos.distanceTo(ball.pos) + (p.stun > 0 ? 5 : 0); if (d < bd) { bd = d; best = p } }
+  if (best) { S.ctrl = best; S.switchCD = .6 }
+}
+
+// ======================================================================= AI
+function nearestTo(list, pt, skip) { let b = null, bd = 1e9; for (const p of list) { if (p === skip) continue; const d = p.pos.distanceTo(pt); if (d < bd) { bd = d; b = p } } return b }
+function seek(p, x, z, sp) {
+  const dx = x - p.pos.x, dz = z - p.pos.z, d = Math.hypot(dx, dz);
+  if (d < .25) { p.want.set(0, 0, 0); return }
+  const s = Math.min(sp, d * 3); p.want.set(dx / d * s, 0, dz / d * s);
+}
+function aiField(p, dt) {
+  const D = S.diff[p.team], base = 6.2 * D.speed;
+  const poss = ball.owner ? ball.owner.team : -1;
+  const ad = Math.sign(attackZ(p.team));
+  if (hasBall(p)) return aiCarry(p, dt);
+  // 有人给我传球：去接
+  if (p.receive > 0 && !ball.owner) { p.receive -= dt; const t = ball.pos.clone().addScaledVector(ball.vel, .25); return seek(p, t.x, t.z, base * 1.15) }
+  if (poss === p.team) {
+    // 进攻跑位：拉开三条线
+    const lx = p.lane * 9, tz = clamp(ball.pos.z + ad * 8, -HL + 5, HL - 5);
+    const wob = Math.sin(S.time * .7 + p.num) * 2;
+    return seek(p, lx + wob, tz + (p.lane === 0 ? -ad * 2 : 0), base * .85);
+  }
+  // 防守 / 抢无主球
+  const mates = field(p.team).filter(q => !(q === S.ctrl && p.team === 0));
+  const chaser = nearestTo(field(p.team), ball.pos);
+  const humanChasing = p.team === 0 && chaser === S.ctrl;
+  const myChaser = humanChasing ? null : nearestTo(mates, ball.pos);
+  if (p === myChaser) {
+    const t = ball.pos.clone().addScaledVector(ball.vel, clamp(p.pos.distanceTo(ball.pos) / 12, 0, .6));
+    const d = p.pos.distanceTo(ball.pos);
+    seek(p, t.x, t.z, d > 5 ? base * 1.18 : base);
+    const o = ball.owner;
+    if (o && o.team !== p.team && d < 1.05 && p.tackleCD <= 0) {
+      p.tackleCD = .7 + Math.random() * .6;
+      let chance = D.tackle; if (o === S.ctrl && input.sprint) chance *= .8;
+      if (Math.random() < chance) steal(o, p, Math.random() < .55);
+    }
+    return;
+  }
+  // 盯人：站在对手和自己球门之间
+  const gz = ownZ(p.team);
+  const opps = field(1 - p.team).filter(o => o !== ball.owner).sort((a, b) => Math.abs(a.pos.z - gz) - Math.abs(b.pos.z - gz));
+  const others = mates.filter(q => q !== myChaser).sort((a, b) => a.lane - b.lane);
+  const idx = others.indexOf(p);
+  const o = opps[idx] || opps[0];
+  if (!o) return seek(p, p.lane * 6, gz - Math.sign(gz) * 8, base);
+  const g = new V3(0, 0, gz).sub(o.pos).normalize();
+  seek(p, o.pos.x + g.x * 2, o.pos.z + g.z * 2, base * .95);
+}
+function aiCarry(p, dt) {
+  const D = S.diff[p.team], ad = Math.sign(attackZ(p.team));
+  const goal = new V3(clamp(p.pos.x * .3, -2, 2), 0, attackZ(p.team));
+  const dir = goal.clone().sub(p.pos).setY(0); const dist = dir.length(); dir.normalize();
+  let press = 99;
+  for (const o of T[1 - p.team]) {
+    if (o.role !== "gk") press = Math.min(press, o.pos.distanceTo(p.pos));
+  }
+  // 简单避让：沿垂直方向偏开最近的防守者
+  const near = nearestTo(field(1 - p.team), p.pos);
+  if (near) {
+    const v = near.pos.clone().sub(p.pos); const d = v.length();
+    if (d < 4 && v.dot(dir) > 0) { const side = Math.sign(dir.x * v.z - dir.z * v.x) || 1, k = (4 - d) / 4 * 1.4; const px = dir.z * side, pz = -dir.x * side; dir.x += px * k; dir.z += pz * k }
+  }
+  dir.normalize();
+  const sp = 6.0 * D.speed * .92;
+  p.want.copy(dir).multiplyScalar(sp);
+  if (S.state !== "play") return;
+  p.think -= dt; if (p.think > 0) return;
+  p.think = .3 + Math.random() * .35;
+  if (dist < 17 && (dist < 10 || Math.random() < D.shoot)) { shoot(p, clamp(.45 + dist / 35, .5, .92), 0); return }
+  if (press < 2.2 && Math.random() < .45) pass(p, dir.clone().add(new V3(rand(-1, 1), 0, -ad * .2)).normalize());
+}
+function aiKeeper(k, dt) {
+  const D = S.diff[k.team], gz = ownZ(k.team), sg = Math.sign(gz), baseZ = gz - sg * .9;
+  if (hasBall(k)) {
+    k.want.set(0, 0, 0); k.hold += dt;
+    if (k.hold > 1.0) {
+      k.hold = 0;
+      const mates = field(k.team); let best = null, bs = -1e9;
+      for (const q of mates) { let s = -q.pos.z * -sg * .3; const o = nearestTo(T[1 - k.team], q.pos); if (o) s += Math.min(6, o.pos.distanceTo(q.pos)) * 2; if (s > bs) { bs = s; best = q } }
+      const v = best.pos.clone().sub(k.pos).setY(0); const d = v.length(); v.normalize();
+      ball.pos.set(k.pos.x + v.x * .6, 1.0, k.pos.z + v.z * .6);
+      release(k); const sp = clamp(8 + d * .6, 10, 20); ball.vel.set(v.x * sp, 3 + d * .12, v.z * sp);
+      best.receive = 2.5; if (k.team === 0) { S.ctrl = best; S.switchCD = 1 }
+      sfx.kick(.6);
+    }
+    return;
+  }
+  k.hold = 0;
+  let tx = clamp(ball.pos.x * .35, -GW + .5, GW - .5), tz = baseZ, sp = 4.5;
+  const v = ball.vel;
+  if (!ball.owner && v.z * sg > 4) {
+    const t = (baseZ - ball.pos.z) / v.z;
+    if (t > 0 && t < 1.8 && S.shotClock > D.gkReact) {
+      const px = ball.pos.x + v.x * t;
+      if (Math.abs(px) < GW + 1.5) {
+        tx = clamp(px, -GW - .2, GW + .2); sp = D.gkSpeed;
+        if (Math.abs(px - k.pos.x) > .8 && k.dive <= 0 && t < .55) { k.dive = .8; k.diveSide = Math.sign(px - k.pos.x) }
+      }
+    }
+  } else if (!ball.owner && Math.abs(ball.pos.z - gz) < 8 && Math.abs(ball.pos.x) < 7 && ball.vel.length() < 9) { tx = ball.pos.x; tz = ball.pos.z; sp = 6 }
+  else if (ball.owner && ball.owner.team !== k.team && Math.abs(ball.pos.z - gz) < 10) {
+    // 封角度：出来一点
+    const out = clamp((10 - Math.abs(ball.pos.z - gz)) * .25, 0, 2.2);
+    tx = clamp(ball.pos.x * .5, -GW, GW); tz = gz - sg * (0.9 + out);
+  }
+  if (k.dive > 0) sp = D.gkSpeed * 1.25;
+  seek(k, tx, tz, sp);
+}
+
+// ======================================================================= 物理
+function movePlayers(dt) {
+  for (const p of players) {
+    p.cd -= dt; p.tackleCD -= dt; p.kick -= dt; p.dive -= dt;
+    if (p.stun > 0) { p.stun -= dt; p.want.set(0, 0, 0) }
+    if (p.slide > 0) {
+      p.slide -= dt; const s = 9.5 * Math.min(1, p.slide / .25 + .2);
+      p.vel.copy(p.slideDir).multiplyScalar(s);
+      // 铲球判定
+      const d = Math.hypot(ball.pos.x - p.pos.x - p.slideDir.x * .5, ball.pos.z - p.pos.z - p.slideDir.z * .5);
+      if (d < 1.0 && ball.pos.y < .8) {
+        const o = ball.owner;
+        if (o && o.team !== p.team) { if (o.role !== "gk") { steal(o, p, false); ball.vel.set(p.slideDir.x * 6, 1, p.slideDir.z * 6) } }
+        else if (!o) { ball.vel.set(p.slideDir.x * 7 + ball.vel.x * .2, .8, p.slideDir.z * 7 + ball.vel.z * .2); ball.last = p.team; p.cd = .15 }
+      }
+      if (p.slide <= 0) p.stun = .3;
+    } else {
+      const k = 1 - Math.exp(-dt * (p.stun > 0 ? 4 : 9));
+      p.vel.x += (p.want.x - p.vel.x) * k; p.vel.z += (p.want.z - p.vel.z) * k;
+    }
+    p.pos.addScaledVector(p.vel, dt);
+    p.pos.x = clamp(p.pos.x, -HW - 2, HW + 2); p.pos.z = clamp(p.pos.z, -HL - 1.5, HL + 1.5);
+    const sp = Math.hypot(p.vel.x, p.vel.z);
+    if (sp > .4 && p.slide <= 0) {
+      const target = Math.atan2(p.vel.x, p.vel.z);
+      let da = target - p.face; da = Math.atan2(Math.sin(da), Math.cos(da));
+      const rate = hasBall(p) ? 9 : 12; p.face += clamp(da, -rate * dt, rate * dt);
+    }
+  }
+  // 互相推开
+  for (let i = 0; i < players.length; i++) for (let j = i + 1; j < players.length; j++) {
+    const a = players[i], b = players[j]; const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz);
+    if (d < .62 && d > 1e-4) { const push = (.62 - d) / 2; a.pos.x -= dx / d * push; a.pos.z -= dz / d * push; b.pos.x += dx / d * push; b.pos.z += dz / d * push }
+  }
+}
+let touchT = 0;
+function stepBall(dt) {
+  const o = ball.owner;
+  if (o) {
+    if (o.role === "gk") { const f = dirOf(o.face); ball.pos.set(o.pos.x + f.x * .35, 1.05, o.pos.z + f.z * .35); ball.vel.copy(o.vel); return }
+    // 运球：球在脚前，随步子一推一推
+    const f = dirOf(o.face), sp = Math.hypot(o.vel.x, o.vel.z);
+    const reach = .55 + .3 * Math.abs(Math.sin(o.anim * .5)) * Math.min(1, sp / 6);
+    const tx = o.pos.x + f.x * reach, tz = o.pos.z + f.z * reach;
+    const k = 1 - Math.exp(-dt * 16);
+    const px = ball.pos.x, pz = ball.pos.z;
+    ball.pos.x += (tx - ball.pos.x) * k; ball.pos.z += (tz - ball.pos.z) * k; ball.pos.y = BR;
+    ball.vel.set((ball.pos.x - px) / dt, 0, (ball.pos.z - pz) / dt);
+    touchT -= dt; if (sp > 3 && touchT <= 0 && o.team === 0) { touchT = 6.5 / Math.max(sp, 1) * .5; sfx.touch() }
+    return;
+  }
+  const v = ball.vel;
+  v.y -= 9.8 * dt;
+  const spd = v.length(); v.multiplyScalar(1 - .012 * spd * dt);
+  const prev = ball.pos.clone();
+  ball.pos.addScaledVector(v, dt);
+  if (ball.pos.y < BR) {
+    ball.pos.y = BR;
+    if (v.y < -1.6) { v.y = -v.y * .5; v.x *= .85; v.z *= .85 } else {
+      v.y = 0; const h = Math.hypot(v.x, v.z), nh = Math.max(0, h - 2.2 * dt) * Math.exp(-.35 * dt);
+      if (h > 0) { v.x *= nh / h; v.z *= nh / h }
+    }
+  }
+  // 门柱和横梁
+  for (const s of [-1, 1]) {
+    const gz = s * HL;
+    for (const sx of [-GW, GW]) {
+      const dx = ball.pos.x - sx, dz = ball.pos.z - gz, d = Math.hypot(dx, dz);
+      if (d < BR + POST && ball.pos.y < GH + POST) { const nx = dx / d, nz = dz / d, vn = v.x * nx + v.z * nz; if (vn < 0) { v.x -= 1.6 * vn * nx; v.z -= 1.6 * vn * nz; ball.pos.x = sx + nx * (BR + POST); ball.pos.z = gz + nz * (BR + POST); sfx.post() } }
+    }
+    if (Math.abs(ball.pos.x) < GW) {
+      const dy = ball.pos.y - GH, dz = ball.pos.z - gz, d = Math.hypot(dy, dz);
+      if (d < BR + POST) { const ny = dy / d, nz = dz / d, vn = v.y * ny + v.z * nz; if (vn < 0) { v.y -= 1.6 * vn * ny; v.z -= 1.6 * vn * nz; ball.pos.y = GH + ny * (BR + POST); ball.pos.z = gz + nz * (BR + POST); sfx.post() } }
+    }
+  }
+  // 网
+  if (ball.inNet) {
+    const s = Math.sign(ball.pos.z), lim = HL + GD - BR;
+    let hit = false;
+    if (Math.abs(ball.pos.z) > lim) { ball.pos.z = s * lim; v.z = -v.z * .1; v.x *= .4; v.y *= .4; hit = true }
+    if (Math.abs(ball.pos.x) > GW - BR) { ball.pos.x = Math.sign(ball.pos.x) * (GW - BR); v.x = -v.x * .1; hit = true }
+    if (ball.pos.y > GH - BR) { ball.pos.y = GH - BR; v.y = -Math.abs(v.y) * .1; hit = true }
+    if (Math.abs(ball.pos.z) < HL + BR) { ball.pos.z = s * (HL + BR); v.z = Math.abs(v.z) * s * .2 }
+    if (hit && !ball.netHit) { ball.netHit = true; sfx.net(); shakeNet(s, ball.pos.x, ball.pos.y) }
+  }
+}
+function possession() {
+  if (ball.owner || ball.inNet) return;
+  const sp = ball.vel.length();
+  let best = null, bd = 1e9;
+  for (const p of players) {
+    if (p.stun > 0 || p.cd > 0 || p.slide > 0) continue;
+    const gk = p.role === "gk";
+    if (gk && Math.abs(ball.pos.z - ownZ(p.team)) > 9) continue;
+    const reach = gk ? (p.dive > 0 ? 1.7 : 1.0) : .75, hmax = gk ? (p.dive > 0 ? 2.6 : 2.3) : .75;
+    const d = Math.hypot(ball.pos.x - p.pos.x, ball.pos.z - p.pos.z);
+    if (d < reach && ball.pos.y < hmax && d < bd) { bd = d; best = p }
+  }
+  if (!best) return;
+  if (best.role === "gk") {
+    const catchP = sp < 14 ? 1 : sp < 20 ? .7 : .45;
+    if (Math.random() < catchP) { ball.owner = best; ball.last = best.team; best.hold = 0; sfx.tackle(); if (S.shotTeam === 1 - best.team && S.shotClock < 2) toast(best.team === 0 ? "好扑！" : "被扑出", best.team === 0 ? "#5CF08A" : "#8fe3ff", "", 1000); }
+    else { const sg = Math.sign(ownZ(best.team)); ball.vel.set(Math.sign(ball.pos.x - best.pos.x || 1) * rand(3, 6), rand(2, 4), -sg * Math.abs(ball.vel.z) * .3); best.cd = .5; ball.last = best.team; sfx.tackle(); toast("扑救！", "#8fe3ff", "", 900) }
+    S.shotClock = 9; return;
+  }
+  if (sp > 17 && Math.random() < .55) { ball.vel.multiplyScalar(-.25); ball.vel.y = 2; best.cd = .3; ball.last = best.team; sfx.tackle(); return }
+  ball.owner = best; ball.last = best.team; best.receive = 0; sfx.touch();
+  if (best.team === 0) { S.ctrl = best; S.switchCD = .5 }
+}
+function rules() {
+  const x = ball.pos.x, z = ball.pos.z;
+  if (ball.inNet) return;
+  if (Math.abs(z) > HL + BR * .5) {
+    if (Math.abs(x) < GW - BR * .3 && ball.pos.y < GH) { goal(z < 0 ? 0 : 1); return }
+    const def = z < 0 ? 1 : 0;     // 守这一端的球队
+    if (ball.last === def) restart(1 - def, new V3(Math.sign(x || 1) * (HW - .4), 0, Math.sign(z) * (HL - .4)), "角球");
+    else restart(def, null, "球门球");
+    return;
+  }
+  if (Math.abs(x) > HW + BR) restart(1 - ball.last, new V3(Math.sign(x) * (HW - .3), 0, clamp(z, -HL + 1, HL - 1)), "界外球");
+}
+function restart(team, pos, label) {
+  let taker;
+  if (!pos) { taker = gkOf(team); taker.pos.set(0, 0, ownZ(team) - Math.sign(ownZ(team)) * 1.5) }
+  else { taker = nearestTo(field(team), pos); taker.pos.copy(pos) }
+  taker.vel.set(0, 0, 0); taker.stun = 0; taker.cd = 0;
+  taker.face = Math.atan2(-taker.pos.x * .3, attackZ(team) - taker.pos.z);
+  ball.vel.set(0, 0, 0); ball.owner = taker; ball.last = team;
+  for (const o of T[1 - team]) { const d = o.pos.distanceTo(taker.pos); if (d < 4) o.pos.add(o.pos.clone().sub(taker.pos).setY(0).normalize().multiplyScalar(4 - d)) }
+  if (team === 0 && taker.role !== "gk") S.ctrl = taker;
+  S.state = "dead"; S.deadT = .9; S.charging = false;
+  sfx.whistle(.2); toast(label, "#ffffff", team === 0 ? "我方球权" : "对方球权", 900);
+}
+function goal(team) {
+  ball.inNet = true; ball.netHit = false; ball.owner = null;
+  S.score[team]++; updateScore();
+  S.state = "goal"; S.goalT = 3; S.charging = false;
+  if (team === 0) { toast("GOAL!", "#FFD34D", "漂亮的进球", 2400); sfx.cheer(); confetti(-HL); buzz([30, 40, 80]) }
+  else { toast("失球", "#FF8A7A", "蓝队得分", 2000); sfx.groan() }
+  setTimeout(() => sfx.whistle(), 400);
+}
+
+// ======================================================================= 每帧
+function update(dt) {
+  readInput();
+  if (S.state === "menu" || S.state === "end") { idleAnim(dt); return }
+  if (S.state === "play") { S.time -= dt; if (S.time <= 0) { S.time = 0; endMatch() } }
+  S.shotClock += dt; S.switchCD -= dt;
+  // 自动换人：球不在我方脚下时，换成离球最近的
+  if (S.state === "play" && !(ball.owner && ball.owner.team === 0) && S.switchCD <= 0) {
+    const n = nearestTo(field(0), ball.pos);
+    if (n && n !== S.ctrl && n.pos.distanceTo(ball.pos) + 2 < S.ctrl.pos.distanceTo(ball.pos) && S.ctrl.slide <= 0) { S.ctrl = n; S.switchCD = .4 }
+  }
+  if (S.charging) { S.power = Math.min(1, S.power + dt / .85); if (!hasBall(S.ctrl)) S.charging = false }
+
+  const frozen = S.state === "dead" || S.state === "goal";
+  if (S.state === "dead") { S.deadT -= dt; if (S.deadT <= 0 && !S.charging) S.state = "play" }
+  if (S.state === "goal") { S.goalT -= dt; if (S.goalT <= 0) { kickoff(S.score[0] + S.score[1] > 0 && ball.pos.z < 0 ? 1 : 0); return } }
+
+  // 意图
+  for (const p of players) {
+    if (S.state === "goal") { p.want.set(0, 0, 0); continue }
+    if (p === S.ctrl) {
+      let sp = 6.3;
+      const moving = Math.hypot(input.x, input.z) > .1;
+      if (input.sprint && moving && S.stamina > .02) { sp = 8.4; S.stamina = Math.max(0, S.stamina - dt * .32) } else S.stamina = Math.min(1, S.stamina + dt * .14);
+      if (hasBall(p)) sp *= .93;
+      if (S.charging) sp *= .7;
+      p.want.set(input.x * sp, 0, input.z * sp);
+      if (S.state === "dead" && hasBall(p)) p.want.set(0, 0, 0);
+      if (S.state === "dead" && hasBall(p) && moving) p.face = Math.atan2(input.x, input.z);
+    } else if (frozen && hasBall(p)) p.want.set(0, 0, 0);
+    else if (p.role === "gk") aiKeeper(p, dt);
+    else aiField(p, dt);
+    if (S.state === "dead" && hasBall(p) && p !== S.ctrl) { p.think = Math.min(p.think, .2) }
+  }
+  if (S.state === "dead") {
+    // 定位球：只允许持球人转身，其他人慢慢跑位
+    for (const p of players) if (!hasBall(p)) p.want.multiplyScalar(.6);
+  }
+  movePlayers(dt);
+  if (S.state === "dead") { for (const p of players) if (hasBall(p)) { p.vel.set(0, 0, 0) } }
+  stepBall(dt);
+  if (S.state === "play") { possession(); rules() }
+  else if (S.state === "goal") { /* 球在网里 */ }
+  // AI 发定位球
+  if (S.state === "dead" && S.deadT <= 0 && ball.owner && ball.owner.team === 1) S.state = "play";
+  updateNets(dt);
+  $("clock").textContent = `${Math.floor(S.time / 60)}:${String(Math.floor(S.time % 60)).padStart(2, "0")}`;
+  $("stam").style.width = (S.stamina * 100) + "%";
+  $("bShoot").textContent = S.ctrl && hasBall(S.ctrl) ? "射门" : "铲球";
+  $("bPass").textContent = S.ctrl && hasBall(S.ctrl) ? "传球" : "换人";
+}
+function idleAnim(dt) { for (const p of players) { p.want.set(0, 0, 0) } movePlayers(dt) }
+
+// ======================================================================= 画面
+const tmpV = new V3();
+function render(dt) {
+  for (const p of players) {
+    const m = p.m, sp = Math.hypot(p.vel.x, p.vel.z);
+    p.anim += sp * dt * 2.1;
+    m.root.position.set(p.pos.x, 0, p.pos.z);
+    m.root.rotation.y = p.face;
+    const amp = Math.min(1, sp / 6) * .85;
+    let lx = Math.sin(p.anim) * amp, rx = -Math.sin(p.anim) * amp;
+    if (p.kick > 0) rx = -1.4 * Math.sin((1 - p.kick / .28) * Math.PI);
+    m.legL.rotation.x = lx; m.legR.rotation.x = rx;
+    m.armL.rotation.x = -lx * .8; m.armR.rotation.x = -rx * .8;
+    m.body.position.y = Math.abs(Math.sin(p.anim)) * .05 * amp;
+    // 铲球 / 扑救 / 倒地
+    let tiltX = 0, tiltZ = 0, lift = 0;
+    if (p.slide > 0) { tiltX = -1.2; lift = -.2; m.legR.rotation.x = -1.2; m.legL.rotation.x = -.6 }
+    if (p.role === "gk") {
+      if (p.dive > 0) { const k = Math.sin((1 - p.dive / .8) * Math.PI); tiltZ = -p.diveSide * 1.25 * Math.min(1, (1 - p.dive / .8) * 3) * (p.face > 1.5 ? -1 : 1); lift = k * .5; m.armL.rotation.x = m.armR.rotation.x = -2.9 }
+      else if (hasBall(p)) { m.armL.rotation.x = m.armR.rotation.x = -1.3 }
+      else { m.armL.rotation.z = -.5; m.armR.rotation.z = .5 }
+    }
+    if (p.stun > 0 && p.slide <= 0 && p.role !== "gk") tiltX = .25;
+    m.root.rotation.x = lerp(m.root.rotation.x, tiltX, .35); m.root.rotation.z = lerp(m.root.rotation.z, tiltZ, .3);
+    m.root.position.y = lift;
+  }
+  ballMesh.position.copy(ball.pos);
+  const bs = Math.hypot(ball.vel.x, ball.vel.z);
+  if (bs > .05) { const ax = tmpV.set(ball.vel.z, 0, -ball.vel.x).normalize(); ballMesh.rotateOnWorldAxis(ax, bs * dt / BR) }
+  // 标记
+  const c = S.ctrl;
+  ring.visible = arrow.visible = !!c && S.state !== "menu";
+  if (c) {
+    ring.position.set(c.pos.x, .03, c.pos.z);
+    const f = dirOf(c.face); arrow.position.set(c.pos.x + f.x * .95, .06, c.pos.z + f.z * .95); arrow.rotation.set(Math.PI / 2, c.face, 0, "YXZ");
+    marker.position.set(c.pos.x, 2.35 + Math.sin(performance.now() / 200) * .06, c.pos.z); marker.visible = ring.visible;
+  }
+  // 蓄力条
+  const pw = $("power");
+  if (S.charging && c) { tmpV.set(c.pos.x, 2.2, c.pos.z).project(camera); pw.hidden = false; pw.style.left = ((tmpV.x + 1) / 2 * innerWidth) + "px"; pw.style.top = ((1 - tmpV.y) / 2 * innerHeight - 10) + "px"; pw.firstChild.style.width = (S.power * 100) + "%" }
+  else pw.hidden = true;
+  // 彩带
+  if (confT > 0) {
+    confT -= dt;
+    for (let i = 0; i < CONF; i++) { confVel[i * 3 + 1] -= 3 * dt; for (let k = 0; k < 3; k++) confPos[i * 3 + k] += confVel[i * 3 + k] * dt; confVel[i * 3] += Math.sin(confT * 6 + i) * dt }
+    confGeo.attributes.position.needsUpdate = true; if (confT <= 0) conf.visible = false;
+  }
+  // 镜头：跟球，从我方半场斜上方看向对方球门
+  const focus = ball.owner ? tmpV.copy(ball.owner.pos) : tmpV.copy(ball.pos);
+  const fx = clamp(focus.x, -HW + 4, HW - 4), fz = clamp(focus.z, -HL + 5, HL - 3);
+  const kf = 1 - Math.exp(-dt * 3.2);
+  S.camF.x += (fx - S.camF.x) * kf; S.camF.z += (fz - S.camF.z) * kf;
+  if (S.state === "menu") { const a = performance.now() / 9000; camera.position.set(Math.sin(a) * 34, 20, Math.cos(a) * 40); camera.lookAt(0, 0, 0) }
+  else {
+    const portrait = innerWidth < innerHeight;
+    const hgt = portrait ? 17 : 14, back = portrait ? 13 : 15;
+    camera.position.set(S.camF.x * .7, hgt, S.camF.z + back);
+    camera.lookAt(S.camF.x * .85, 0, S.camF.z - (portrait ? 3 : 4));
+  }
+  renderer.render(scene, camera);
+  drawMini();
+}
+const mini = $("mini").getContext("2d");
+function drawMini() {
+  const w = 124, h = 184, sx = w / (HW * 2 + 2), sz = h / (HL * 2 + 2), X = x => (x + HW + 1) * sx, Z = z => (z + HL + 1) * sz;
+  mini.clearRect(0, 0, w, h);
+  mini.strokeStyle = "rgba(255,255,255,.5)"; mini.lineWidth = 1.5;
+  mini.strokeRect(X(-HW), Z(-HL), HW * 2 * sx, HL * 2 * sz);
+  mini.beginPath(); mini.moveTo(X(-HW), Z(0)); mini.lineTo(X(HW), Z(0)); mini.stroke();
+  mini.strokeRect(X(-GW), Z(-HL) - 3, GW * 2 * sx, 3); mini.strokeRect(X(-GW), Z(HL), GW * 2 * sx, 3);
+  for (const p of players) { mini.fillStyle = p.team === 0 ? "#ff6a5e" : "#5d9bff"; if (p === S.ctrl) { mini.fillStyle = "#FFD34D" } mini.beginPath(); mini.arc(X(p.pos.x), Z(p.pos.z), p === S.ctrl ? 5 : 4, 0, 6.3); mini.fill() }
+  mini.fillStyle = "#fff"; mini.beginPath(); mini.arc(X(ball.pos.x), Z(ball.pos.z), 3.2, 0, 6.3); mini.fill();
+}
+
+// ======================================================================= 启动
+$("go").onclick = newMatch; $("again").onclick = newMatch;
+const setMuteLabel = () => $("mute").textContent = muted ? "声音 关" : "声音 开";
+$("mute").onclick = () => { muted = !muted; store.set("muted", muted); setMuteLabel(); if (master) master.gain.value = muted ? 0 : .9 };
+setMuteLabel();
+$("record").textContent = S.wins ? `已赢 ${S.wins} 场 · 下一场是第 ${S.level} 场` : "每赢一场，对手都会变强";
+resize();
+kickoff(0); S.state = "menu";
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.04, (now - last) / 1000); last = now;
+  const sub = 2; for (let i = 0; i < sub; i++) update(dt / sub);
+  render(dt);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__pd = { S, T, ball, players };
+</script>
+</body>
+</html>
