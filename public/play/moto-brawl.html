@@ -102,7 +102,6 @@ tr.me td{color:#ffb21f;font-weight:800}
     <div class="panel stat"><div class="k">圈数</div><div class="v"><span id="lapv">1</span><small id="lapsv">/2</small></div></div>
     <div class="panel stat"><div class="k">用时</div><div class="v" id="timev">0:00.0</div></div>
     <div class="panel stat"><div class="k">击倒</div><div class="v" id="kov">0</div></div>
-    <div class="panel stat"><div class="k">金币</div><div class="v" id="coinv" style="color:#ffd21f">0</div></div>
   </div>
   <div id="fx"></div>
   <div id="track"></div>
@@ -128,7 +127,7 @@ tr.me td{color:#ffb21f;font-weight:800}
       <div><span class="ol">圈数</span><span class="seg" id="optLaps"><button data-v="1">1 圈</button><button data-v="2" class="on">2 圈</button><button data-v="3">3 圈</button></span></div>
       <div><span class="ol">难度</span><span class="seg" id="optDiff"><button data-v="0">简单</button><button data-v="1" class="on">普通</button><button data-v="2">困难</button></span></div>
     </div>
-    <div class="sec">道具与陷阱</div>
+    <div class="sec">路上道具</div>
     <div class="legend" id="legend"></div>
     <button class="big" id="startBtn">开始比赛 ▶</button>
     <div class="help">
@@ -586,7 +585,7 @@ function sfx(type){if(!AC||muted)return;const t=AC.currentTime;
   else if(type==='nitro'){const f=noise(.5,500,2,.35,'bandpass');f.frequency.exponentialRampToValueAtTime(2500,t+.4);}}
 
 /* ================= 更新 ================= */
-function crash(msg,dir,loss){if(P.crashT>0)return;if(P.shieldT>0&&loss!==0){P.shieldT=0;P.speed*=.55;P.shake=.6;sfx('shield');showMsg('护盾抵挡!','#2fe3ff');return;}P.crashT=2;P.crashDir=dir||1;P.crashSlide=1;P.hp=Math.max(0,P.hp-(loss==null?25:loss));P.shake=1;P.flash=1;P.boost=false;sfx('crash');showMsg(msg,'#ff5050');}
+function crash(msg,dir,loss){if(P.crashT>0)return;if(P.shieldT>0&&loss!==0){P.shieldT=0;P.speed*=.55;P.shake=.6;sfx('shield');showMsg('防护罩挡住了!','#2fe3ff');return;}P.crashT=2;P.crashDir=dir||1;P.crashSlide=1;P.hp=Math.max(0,P.hp-(loss==null?25:loss));P.shake=1;P.flash=1;P.boost=false;sfx('crash');showMsg(msg,'#ff5050');}
 function respawn(){P.spinT=0;P.slideT=0;if(Math.abs(P.x)>.85)P.x=Math.sign(P.x)*.55;P.speed=0;P.invT=2;P.steer=0;if(P.hp<=0)P.hp=70;}
 function knock(r,dir){r.crashT=3;r.crashDir=dir;r.rot=0;r.hp=0;r.pose=0;r.spinT=0;r.lastTrap=null;say(r,pickM(SAY.ko));}
 function attack(dir){if(P.atkCd>0||P.crashT>0||state!=='race')return;P.pose=dir<0?1:2;P.poseT=.26;P.atkCd=.42;
@@ -602,24 +601,13 @@ const SAY={atk:['吃我一拳!','让开!','滚下去!','看招!','慢死了!','�
 function say(r,t){r.say=t;r.sayT=1.5;}
 function addItem(i,type,x){if(i<0||i>=N)return;const it={item:true,type,d:ITEM[type],z:i*SEG+SEG*.5,x,active:true,resp:0,fly:null,seg:null,id:items.length};place(it);items.push(it);}
 function addDecal(i,type,x){const len=DL[type];if(i<0||i+len>=N)return;const d={decal:true,type,x,z:i*SEG,len,first:i,w:DW[type],id:items.length,active:true,cd:0};segs[i+len-1].decals.push(d);items.push(d);}
-function genItems(m){items=[];R=rng(m.seed+99);const lanes=[-2/3,0,2/3],slip=m.key==='snow'?'ice':m.key==='desert'?'sand':'oil';
-  for(let i=60;i<N-30;i+=Math.floor(rr(16,30))){const x=pick(lanes)+rr(-.1,.1),t=R();
-    if(t<.2){for(let k=0;k<5;k++)addItem(i+k*2,'coin',x);}
-    else if(t<.3)addItem(i,'n2',x);
-    else if(t<.37)addItem(i,'med',x);
-    else if(t<.41)addItem(i,'shield',x);
-    else if(t<.45)addItem(i,'bat',x);
-    else if(t<.55)addDecal(i,'boost',x);
-    else if(t<.66){addDecal(i,slip,x);}
-    else if(t<.73)addDecal(i,'hole',x);
-    else if(t<.79)addDecal(i,'spike',x);
-    else if(t<.86){addItem(i,'block',x);addItem(i-3,'cone',x-.38);addItem(i-3,'cone',x+.38);}
-    else if(t<.93){for(let k=0;k<3;k++)addItem(i+k*2,'cone',x+(k-1)*.25);}}}
+function genItems(m){items=[];R=rng(m.seed+99);const lanes=[-2/3,0,2/3];
+  for(let i=60;i<N-30;i+=Math.floor(rr(22,38))){const x=pick(lanes)+rr(-.1,.1);if(R()<.62)addDecal(i,'boost',x);else addItem(i,'shield',x);}}
 function updItems(dt){for(const o of items){if(o.fly){o.fly.t+=dt;if(o.fly.t>1.3)o.fly=null;}if(!o.active&&o.resp&&T>o.resp){o.active=true;o.resp=0;}}}
 function knockItem(o,dir){o.active=false;o.fly={t:0,vx:dir*rm(.6,1.2),vy:rm(1.5,2.4),rot:dir*rm(4,9)};o.resp=T+20;}
 function trapPlayer(type){
   if(type==='boost'){P.padT=1.8;sfx('nitro');showMsg('加速带!','#ffb21f',700);burst(W/2,H*.8,'#ffb21f');return;}
-  if(P.shieldT>0&&type!=='sand'&&type!=='cone'){P.shieldT=0;showMsg('护盾抵挡!','#2fe3ff');sfx('shield');return;}
+  if(P.shieldT>0&&type!=='sand'&&type!=='cone'){P.shieldT=0;showMsg('防护罩挡住了!','#2fe3ff');sfx('shield');return;}
   switch(type){
     case 'oil':P.spinT=1.4;P.speed*=.85;showMsg('踩到油渍 打滑!','#ff9d3a');sfx('skid');break;
     case 'ice':P.slideT=1.3;P.slideV=P.steer*.5+(Math.random()<.5?-1:1)*.45;showMsg('冰面打滑!','#9fdcff');sfx('skid');break;
@@ -633,7 +621,7 @@ function pickup(type){sfx(type==='coin'?'coin':'pick');
   const c={n2:'#2fe3ff',med:'#2fd17a',shield:'#7fe9ff',bat:'#ffb21f',coin:'#ffd21f'}[type];burst(W/2,H*.75,c);
   if(type==='n2'){P.nitro=Math.min(100,P.nitro+45);showMsg('+氮气','#2fe3ff',700);}
   else if(type==='med'){P.hp=Math.min(100,P.hp+35);showMsg('+体力','#2fd17a',700);}
-  else if(type==='shield'){P.shieldT=8;showMsg('护盾 8 秒','#7fe9ff',900);}
+  else if(type==='shield'){P.shieldT=8;showMsg('防护罩 8 秒','#7fe9ff',900);}
   else if(type==='bat'){P.weapon=5;showMsg('获得铁棍 ×5 · 出拳威力大增','#ffb21f',1200);}
   else if(type==='coin')P.coins++;}
 function handleItems(ps){
@@ -705,7 +693,7 @@ function updateRivals(dt,menu){
       if(r.spinT>0){r.x+=Math.sin(T*10+r.sk)*dt*.7;r.speed=Math.max(0,r.speed-MAXSPD*.25*dt);}
       if(!menu){rivalTraps(r,rs);if(state==='race'&&!r.pose&&near>250&&near<1400&&Math.random()<dt*.22){r.pose=4;r.poseT=1;say(r,pickM(SAY.taunt));}}
       if(!menu&&state==='race'&&raceT>5&&P.hitCd<=0&&Math.abs(near)<280&&r.atkCd<=0&&P.crashT<=0&&P.invT<=0){const d=P.x-r.x;
-        if(Math.abs(d)>.07&&Math.abs(d)<.55&&Math.random()<dt*2.2*D.aggr){r.pose=d<0?1:2;r.poseT=.26;r.atkCd=rm(1.3,2.8)/D.aggr;P.hitCd=1.1/D.aggr;say(r,pickM(SAY.atk));if(P.shieldT>0){showMsg('护盾格挡!','#2fe3ff',600);sfx('shield');}else{P.hp-=rm(6,11)*D.dmg;P.x+=Math.sign(d)*.08;P.flash=.6;P.shake=.45;P.hurtT=.35;sfx('hit');}
+        if(Math.abs(d)>.07&&Math.abs(d)<.55&&Math.random()<dt*2.2*D.aggr){r.pose=d<0?1:2;r.poseT=.26;r.atkCd=rm(1.3,2.8)/D.aggr;P.hitCd=1.1/D.aggr;say(r,pickM(SAY.atk));if(P.shieldT>0){showMsg('防护罩挡住了!','#2fe3ff',600);sfx('shield');}else{P.hp-=rm(6,11)*D.dmg;P.x+=Math.sign(d)*.08;P.flash=.6;P.shake=.45;P.hurtT=.35;sfx('hit');}
           if(P.hp<=0){P.hp=0;crash('你被 '+r.name+' 击倒!',Math.sign(d),0);}}}
       if(!menu&&Math.abs(near)<170&&Math.abs(P.x-r.x)<.19&&P.crashT<=0){const s=Math.sign(P.x-r.x)||1;P.x+=s*.012;r.x-=s*.012;}
       for(const o of rs.objs)if(o.car&&r.speed>o.speed&&U.overlap(r.x,.17,o.x,o.d.cw,.9)){if(!menu&&r.speed-o.speed>MAXSPD*.3&&r.invT<=0)knock(r,r.x<o.x?-1:1);else r.speed=o.speed*.85;break;}
@@ -866,11 +854,11 @@ function setCount(v){const e=$('count');e.textContent=v;e.classList.remove('pop'
 const dots=[];
 function buildDots(){const tr=$('track');tr.innerHTML='';dots.length=0;for(let i=0;i<8;i++){const d=document.createElement('div');d.className='dot'+(i===0?' me':'');d.style.background=SKINS[i].col;tr.appendChild(d);dots.push(d);}}
 function currentPlace(){if(P.place)return P.place;let p=1;for(const r of rivals)if(r.dist-PLAYERZ>P.dist)p++;return p;}
-function fxChips(){const c=[];if(P.shieldT>0)c.push(['护盾 '+Math.ceil(P.shieldT)+'s','#2fe3ff']);if(P.weapon>0)c.push(['铁棍 ×'+P.weapon,'#ffb21f']);if(P.padT>0)c.push(['加速带','#ff9d1f']);if(P.flatT>0)c.push(['爆胎 '+Math.ceil(P.flatT)+'s','#ff5050']);if(P.spinT>0||P.slideT>0)c.push(['打滑!','#c9a0ff']);return c.map(([t,col])=>`<span class="chip" style="color:${col};border-color:${col}">${t}</span>`).join('');}
+function fxChips(){const c=[];if(P.shieldT>0)c.push(['防护罩 '+Math.ceil(P.shieldT)+'s','#2fe3ff']);if(P.weapon>0)c.push(['铁棍 ×'+P.weapon,'#ffb21f']);if(P.padT>0)c.push(['加速带','#ff9d1f']);if(P.flatT>0)c.push(['爆胎 '+Math.ceil(P.flatT)+'s','#ff5050']);if(P.spinT>0||P.slideT>0)c.push(['打滑!','#c9a0ff']);return c.map(([t,col])=>`<span class="chip" style="color:${col};border-color:${col}">${t}</span>`).join('');}
 function hud(){if(state==='menu'||state==='loading')return;
   const sp=P.speed/MAXSPD;setT('spd',String(Math.round(sp*240)));const gi=P.speed<30?'N':String(gearOf(sp));setT('gear',gi);
   const lo=GEARS[gearOf(sp)-1],hi=GEARS[gearOf(sp)];setW('rpmb',P.speed<30?8:U.clamp((sp-lo)/(hi-lo),0,1)*100);
-  setT('posv',String(currentPlace()));setT('lapv',String(Math.min(laps,Math.floor(P.dist/L)+1)));setT('timev',fmt(P.finT||raceT));setT('kov',String(P.ko));setT('coinv',String(P.coins));const fx=fxChips();if(hc.fx!==fx){hc.fx=fx;$('fx').innerHTML=fx;}
+  setT('posv',String(currentPlace()));setT('lapv',String(Math.min(laps,Math.floor(P.dist/L)+1)));setT('timev',fmt(P.finT||raceT));setT('kov',String(P.ko));const fx=fxChips();if(hc.fx!==fx){hc.fx=fx;$('fx').innerHTML=fx;}
   setW('hpb',U.clamp(P.hp,0,100));setW('nb',P.nitro);
   dots[0].style.left=(U.clamp(P.dist/RACE,0,1)*100).toFixed(2)+'%';rivals.forEach((r,i)=>dots[i+1].style.left=(U.clamp((r.dist-PLAYERZ)/RACE,0,1)*100).toFixed(2)+'%');}
 
@@ -882,7 +870,7 @@ function setPause(v){if(v){state='pause';$('pause').classList.remove('hidden');}
 function toMenu(){state='menu';$('hud').classList.add('hidden');$('touch').classList.add('hidden');$('result').classList.add('hidden');$('pause').classList.add('hidden');$('menu').classList.remove('hidden');resetRace();}
 function showResult(){state='result';const list=[{name:'你',me:true,fin:P.finT,prog:P.dist}];rivals.forEach(r=>list.push({name:r.name,fin:r.fin,prog:r.dist-PLAYERZ}));
   list.sort((a,b)=>{if(a.fin&&b.fin)return a.fin-b.fin;if(a.fin)return -1;if(b.fin)return 1;return b.prog-a.prog;});
-  $('rPlace').textContent='第 '+P.place+' 名';$('rSub').textContent=`${MAP.name} · ${laps}圈 · 用时 ${fmt(P.finT)} · 击倒 ${P.ko} 人 · 金币 ${P.coins}`;
+  $('rPlace').textContent='第 '+P.place+' 名';$('rSub').textContent=`${MAP.name} · ${laps}圈 · 用时 ${fmt(P.finT)} · 击倒 ${P.ko} 人`;
   $('rTable').innerHTML=list.map((x,i)=>`<tr class="${x.me?'me':''}"><td>${i+1}</td><td>${x.name}</td><td>${x.fin?fmt(x.fin):'剩余 '+Math.max(0,(RACE-x.prog)/L*100/laps).toFixed(0)+'%'}</td></tr>`).join('');
   $('result').classList.remove('hidden');$('touch').classList.add('hidden');}
 $('startBtn').onclick=startRace;$('againBtn').onclick=startRace;$('menuBtn').onclick=toMenu;$('resumeBtn').onclick=()=>setPause(false);$('quitBtn').onclick=toMenu;
@@ -896,8 +884,8 @@ function buildMenu(){const box=$('maps');box.innerHTML='';
   MAPS.forEach((m,i)=>{loadMap(i);const url=renderThumb();const d=document.createElement('div');d.className='card'+(i===0?' sel':'');
     d.innerHTML=`<img src="${url}" alt=""><div class="cs">${'★'.repeat(m.stars)}${'☆'.repeat(3-m.stars)}</div><div class="ci"><div class="cn">${m.name}<span class="ce">${m.en}</span></div><div class="cd">${m.desc}</div></div>`;
     d.onclick=()=>{box.querySelectorAll('.card').forEach(x=>x.classList.remove('sel'));d.classList.add('sel');loadMap(i);initAudio();};box.appendChild(d);});
-  const LEG=[['n2','氮气瓶','补充氮气'],['med','医疗包','恢复体力'],['shield','护盾','8秒免伤'],['bat','铁棍','5次重击'],['coin','金币','收集'],['block','路障','高速撞上摔车'],['cone','锥桶','撞飞减速']];
-  const TR=[['加速带','#ff9d1f','冲刺'],['油渍/冰面','#7a5fc0','打滑'],['钉板','#9aa1ab','爆胎'],['坑洞','#555','颠簸'],['沙堆','#c9a063','减速']];
+  const LEG=[['shield','防护罩','8秒内不怕攻击和碰撞']];
+  const TR=[['加速带','#ff9d1f','压过去瞬间冲刺']];
   $('legend').innerHTML=LEG.map(([t,n,d])=>`<div class="li"><img src="${ITEM[t].img.toDataURL()}" alt=""><b>${n}</b><span>${d}</span></div>`).join('')+TR.map(([n,c,d])=>`<div class="li"><i style="background:${c}"></i><b>${n}</b><span>${d}</span></div>`).join('');
   loadMap(0);}
 
