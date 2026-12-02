@@ -99,11 +99,9 @@ export const tl = (key: MsgKey) => t(key).split('|')
 /** 按当前语言格式化数字 */
 export const fmt = (n: number) => n.toLocaleString(lang.value)
 
-// 页面语言、标题、描述跟着切换
+// 页面语言跟着切换（标题和描述按页面设置，见 pageMeta.ts）
 function applyDoc() {
   document.documentElement.lang = lang.value === 'zh' ? 'zh-CN' : lang.value
-  document.title = t('site.title')
-  document.querySelector('meta[name="description"]')?.setAttribute('content', t('site.desc'))
 }
 watch(lang, applyDoc)
 applyDoc()
