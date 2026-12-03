@@ -102,6 +102,7 @@ tr.me td{color:#ffb21f;font-weight:800}
     <div class="panel stat"><div class="k">圈数</div><div class="v"><span id="lapv">1</span><small id="lapsv">/2</small></div></div>
     <div class="panel stat"><div class="k">用时</div><div class="v" id="timev">0:00.0</div></div>
     <div class="panel stat"><div class="k">击倒</div><div class="v" id="kov">0</div></div>
+    <div class="panel stat"><div class="k">金币</div><div class="v" id="coinv" style="color:#ffd21f">0</div></div>
   </div>
   <div id="fx"></div>
   <div id="track"></div>
@@ -585,7 +586,7 @@ function sfx(type){if(!AC||muted)return;const t=AC.currentTime;
   else if(type==='nitro'){const f=noise(.5,500,2,.35,'bandpass');f.frequency.exponentialRampToValueAtTime(2500,t+.4);}}
 
 /* ================= 更新 ================= */
-function crash(msg,dir,loss){if(P.crashT>0)return;if(P.shieldT>0&&loss!==0){P.shieldT=0;P.speed*=.55;P.shake=.6;sfx('shield');showMsg('防护罩挡住了!','#2fe3ff');return;}P.crashT=2;P.crashDir=dir||1;P.crashSlide=1;P.hp=Math.max(0,P.hp-(loss==null?25:loss));P.shake=1;P.flash=1;P.boost=false;sfx('crash');showMsg(msg,'#ff5050');}
+function crash(msg,dir,loss){if(P.crashT>0)return;if(P.shieldT>0&&loss!==0){P.speed*=.75;P.shake=.5;if(!(P.bumpT>0)){sfx('shield');showMsg('防护罩挡住了!','#2fe3ff',600);}P.bumpT=.6;return;}P.crashT=2;P.crashDir=dir||1;P.crashSlide=1;P.hp=Math.max(0,P.hp-(loss==null?25:loss));P.shake=1;P.flash=1;P.boost=false;sfx('crash');showMsg(msg,'#ff5050');}
 function respawn(){P.spinT=0;P.slideT=0;if(Math.abs(P.x)>.85)P.x=Math.sign(P.x)*.55;P.speed=0;P.invT=2;P.steer=0;if(P.hp<=0)P.hp=70;}
 function knock(r,dir){r.crashT=3;r.crashDir=dir;r.rot=0;r.hp=0;r.pose=0;r.spinT=0;r.lastTrap=null;say(r,pickM(SAY.ko));}
 function attack(dir){if(P.atkCd>0||P.crashT>0||state!=='race')return;P.pose=dir<0?1:2;P.poseT=.26;P.atkCd=.42;
@@ -602,7 +603,13 @@ function say(r,t){r.say=t;r.sayT=1.5;}
 function addItem(i,type,x){if(i<0||i>=N)return;const it={item:true,type,d:ITEM[type],z:i*SEG+SEG*.5,x,active:true,resp:0,fly:null,seg:null,id:items.length};place(it);items.push(it);}
 function addDecal(i,type,x){const len=DL[type];if(i<0||i+len>=N)return;const d={decal:true,type,x,z:i*SEG,len,first:i,w:DW[type],id:items.length,active:true,cd:0};segs[i+len-1].decals.push(d);items.push(d);}
 function genItems(m){items=[];R=rng(m.seed+99);const lanes=[-2/3,0,2/3];
-  for(let i=60;i<N-30;i+=Math.floor(rr(22,38))){const x=pick(lanes)+rr(-.1,.1);if(R()<.62)addDecal(i,'boost',x);else addItem(i,'shield',x);}}
+  for(let i=60;i<N-30;i+=Math.floor(rr(18,32))){const x=pick(lanes)+rr(-.1,.1),t=R();
+    if(t<.24){for(let k=0;k<5;k++)addItem(i+k*2,'coin',x);}
+    else if(t<.37)addItem(i,'n2',x);
+    else if(t<.47)addItem(i,'med',x);
+    else if(t<.59)addItem(i,'shield',x);
+    else if(t<.67)addItem(i,'bat',x);
+    else addDecal(i,'boost',x);}}
 function updItems(dt){for(const o of items){if(o.fly){o.fly.t+=dt;if(o.fly.t>1.3)o.fly=null;}if(!o.active&&o.resp&&T>o.resp){o.active=true;o.resp=0;}}}
 function knockItem(o,dir){o.active=false;o.fly={t:0,vx:dir*rm(.6,1.2),vy:rm(1.5,2.4),rot:dir*rm(4,9)};o.resp=T+20;}
 function trapPlayer(type){
@@ -642,7 +649,7 @@ function updateCars(dt){for(const c of cars){c.z=(c.z+c.speed*dt)%L;place(c);}}
 
 function updatePlayer(dt){
   const ps=findSeg(P.pos+PLAYERZ),sp=P.speed/MAXSPD,racing=state==='race';
-  P.invT-=dt;P.atkCd-=dt;P.poseT-=dt;P.hitCd=(P.hitCd||0)-dt;P.spinT-=dt;P.slideT-=dt;P.flatT-=dt;P.padT-=dt;P.shieldT-=dt;P.hurtT-=dt;if(P.poseT<=0)P.pose=0;
+  P.invT-=dt;P.atkCd-=dt;P.poseT-=dt;P.hitCd=(P.hitCd||0)-dt;P.bumpT=(P.bumpT||0)-dt;P.spinT-=dt;P.slideT-=dt;P.flatT-=dt;P.padT-=dt;P.shieldT-=dt;P.hurtT-=dt;if(P.poseT<=0)P.pose=0;
   if(P.crashT>0){P.crashT-=dt;P.speed=Math.max(0,P.speed-MAXSPD*1.4*dt);P.crashSlide*=Math.pow(.05,dt);if(P.crashT<=0)respawn();}
   else if(!racing){const tgt=MAXSPD*(state==='menu'?.62:.5);P.speed+=(tgt-P.speed)*Math.min(1,dt*1.2);P.steer+=(-ps.curve*.1-P.steer)*Math.min(1,dt*3);P.x+=(0-P.x)*Math.min(1,dt*1.2);P.boost=false;}
   else{
@@ -662,7 +669,7 @@ function updatePlayer(dt){
     P.speed=Math.max(0,P.speed);
     if(P.invT<=0){
       if(Math.abs(P.x)>1)for(const s of ps.sprites){const d=s.d;if(!d.solid)continue;const wN=d.ww/ROADW,ax=d.ax!=null?d.ax:(s.off<0?1:0),left=s.off-ax*wN,cx=left+wN*(d.cx!=null?d.cx:.5);
-        if(U.overlap(P.x,.17,cx,wN*d.cf)){if(P.speed>MAXSPD*.15)crash('撞上路边障碍!',Math.sign(P.x));else P.speed=0;break;}}
+        if(U.overlap(P.x,.17,cx,wN*d.cf)){if(!(P.bumpT>0)){P.speed*=P.shieldT>0?.85:.55;P.shake=.6;sfx('thud');P.bumpT=.6;}P.x-=Math.sign(P.x)*.12;break;}}
       for(const o of ps.objs){if(!o.car)continue;if(P.speed>o.speed&&U.overlap(P.x,.17,o.x,o.d.cw,.9)){if(P.speed-o.speed>MAXSPD*.22)crash('追尾车辆!',P.x<o.x?-1:1,30);else P.speed=o.speed*.85;break;}}
     }
     handleItems(ps);
@@ -858,7 +865,7 @@ function fxChips(){const c=[];if(P.shieldT>0)c.push(['防护罩 '+Math.ceil(P.sh
 function hud(){if(state==='menu'||state==='loading')return;
   const sp=P.speed/MAXSPD;setT('spd',String(Math.round(sp*240)));const gi=P.speed<30?'N':String(gearOf(sp));setT('gear',gi);
   const lo=GEARS[gearOf(sp)-1],hi=GEARS[gearOf(sp)];setW('rpmb',P.speed<30?8:U.clamp((sp-lo)/(hi-lo),0,1)*100);
-  setT('posv',String(currentPlace()));setT('lapv',String(Math.min(laps,Math.floor(P.dist/L)+1)));setT('timev',fmt(P.finT||raceT));setT('kov',String(P.ko));const fx=fxChips();if(hc.fx!==fx){hc.fx=fx;$('fx').innerHTML=fx;}
+  setT('posv',String(currentPlace()));setT('lapv',String(Math.min(laps,Math.floor(P.dist/L)+1)));setT('timev',fmt(P.finT||raceT));setT('kov',String(P.ko));setT('coinv',String(P.coins));const fx=fxChips();if(hc.fx!==fx){hc.fx=fx;$('fx').innerHTML=fx;}
   setW('hpb',U.clamp(P.hp,0,100));setW('nb',P.nitro);
   dots[0].style.left=(U.clamp(P.dist/RACE,0,1)*100).toFixed(2)+'%';rivals.forEach((r,i)=>dots[i+1].style.left=(U.clamp((r.dist-PLAYERZ)/RACE,0,1)*100).toFixed(2)+'%');}
 
@@ -870,7 +877,7 @@ function setPause(v){if(v){state='pause';$('pause').classList.remove('hidden');}
 function toMenu(){state='menu';$('hud').classList.add('hidden');$('touch').classList.add('hidden');$('result').classList.add('hidden');$('pause').classList.add('hidden');$('menu').classList.remove('hidden');resetRace();}
 function showResult(){state='result';const list=[{name:'你',me:true,fin:P.finT,prog:P.dist}];rivals.forEach(r=>list.push({name:r.name,fin:r.fin,prog:r.dist-PLAYERZ}));
   list.sort((a,b)=>{if(a.fin&&b.fin)return a.fin-b.fin;if(a.fin)return -1;if(b.fin)return 1;return b.prog-a.prog;});
-  $('rPlace').textContent='第 '+P.place+' 名';$('rSub').textContent=`${MAP.name} · ${laps}圈 · 用时 ${fmt(P.finT)} · 击倒 ${P.ko} 人`;
+  $('rPlace').textContent='第 '+P.place+' 名';$('rSub').textContent=`${MAP.name} · ${laps}圈 · 用时 ${fmt(P.finT)} · 击倒 ${P.ko} 人 · 金币 ${P.coins}`;
   $('rTable').innerHTML=list.map((x,i)=>`<tr class="${x.me?'me':''}"><td>${i+1}</td><td>${x.name}</td><td>${x.fin?fmt(x.fin):'剩余 '+Math.max(0,(RACE-x.prog)/L*100/laps).toFixed(0)+'%'}</td></tr>`).join('');
   $('result').classList.remove('hidden');$('touch').classList.add('hidden');}
 $('startBtn').onclick=startRace;$('againBtn').onclick=startRace;$('menuBtn').onclick=toMenu;$('resumeBtn').onclick=()=>setPause(false);$('quitBtn').onclick=toMenu;
@@ -884,7 +891,7 @@ function buildMenu(){const box=$('maps');box.innerHTML='';
   MAPS.forEach((m,i)=>{loadMap(i);const url=renderThumb();const d=document.createElement('div');d.className='card'+(i===0?' sel':'');
     d.innerHTML=`<img src="${url}" alt=""><div class="cs">${'★'.repeat(m.stars)}${'☆'.repeat(3-m.stars)}</div><div class="ci"><div class="cn">${m.name}<span class="ce">${m.en}</span></div><div class="cd">${m.desc}</div></div>`;
     d.onclick=()=>{box.querySelectorAll('.card').forEach(x=>x.classList.remove('sel'));d.classList.add('sel');loadMap(i);initAudio();};box.appendChild(d);});
-  const LEG=[['shield','防护罩','8秒内不怕攻击和碰撞']];
+  const LEG=[['n2','氮气瓶','补充氮气'],['med','医疗包','恢复体力'],['shield','防护罩','8秒内防撞防打'],['bat','铁棍','5次重击'],['coin','金币','收集']];
   const TR=[['加速带','#ff9d1f','压过去瞬间冲刺']];
   $('legend').innerHTML=LEG.map(([t,n,d])=>`<div class="li"><img src="${ITEM[t].img.toDataURL()}" alt=""><b>${n}</b><span>${d}</span></div>`).join('')+TR.map(([n,c,d])=>`<div class="li"><i style="background:${c}"></i><b>${n}</b><span>${d}</span></div>`).join('');
   loadMap(0);}
