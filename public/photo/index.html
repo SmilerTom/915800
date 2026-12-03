@@ -166,8 +166,12 @@
       <p class="hint">在预览图上拖动头像调整位置；方向键也可微调（Shift 加速）。</p>
       <label>头像缩放 <input type="range" id="swap-scale" min="10" max="300" value="100"></label>
       <label>旋转 <input type="range" id="swap-rot" min="-45" max="45" value="0"></label>
-      <label>保留到（下边缘裁切，%）<input type="range" id="swap-cut" min="20" max="100" value="100"></label>
-      <label>衔接羽化 <input type="range" id="swap-feather" min="0" max="40" value="8"></label>
+      <fieldset style="border:1px solid var(--line);border-radius:6px;padding:8px;display:flex;flex-direction:column;gap:8px"><legend class="hint">头像裁剪（自动识别脸部，放大不再带出肩膀/背景）</legend>
+      <label>裁剪宽度（脸宽的 %）<input type="range" id="swap-cw" min="80" max="300" value="150"></label>
+      <label>下边缘（头高的 %，100=下巴）<input type="range" id="swap-cut" min="80" max="250" value="120"></label>
+      <label>边缘羽化 <input type="range" id="swap-feather" min="0" max="40" value="8"></label>
+      <label class="row"><input type="checkbox" id="swap-clip">不超出原头像轮廓（AI 识别底图人物）</label>
+      </fieldset>
       <fieldset style="border:1px solid var(--line);border-radius:6px;padding:8px;display:flex;flex-direction:column;gap:8px"><legend class="hint">头像调色</legend>
       <label>亮度 <input type="range" id="swap-bri" min="50" max="150" value="100"></label>
       <label>对比度 <input type="range" id="swap-con" min="50" max="150" value="100"></label>
@@ -513,7 +517,7 @@ function headMetrics(fg, box) {
     if (inNeck) { if (rows[i] > maxW * 1.2) break; if (rows[i] < minW) { minW = rows[i]; neck = i; } }
   }
   const headH = neck > 0 ? neck : maxW * 1.35; // 头顶→下巴；找不到脖子时按脸宽估算
-  return { top: box.y0, headH, cx: (() => { let s = 0, n = 0; const y = box.y0 + maxY; for (let x = box.x0; x <= box.x1; x++) if (d[(y*W+x)*4+3] > 128) { s += x; n++; } return n ? s / n : (box.x0 + box.x1) / 2; })() };
+  return { top: box.y0, headH, maxW, cx: (() => { let s = 0, n = 0; const y = box.y0 + maxY; for (let x = box.x0; x <= box.x1; x++) if (d[(y*W+x)*4+3] > 128) { s += x; n++; } return n ? s / n : (box.x0 + box.x1) / 2; })() };
 }
 const idp = { fg: null, box: null, canvas: document.createElement('canvas') };
 bindDrop(document.querySelector('[data-input=id-file]'), async files => {
@@ -570,7 +574,7 @@ sw.canvas.tabIndex = 0; sw.canvas.setAttribute('aria-label', '合成预览，可
 sw.canvas.style.cursor = 'move'; sw.canvas.style.touchAction = 'none';
 bindDrop(document.querySelector('[data-input=swap-base]'), async files => {
   $('swap-err').textContent = ''; if (!files[0]) return;
-  try { const r = await loadImg(files[0]); URL.revokeObjectURL(r.url); sw.base = r.img; if (sw.base.width * sw.base.height > MAX_PX) throw new Error('图片过大');
+  try { const r = await loadImg(files[0]); URL.revokeObjectURL(r.url); sw.base = r.img; sw.baseMask = null; $('swap-clip').checked = false; if (sw.base.width * sw.base.height > MAX_PX) throw new Error('图片过大');
     if (sw.head) placeHead(); renderSwap(); } catch (e) { $('swap-err').textContent = e.message; }
 });
 bindDrop(document.querySelector('[data-input=swap-head]'), async files => {
@@ -582,29 +586,37 @@ bindDrop(document.querySelector('[data-input=swap-head]'), async files => {
     if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   if (x1 <= x0) { $('swap-err').textContent = '未识别到人物'; return; }
   const c = document.createElement('canvas'); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1;
-  c.getContext('2d').drawImage(fg, -x0, -y0); sw.head = c; sw.gain = [1,1,1]; sw.layer = null;
+  c.getContext('2d').drawImage(fg, -x0, -y0); sw.head = c; sw.hm = headMetrics(c, {x0: 0, y0: 0, x1: c.width - 1, y1: c.height - 1}); sw.gain = [1,1,1]; sw.layer = null;
   if (sw.base) placeHead(); renderSwap();
 });
-function placeHead() { // 初始：头像宽 = 底图宽 40%，水平居中，靠上
-  const v = Math.max(1, Math.round(sw.base.width * .4 / sw.head.width * 100));
+// 头像裁剪框（头像画布坐标）：以脸部中线为中心，宽 = 脸宽 × 比例，从头顶到下巴以下
+function cropBox() {
+  const h = sw.head, hm = sw.hm, cw = Math.min(h.width, Math.max(8, hm.maxW * $('swap-cw').value / 100));
+  const x0 = Math.max(0, Math.min(h.width - cw, hm.cx - cw / 2)) | 0;
+  return { x0, w: Math.ceil(cw), h: Math.min(h.height, Math.max(8, Math.ceil(hm.headH * $('swap-cut').value / 100))) };
+}
+function placeHead() { // 初始：裁剪后头像宽 = 底图宽 30%，水平居中，靠上
+  sw.layer = null; const v = Math.max(1, Math.round(sw.base.width * .3 / cropBox().w * 100));
   $('swap-scale').min = Math.max(1, Math.floor(v / 5)); $('swap-scale').max = Math.max(300, v * 3); $('swap-scale').value = v;
   sw.x = sw.base.width / 2; sw.y = sw.base.height * .3;
 }
 // 生成处理后的头像图层：裁切 + 羽化 + 调色 + 肤色增益
 function headLayer() {
   if (sw.layer) return sw.layer;
-  const h = sw.head, W = h.width, H = h.height, f = +$('swap-feather').value, cutY = H * $('swap-cut').value / 100;
+  // 图层本身只有裁剪框大小，放大时不会带出框外的肩膀、头发和残留背景
+  const h = sw.head, cb = cropBox(), W = cb.w, H = cb.h, f = +$('swap-feather').value, fp = f * W / 200;
   const m = document.createElement('canvas'); m.width = W; m.height = H; const mx = m.getContext('2d');
-  mx.filter = f ? `blur(${f * W / 400}px)` : 'none'; mx.drawImage(h, 0, 0); mx.filter = 'none';
-  if (cutY < H) { // 下边缘渐隐，便于和底图脖子衔接
-    const fadeH = Math.max(1, f * H / 100 + 1), g = mx.createLinearGradient(0, cutY - fadeH, 0, cutY);
-    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)');
-    mx.globalCompositeOperation = 'destination-out'; mx.fillStyle = g; mx.fillRect(0, cutY - fadeH, W, H); }
+  mx.filter = f ? `blur(${f * W / 400}px)` : 'none'; mx.drawImage(h, -cb.x0, 0); mx.filter = 'none';
+  // 裁剪框左右和下边缘做柔和渐隐（顶部是头发，保留原轮廓）
+  const k = document.createElement('canvas'); k.width = W; k.height = H; const kx = k.getContext('2d');
+  kx.filter = fp ? `blur(${fp / 2}px)` : 'none'; kx.fillStyle = '#000';
+  kx.fillRect(fp, -H, Math.max(1, W - 2 * fp), H * 2 - fp); kx.filter = 'none';
+  mx.globalCompositeOperation = 'destination-in'; mx.drawImage(k, 0, 0);
   const l = document.createElement('canvas'); l.width = W; l.height = H; const lx = l.getContext('2d');
-  lx.filter = adjFilter('swap'); lx.drawImage(h, 0, 0); lx.filter = 'none';
+  lx.filter = adjFilter('swap'); lx.drawImage(h, -cb.x0, 0); lx.filter = 'none';
   if (sw.gain.some(v => v !== 1)) { const id = lx.getImageData(0, 0, W, H), d = id.data;
     for (let i = 0; i < d.length; i += 4) { d[i] *= sw.gain[0]; d[i+1] *= sw.gain[1]; d[i+2] *= sw.gain[2]; } lx.putImageData(id, 0, 0); }
-  lx.globalCompositeOperation = 'destination-in'; lx.drawImage(h, 0, 0); lx.drawImage(m, 0, 0);
+  lx.globalCompositeOperation = 'destination-in'; lx.drawImage(m, 0, 0);
   return sw.layer = l;
 }
 function renderSwap() {
@@ -616,15 +628,18 @@ function renderSwap() {
     const t = document.createElement('canvas'); t.width = c.width; t.height = c.height; const tx = t.getContext('2d');
     tx.drawImage(sw.base, 0, 0);
     const s = $('swap-scale').value / 100, l = headLayer();
-    tx.translate(sw.x, sw.y); tx.rotate($('swap-rot').value * Math.PI / 180); tx.scale(s, s);
-    tx.imageSmoothingQuality = 'high'; tx.drawImage(l, -l.width / 2, -l.height / 2);
+    const hc = document.createElement('canvas'); hc.width = c.width; hc.height = c.height; const hx = hc.getContext('2d');
+    hx.translate(sw.x, sw.y); hx.rotate($('swap-rot').value * Math.PI / 180); hx.scale(s, s);
+    hx.imageSmoothingQuality = 'high'; hx.drawImage(l, -l.width / 2, -l.height / 2); hx.resetTransform();
+    if ($('swap-clip').checked && sw.baseMask) { hx.globalCompositeOperation = 'destination-in'; hx.drawImage(sw.baseMask, 0, 0); }
+    tx.drawImage(hc, 0, 0);
     ctx.drawImage(t, 0, 0);
   } else ctx.drawImage(sw.base, 0, 0);
   ctx.filter = 'none'; $('swap-match').disabled = !ready;
   if (sw.canvas.parentNode !== $('swap-stage')) show($('swap-stage'), c);
 }
 ['swap-scale','swap-rot','swapall-bri','swapall-con','swapall-sat'].forEach(id => $(id).addEventListener('input', renderSwap));
-['swap-cut','swap-feather','swap-bri','swap-con','swap-sat'].forEach(id => $(id).addEventListener('input', () => { sw.layer = null; renderSwap(); }));
+['swap-cw','swap-cut','swap-feather','swap-bri','swap-con','swap-sat'].forEach(id => $(id).addEventListener('input', () => { sw.layer = null; renderSwap(); }));
 let drag = null;
 sw.canvas.addEventListener('pointerdown', e => { if (!sw.head) return; const r = sw.canvas.getBoundingClientRect(), k = sw.canvas.width / r.width;
   drag = { k, sx: e.clientX, sy: e.clientY, x: sw.x, y: sw.y }; sw.canvas.setPointerCapture(e.pointerId); });
@@ -639,7 +654,7 @@ $('swap-match').onclick = () => {
   const ld = l.getContext('2d').getImageData(0, 0, l.width, l.height).data;
   const bc = document.createElement('canvas'); bc.width = sw.base.width; bc.height = sw.base.height;
   const bctx = bc.getContext('2d'); bctx.drawImage(sw.base, 0, 0); const bd = bctx.getImageData(0, 0, bc.width, bc.height).data;
-  const yEnd = l.height * $('swap-cut').value / 100, y0 = yEnd * .8, hs = [0,0,0], bs = [0,0,0]; let n = 0;
+  const yEnd = l.height, y0 = yEnd * .8, hs = [0,0,0], bs = [0,0,0]; let n = 0;
   for (let y = Math.floor(y0); y < yEnd; y += 2) for (let x = 0; x < l.width; x += 2) {
     const i = (y * l.width + x) * 4; if (ld[i+3] < 200) continue;
     const dx = (x - l.width / 2) * s, dy = (y - l.height / 2) * s;
@@ -651,6 +666,15 @@ $('swap-match').onclick = () => {
   sw.gain = hs.map((v, k) => Math.min(1.6, Math.max(.6, bs[k] / (v || 1)))); sw.layer = null;
   renderSwap(); $('swap-status').textContent = '已匹配肤色（可再用调色微调）';
 };
+$('swap-clip').addEventListener('change', async () => {
+  if ($('swap-clip').checked && sw.base && !sw.baseMask) {
+    $('swap-clip').disabled = true; $('swap-err').textContent = '';
+    try { sw.baseMask = await removeBg(sw.base, $('swap-status')); }
+    catch (e) { $('swap-err').textContent = e.message; $('swap-status').textContent = ''; $('swap-clip').checked = false; }
+    $('swap-clip').disabled = false;
+  }
+  renderSwap();
+});
 $('swap-dl').onclick = () => download(sw.canvas, 'composite.png');
 </script>
 </body>
