@@ -63,6 +63,7 @@
   <button role="tab" aria-selected="false" aria-controls="p-cut" id="t-cut">AI 抠图</button>
   <button role="tab" aria-selected="false" aria-controls="p-id" id="t-id">证件照</button>
   <button role="tab" aria-selected="false" aria-controls="p-swap" id="t-swap">头像替换</button>
+  <button role="tab" aria-selected="false" aria-controls="p-copy" id="t-copy">证件复印</button>
 </nav>
 <main>
   <!-- 拼接 -->
@@ -142,6 +143,7 @@
       <input type="file" id="id-file" accept="image/*" hidden>
       <label>国家 / 证件规格<select id="id-size"></select></label>
       <p class="hint" id="id-spec"></p>
+      <p class="hint">本页用于拍摄的人像照片。要复印身份证等证件实物，请用“证件复印”。</p>
       <label>背景色<select id="id-bg"><option value="spec">按规格默认</option><option value="#ffffff">白色</option><option value="#438edb">蓝色</option><option value="#d9001b">红色</option><option value="#e8e8e8">浅灰</option><option value="custom">自定义</option></select></label>
       <label class="row">自定义颜色<input type="color" id="id-color" value="#5b9bd5"></label>
       <label>缩放<input type="range" id="id-zoom" min="50" max="200" value="100"></label>
@@ -202,6 +204,27 @@
       <p class="err" id="swap-err" role="alert"></p>
     </div>
     <div class="stage" id="swap-stage" style="justify-content:safe center"><span class="empty">预览区</span></div>
+  </section>
+  <!-- 证件复印 -->
+  <section class="panel" id="p-copy" role="tabpanel" aria-labelledby="t-copy" hidden>
+    <div class="side">
+      <label>证件类型<select id="copy-type">
+        <option value="85.6x54">身份证 / 银行卡（85.6×54mm）</option>
+        <option value="88x60">驾驶证 / 行驶证（88×60mm）</option>
+        <option value="125x88">护照资料页（125×88mm）</option>
+      </select></label>
+      <div class="drop" role="button" tabindex="0" data-input="copy-f0">① 正面照片</div>
+      <input type="file" id="copy-f0" accept="image/*" hidden>
+      <div class="drop" role="button" tabindex="0" data-input="copy-f1">② 反面照片（可选）</div>
+      <input type="file" id="copy-f1" accept="image/*" hidden>
+      <p class="hint">上传后自动识别证件四个角并拉正，颜色保持原样。识别不准时在下方拖动四个角点。</p>
+      <div id="copy-eds" style="display:flex;flex-direction:column;gap:10px"></div>
+      <button class="btn" id="copy-dl" disabled>下载 A4（PNG，300dpi）</button>
+      <button class="btn ghost" id="copy-print" disabled>打印 A4</button>
+      <p class="hint" id="copy-status" aria-live="polite"></p>
+      <p class="err" id="copy-err" role="alert"></p>
+    </div>
+    <div class="stage" id="copy-stage"><span class="empty">A4 预览</span></div>
   </section>
 </main>
 
@@ -772,6 +795,104 @@ $('swap-clip').addEventListener('change', async () => {
   renderSwap();
 });
 $('swap-dl').onclick = () => { exporting = true; renderSwap(); exporting = false; download(sw.canvas, 'composite.png'); requestAnimationFrame(renderSwap); };
+
+// ---------- 证件复印：识别四角 → 透视拉正 → 按实际尺寸放到 A4 ----------
+const cp = { slots: [null, null], canvas: document.createElement('canvas') };
+// 由 4 个对应点求透视变换（目标矩形 → 原图四边形）
+function homography(src, dst) {
+  const A = [], b = [];
+  for (let i = 0; i < 4; i++) { const [x, y] = dst[i], [u, v] = src[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u); A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v); }
+  for (let c = 0; c < 8; c++) { let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    [A[c], A[p]] = [A[p], A[c]]; [b[c], b[p]] = [b[p], b[c]];
+    for (let r = 0; r < 8; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; } }
+  return b.map((v, i) => v / A[i][i]);
+}
+function warp(img, quad, W, H) {
+  const sc = document.createElement('canvas'); sc.width = img.width; sc.height = img.height;
+  const sx = sc.getContext('2d'); sx.drawImage(img, 0, 0); const sd = sx.getImageData(0, 0, sc.width, sc.height).data, SW = sc.width, SH = sc.height;
+  const h = homography(quad, [[0, 0], [W, 0], [W, H], [0, H]]);
+  const out = document.createElement('canvas'); out.width = W; out.height = H; const ox = out.getContext('2d'), od = ox.createImageData(W, H), d = od.data;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const X = x + .5, Y = y + .5, w = h[6] * X + h[7] * Y + 1, u = (h[0] * X + h[1] * Y + h[2]) / w - .5, v = (h[3] * X + h[4] * Y + h[5]) / w - .5;
+    const x0 = Math.max(0, Math.min(SW - 2, Math.floor(u))), y0 = Math.max(0, Math.min(SH - 2, Math.floor(v))), fx = Math.min(1, Math.max(0, u - x0)), fy = Math.min(1, Math.max(0, v - y0));
+    const i00 = (y0 * SW + x0) * 4, i10 = i00 + 4, i01 = i00 + SW * 4, i11 = i01 + 4, o = (y * W + x) * 4; // 双线性插值，不做任何调色
+    for (let k = 0; k < 3; k++) d[o + k] = (sd[i00 + k] * (1 - fx) + sd[i10 + k] * fx) * (1 - fy) + (sd[i01 + k] * (1 - fx) + sd[i11 + k] * fx) * fy;
+    d[o + 3] = 255;
+  }
+  ox.putImageData(od, 0, 0); return out;
+}
+// 从 AI 主体蒙版找四角：左上 x+y 最小、右下最大、右上 x−y 最大、左下最小；适合倾斜 30° 以内
+function quadFromMask(fg) {
+  const k = Math.min(1, 512 / Math.max(fg.width, fg.height)), w = Math.round(fg.width * k), h = Math.round(fg.height * k);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(fg, 0, 0, w, h);
+  const d = c.getContext('2d').getImageData(0, 0, w, h).data; let tl, tr, br, bl, a = Infinity, b = -Infinity, e = -Infinity, f = Infinity, n = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 128) { n++;
+    if (x + y < a) { a = x + y; tl = [x, y]; } if (x + y > b) { b = x + y; br = [x, y]; } if (x - y > e) { e = x - y; tr = [x, y]; } if (x - y < f) { f = x - y; bl = [x, y]; } }
+  if (n < w * h * .05) return null;
+  return [tl, tr, br, bl].map(([x, y]) => [x / k, y / k]);
+}
+const insetQuad = img => { const m = .04; return [[img.width * m, img.height * m], [img.width * (1 - m), img.height * m], [img.width * (1 - m), img.height * (1 - m)], [img.width * m, img.height * (1 - m)]]; };
+// 长边对应证件宽度：竖着拍的自动转向
+function orient(q) { const L = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]); return L(q[0], q[1]) + L(q[2], q[3]) >= L(q[1], q[2]) + L(q[3], q[0]) ? q : [q[3], q[0], q[1], q[2]]; }
+function copySize() { const [w, h] = $('copy-type').value.split('x').map(Number); return [mm2px(w), mm2px(h)]; }
+[0, 1].forEach(i => bindDrop(document.querySelector(`[data-input=copy-f${i}]`), async files => {
+  $('copy-err').textContent = ''; if (!files[0]) return;
+  try {
+    const r = await loadImg(files[0]); URL.revokeObjectURL(r.url); const img = r.img;
+    if (img.width * img.height > MAX_PX) throw new Error('图片过大');
+    let quad = null;
+    try { quad = quadFromMask(await removeBg(img, $('copy-status'))); } catch (e) { $('copy-status').textContent = '自动识别不可用（' + e.message + '），请手动拖动四个角'; }
+    if (!quad) { quad = insetQuad(img); if (!$('copy-status').textContent.includes('手动')) $('copy-status').textContent = '没识别到证件边缘，请手动拖动四个角'; }
+    else $('copy-status').textContent = '已识别四个角，可拖动微调';
+    cp.slots[i] = { img, quad: orient(quad) }; buildEditor(i); renderCopy();
+  } catch (e) { $('copy-err').textContent = e.message; }
+}));
+function buildEditor(i) {
+  const s = cp.slots[i], box = $('copy-eds');
+  let wrapEl = box.querySelector(`[data-slot="${i}"]`);
+  if (!wrapEl) { wrapEl = document.createElement('div'); wrapEl.dataset.slot = i; box.append(wrapEl); [...box.children].sort((a, b) => a.dataset.slot - b.dataset.slot).forEach(n => box.append(n)); }
+  wrapEl.innerHTML = `<p class="hint">${i ? '反面' : '正面'}：拖动角点调整</p>`;
+  const c = document.createElement('canvas'); c.width = s.img.width; c.height = s.img.height;
+  c.style.cssText = 'width:100%;height:auto;touch-action:none;cursor:crosshair;border:1px solid var(--line);border-radius:6px';
+  c.setAttribute('aria-label', `${i ? '反面' : '正面'}四角调整`);
+  const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:6px;margin-top:6px';
+  row.innerHTML = '<button class="btn ghost" type="button">旋转 90°</button><button class="btn ghost" type="button">使用整张图</button><button class="btn ghost" type="button">移除</button>';
+  const [rot, full, del] = row.querySelectorAll('button');
+  rot.onclick = () => { s.quad = [s.quad[3], s.quad[0], s.quad[1], s.quad[2]]; draw(); renderCopy(); };
+  full.onclick = () => { s.quad = orient([[0, 0], [s.img.width, 0], [s.img.width, s.img.height], [0, s.img.height]]); draw(); renderCopy(); };
+  del.onclick = () => { cp.slots[i] = null; wrapEl.remove(); renderCopy(); };
+  wrapEl.append(c, row);
+  function draw() {
+    const x = c.getContext('2d'), u = c.width / Math.max(1, c.getBoundingClientRect().width || 260);
+    x.drawImage(s.img, 0, 0); x.lineWidth = 2 * u; x.strokeStyle = '#2563eb'; x.beginPath(); s.quad.forEach((p, k) => k ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.stroke();
+    s.quad.forEach((p, k) => { x.fillStyle = k ? '#fff' : '#2563eb'; x.beginPath(); x.arc(p[0], p[1], 9 * u, 0, 7); x.fill(); x.stroke(); });
+  }
+  let hit = -1;
+  const pt = e => { const r = c.getBoundingClientRect(), k = c.width / r.width; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k, k]; };
+  c.addEventListener('pointerdown', e => { const [x, y, k] = pt(e); let best = 30 * k; s.quad.forEach((p, j) => { const dd = Math.hypot(p[0] - x, p[1] - y); if (dd < best) { best = dd; hit = j; } }); if (hit >= 0) c.setPointerCapture(e.pointerId); });
+  c.addEventListener('pointermove', e => { if (hit < 0) return; const [x, y] = pt(e); s.quad[hit] = [Math.max(0, Math.min(c.width, x)), Math.max(0, Math.min(c.height, y))]; draw(); });
+  ['pointerup', 'pointercancel'].forEach(t => c.addEventListener(t, () => { if (hit >= 0) { hit = -1; renderCopy(); } }));
+  requestAnimationFrame(draw);
+}
+function renderCopy() {
+  const cards = cp.slots.filter(Boolean); $('copy-dl').disabled = $('copy-print').disabled = !cards.length;
+  if (!cards.length) { $('copy-stage').innerHTML = '<span class="empty">A4 预览</span>'; return; }
+  const [W, H] = copySize(), A4W = 2480, A4H = 3508, c = cp.canvas, ctx = c.getContext('2d');
+  c.width = A4W; c.height = A4H; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, A4W, A4H);
+  const ys = cards.length === 2 ? [A4H * .27, A4H * .62] : [A4H * .3];
+  cards.forEach((s, k) => { const out = warp(s.img, s.quad, W, H), x = (A4W - W) / 2, y = Math.round(ys[k] - H / 2);
+    ctx.drawImage(out, x, y); ctx.strokeStyle = '#d0d0d0'; ctx.lineWidth = 2; ctx.strokeRect(x - 1, y - 1, W + 2, H + 2); });
+  c.style.boxShadow = '0 1px 6px rgba(0,0,0,.15)'; show($('copy-stage'), c);
+}
+$('copy-type').addEventListener('input', renderCopy);
+$('copy-dl').onclick = () => download(cp.canvas, 'id-copy-A4.png');
+$('copy-print').onclick = () => {
+  const url = cp.canvas.toDataURL('image/png'), w = open('', '_blank');
+  if (!w) { $('copy-err').textContent = '浏览器拦截了打印窗口，请允许弹窗或先下载再打印'; return; }
+  w.document.write(`<!doctype html><title>证件复印 A4</title><style>@page{size:A4;margin:0}html,body{margin:0}img{width:210mm;height:297mm;display:block}</style><img src="${url}" onload="setTimeout(()=>print(),100)">`);
+  w.document.close();
+};
 </script>
 </body>
 </html>
