@@ -214,6 +214,8 @@
         <option value="88x60">驾驶证 / 行驶证（88×60mm）</option>
         <option value="125x88">护照资料页（125×88mm）</option>
       </select></label>
+      <label>A4 排版<select id="copy-layout"><option value="row">正反面同一行</option><option value="col">正反面上下</option></select></label>
+      <label class="row"><input type="checkbox" id="copy-round" checked>圆角（按实物尺寸，约 3mm）</label>
       <div class="drop" role="button" tabindex="0" data-input="copy-f0">① 正面照片</div>
       <input type="file" id="copy-f0" accept="image/*" hidden>
       <div class="drop" role="button" tabindex="0" data-input="copy-f1">② 反面照片（可选）</div>
@@ -889,12 +891,19 @@ function renderCopy() {
   if (!cards.length) { $('copy-stage').innerHTML = '<span class="empty">A4 预览</span>'; return; }
   const [W, H] = copySize(), A4W = 2480, A4H = 3508, c = cp.canvas, ctx = c.getContext('2d');
   c.width = A4W; c.height = A4H; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, A4W, A4H);
-  const ys = cards.length === 2 ? [A4H * .27, A4H * .62] : [A4H * .3];
-  cards.forEach((s, k) => { const out = warp(s.img, s.quad, W, H), x = (A4W - W) / 2, y = Math.round(ys[k] - H / 2);
-    ctx.drawImage(out, x, y); ctx.strokeStyle = '#d0d0d0'; ctx.lineWidth = 2; ctx.strokeRect(x - 1, y - 1, W + 2, H + 2); });
+  // 排版：同一行放得下就并排（间距 10mm），放不下（如护照页）自动改为上下
+  const gap = mm2px(10), margin = mm2px(10), fitsRow = 2 * W + gap <= A4W - 2 * margin;
+  const row = $('copy-layout').value === 'row' && cards.length === 2 && fitsRow;
+  $('copy-status').textContent = $('copy-layout').value === 'row' && cards.length === 2 && !fitsRow ? '该证件太宽，A4 一行放不下两张，已改为上下排版' : $('copy-status').textContent.replace('该证件太宽，A4 一行放不下两张，已改为上下排版', '');
+  const pos = row ? [[(A4W - 2 * W - gap) / 2, A4H * .22 - H / 2], [(A4W + gap) / 2, A4H * .22 - H / 2]]
+    : cards.length === 2 ? [[(A4W - W) / 2, A4H * .27 - H / 2], [(A4W - W) / 2, A4H * .62 - H / 2]] : [[(A4W - W) / 2, A4H * .3 - H / 2]];
+  const r = $('copy-round').checked ? mm2px(3.18) : 0; // ID-1 卡标准圆角 3.18mm
+  cards.forEach((s, k) => { const out = warp(s.img, s.quad, W, H), x = Math.round(pos[k][0]), y = Math.round(pos[k][1]);
+    ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, W, H, r); ctx.clip(); ctx.drawImage(out, x, y); ctx.restore();
+    ctx.strokeStyle = '#d0d0d0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(x - 1, y - 1, W + 2, H + 2, r && r + 1); ctx.stroke(); });
   c.style.boxShadow = '0 1px 6px rgba(0,0,0,.15)'; show($('copy-stage'), c);
 }
-$('copy-type').addEventListener('input', renderCopy);
+['copy-type','copy-layout','copy-round'].forEach(id => $(id).addEventListener('input', renderCopy));
 $('copy-dl').onclick = () => download(cp.canvas, 'id-copy-A4.png');
 $('copy-print').onclick = () => {
   const url = cp.canvas.toDataURL('image/png'), w = open('', '_blank');
