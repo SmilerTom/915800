@@ -175,7 +175,8 @@
         <label class="row" style="color:var(--text)"><input type="radio" name="swap-mode" value="move" checked>移动头像</label>
         <label class="row" style="color:var(--text)"><input type="radio" name="swap-mode" value="region">圈选替换区域</label>
       </div>
-      <p class="hint">圈选：在底图上拖出一个椭圆，头像自动放进去，超出部分自动裁掉；之后再用“头像缩放”和拖动微调。</p>
+      <p class="hint">圈选：在底图上拖出一个方框（按住 Shift 为正方形），头像自动铺满方框，框外整齐裁掉不显示；之后再用“头像缩放”和拖动微调。</p>
+      <label class="row" style="color:var(--text)"><input type="checkbox" id="swap-fill">框内整块替换（保留头像原照片背景）</label>
       <button class="btn ghost" id="swap-region-clear" disabled>清除圈选区域</button>
       <label>视图缩放 <span id="swap-view-val">适应</span><input type="range" id="swap-view" min="25" max="400" value="100" step="25"></label>
       <button class="btn ghost" id="swap-view-fit">适应窗口</button>
@@ -649,7 +650,8 @@ bindDrop(document.querySelector('[data-input=swap-head]'), async files => {
     if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   if (x1 <= x0) { $('swap-err').textContent = '未识别到人物'; return; }
   const c = document.createElement('canvas'); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1;
-  c.getContext('2d').drawImage(fg, -x0, -y0); sw.head = c; sw.hm = headMetrics(c, {x0: 0, y0: 0, x1: c.width - 1, y1: c.height - 1}); sw.gain = [1,1,1]; sw.layer = null;
+  c.getContext('2d').drawImage(fg, -x0, -y0); sw.head = c;
+  const raw = document.createElement('canvas'); raw.width = c.width; raw.height = c.height; raw.getContext('2d').drawImage(fg.src || fg, -x0, -y0); sw.headRaw = raw; sw.hm = headMetrics(c, {x0: 0, y0: 0, x1: c.width - 1, y1: c.height - 1}); sw.gain = [1,1,1]; sw.layer = null;
   if (sw.base) { placeHead(); fitHeadToRegion(); } renderSwap();
 });
 // 头像裁剪框（头像画布坐标）：以脸部中线为中心，宽 = 脸宽 × 比例，从头顶到下巴以下
@@ -667,7 +669,8 @@ function placeHead() { // 初始：裁剪后头像宽 = 底图宽 30%，水平�
 function headLayer() {
   if (sw.layer) return sw.layer;
   // 图层本身只有裁剪框大小，放大时不会带出框外的肩膀、头发和残留背景
-  const h = sw.head, cb = cropBox(), W = cb.w, H = cb.h, f = +$('swap-feather').value, fp = f * W / 200;
+  const fill = sw.region && $('swap-fill').checked; // 有方框时边缘交给方框整齐裁剪，不再羽化
+  const h = sw.head, cb = cropBox(), W = cb.w, H = cb.h, f = sw.region ? 0 : +$('swap-feather').value, fp = f * W / 200;
   const m = document.createElement('canvas'); m.width = W; m.height = H; const mx = m.getContext('2d');
   mx.filter = f ? `blur(${f * W / 400}px)` : 'none'; mx.drawImage(h, -cb.x0, 0); mx.filter = 'none';
   // 裁剪框左右和下边缘做柔和渐隐（顶部是头发，保留原轮廓）
@@ -676,10 +679,10 @@ function headLayer() {
   kx.fillRect(fp, -H, Math.max(1, W - 2 * fp), H * 2 - fp); kx.filter = 'none';
   mx.globalCompositeOperation = 'destination-in'; mx.drawImage(k, 0, 0);
   const l = document.createElement('canvas'); l.width = W; l.height = H; const lx = l.getContext('2d');
-  lx.filter = adjFilter('swap'); lx.drawImage(h, -cb.x0, 0); lx.filter = 'none';
+  lx.filter = adjFilter('swap'); lx.drawImage(fill ? sw.headRaw : h, -cb.x0, 0); lx.filter = 'none';
   if (sw.gain.some(v => v !== 1)) { const id = lx.getImageData(0, 0, W, H), d = id.data;
     for (let i = 0; i < d.length; i += 4) { d[i] *= sw.gain[0]; d[i+1] *= sw.gain[1]; d[i+2] *= sw.gain[2]; } lx.putImageData(id, 0, 0); }
-  lx.globalCompositeOperation = 'destination-in'; lx.drawImage(m, 0, 0);
+  if (!fill) { lx.globalCompositeOperation = 'destination-in'; lx.drawImage(m, 0, 0); }
   return sw.layer = l;
 }
 function renderSwap() {
@@ -695,10 +698,10 @@ function renderSwap() {
     hx.translate(sw.x, sw.y); hx.rotate($('swap-rot').value * Math.PI / 180); hx.scale(s, s);
     hx.imageSmoothingQuality = 'high'; hx.drawImage(l, -l.width / 2, -l.height / 2); hx.resetTransform();
     if ($('swap-clip').checked && sw.baseMask) { hx.globalCompositeOperation = 'destination-in'; hx.drawImage(sw.baseMask, 0, 0); }
-    if (sw.region) { // 圈选区域外的部分柔和裁掉
-      const g = sw.region, f = +$('swap-feather').value * Math.min(g.rx, g.ry) / 200;
-      hx.globalCompositeOperation = 'destination-in'; hx.filter = f ? `blur(${f}px)` : 'none'; hx.fillStyle = '#000';
-      hx.beginPath(); hx.ellipse(g.cx, g.cy, Math.max(1, g.rx - f), Math.max(1, g.ry - f), 0, 0, Math.PI * 2); hx.fill(); hx.filter = 'none';
+    if (sw.region) { // 方框外整齐裁掉，像素对齐，没有虚边
+      const g = sw.region, x0 = Math.round(g.cx - g.rx), y0 = Math.round(g.cy - g.ry);
+      hx.globalCompositeOperation = 'destination-in'; hx.fillStyle = '#000';
+      hx.fillRect(x0, y0, Math.round(g.cx + g.rx) - x0, Math.round(g.cy + g.ry) - y0);
     }
     tx.drawImage(hc, 0, 0);
     ctx.drawImage(t, 0, 0);
@@ -708,7 +711,7 @@ function renderSwap() {
   if (g && !exporting) {
     const bw = c.getBoundingClientRect().width, lw = Math.max(1, bw ? c.width / bw : 1) * 2;
     ctx.lineWidth = lw; ctx.setLineDash([lw * 4, lw * 3]);
-    ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.ellipse(g.cx, g.cy, Math.max(1, g.rx), Math.max(1, g.ry), 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.rect(g.cx - g.rx, g.cy - g.ry, g.rx * 2, g.ry * 2); ctx.stroke();
     ctx.strokeStyle = '#2563eb'; ctx.lineDashOffset = lw * 3.5; ctx.stroke(); ctx.setLineDash([]);
   }
   if (sw.canvas.parentNode !== $('swap-stage')) show($('swap-stage'), c);
@@ -730,14 +733,15 @@ $('swap-stage').addEventListener('wheel', e => {
 }, { passive: false });
 addEventListener('resize', applyView);
 const swapMode = () => document.querySelector('[name=swap-mode]:checked').value;
-// 把头像放进圈选区域：裁剪后的头像宽度 = 区域宽度，中心对齐
+// 把头像放进方框：裁剪后的头像铺满方框（取宽、高中较大的缩放），中心对齐
 function fitHeadToRegion() {
-  const g = sw.region; if (!g || !sw.head) return;
-  const v = Math.max(1, Math.round(g.rx * 2 / cropBox().w * 100));
+  const g = sw.region; if (!g || !sw.head) return; sw.layer = null;
+  const cb = cropBox(), v = Math.max(1, Math.ceil(Math.max(g.rx * 2 / cb.w, g.ry * 2 / cb.h) * 100));
   $('swap-scale').min = Math.max(1, Math.floor(v / 5)); $('swap-scale').max = Math.max(300, v * 3); $('swap-scale').value = v;
   sw.x = g.cx; sw.y = g.cy;
 }
-$('swap-region-clear').onclick = () => { sw.region = null; $('swap-region-clear').disabled = true; renderSwap(); };
+$('swap-fill').addEventListener('change', () => { sw.layer = null; renderSwap(); });
+$('swap-region-clear').onclick = () => { sw.region = null; sw.layer = null; $('swap-region-clear').disabled = true; renderSwap(); };
 ['swap-scale','swap-rot','swapall-bri','swapall-con','swapall-sat'].forEach(id => $(id).addEventListener('input', renderSwap));
 ['swap-cw','swap-cut','swap-feather','swap-bri','swap-con','swap-sat'].forEach(id => $(id).addEventListener('input', () => { sw.layer = null; renderSwap(); }));
 let drag = null;
@@ -749,7 +753,12 @@ sw.canvas.addEventListener('pointerdown', e => {
 });
 sw.canvas.addEventListener('pointermove', e => {
   if (!drag) return;
-  if (drag.region) { const [x, y] = toBase(e); sw.drawing = { cx: (x + drag.x) / 2, cy: (y + drag.y) / 2, rx: Math.abs(x - drag.x) / 2, ry: Math.abs(y - drag.y) / 2 }; return renderSwap(); }
+  if (drag.region) {
+    let [x, y] = toBase(e);
+    if (e.shiftKey) { const L = Math.max(Math.abs(x - drag.x), Math.abs(y - drag.y)); x = drag.x + Math.sign(x - drag.x || 1) * L; y = drag.y + Math.sign(y - drag.y || 1) * L; }
+    x = Math.max(0, Math.min(sw.canvas.width, x)); y = Math.max(0, Math.min(sw.canvas.height, y));
+    sw.drawing = { cx: (x + drag.x) / 2, cy: (y + drag.y) / 2, rx: Math.abs(x - drag.x) / 2, ry: Math.abs(y - drag.y) / 2 }; return renderSwap();
+  }
   sw.x = drag.x + (e.clientX - drag.sx) * drag.k; sw.y = drag.y + (e.clientY - drag.sy) * drag.k; renderSwap();
 });
 ['pointerup','pointercancel'].forEach(t => sw.canvas.addEventListener(t, () => {
