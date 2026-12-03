@@ -124,6 +124,9 @@
       <p class="hint">AI 自动识别主体（人像、商品、动物等）并去除背景。模型约 44MB，首次使用需下载。</p>
       <label>背景<select id="cut-bg"><option value="">透明</option><option value="#ffffff">白色</option><option value="custom">自定义颜色</option></select></label>
       <label class="row">自定义颜色<input type="color" id="cut-color" value="#438edb"></label>
+      <label>边缘柔和 <input type="range" id="cut-soft" min="0" max="20" value="2"></label>
+      <label>边缘收缩 ← → 扩展 <input type="range" id="cut-shift" min="-10" max="10" value="0"></label>
+      <p class="hint">发丝或边缘发硬：调大“柔和”；边缘残留背景色：往左收缩；头发被切掉：往右扩展。</p>
       <button class="btn" id="cut-dl" disabled>下载 PNG</button>
       <p class="hint" id="cut-status" aria-live="polite"></p>
       <p class="err" id="cut-err" role="alert"></p>
@@ -452,7 +455,7 @@ async function removeBg(img, statusEl) {
   const r = document.createElement('canvas'); r.width = img.width; r.height = img.height;
   const rx = r.getContext('2d'); rx.drawImage(img, 0, 0);
   rx.globalCompositeOperation = 'destination-in'; rx.drawImage(c, 0, 0, img.width, img.height);
-  statusEl.textContent = '完成';
+  statusEl.textContent = '完成'; r.src = img;
   return r;
 }
 async function loadForAI(files, errEl, statusEl) {
@@ -463,18 +466,35 @@ async function loadForAI(files, errEl, statusEl) {
 }
 
 // ---------- AI 抠图 ----------
-const cut = { fg: null, canvas: document.createElement('canvas') };
+const cut = { fg: null, edged: null, canvas: document.createElement('canvas') };
 bindDrop(document.querySelector('[data-input=cut-file]'), async files => {
   const fg = await loadForAI(files, $('cut-err'), $('cut-status'));
-  if (fg) { cut.fg = fg; renderCut(); $('cut-dl').disabled = false; }
+  if (fg) { cut.fg = fg; cut.edged = null; renderCut(); $('cut-dl').disabled = false; }
 });
 ['cut-bg','cut-color'].forEach(id => $(id).addEventListener('input', renderCut));
+['cut-soft','cut-shift'].forEach(id => $(id).addEventListener('input', () => { cut.edged = null; renderCut(); }));
+// 边缘处理：先按收缩/扩展改主体范围，再羽化；结果用原图像素填充
+function edgeCut(fg, soft, shift) {
+  const W = fg.width, H = fg.height, u = Math.max(W, H) / 1000; // 滑块单位随图片尺寸缩放
+  const m = document.createElement('canvas'); m.width = W; m.height = H; const mx = m.getContext('2d');
+  if (shift) {
+    mx.filter = `blur(${Math.abs(shift) * u}px)`; mx.drawImage(fg, 0, 0); mx.filter = 'none';
+    const id = mx.getImageData(0, 0, W, H), d = id.data;
+    for (let i = 3; i < d.length; i += 4) d[i] = shift > 0 ? Math.min(255, d[i] * 2) : Math.max(0, d[i] * 2 - 255);
+    mx.putImageData(id, 0, 0);
+  } else mx.drawImage(fg, 0, 0);
+  const r = document.createElement('canvas'); r.width = W; r.height = H; const rx = r.getContext('2d');
+  rx.drawImage(fg.src || fg, 0, 0);
+  rx.globalCompositeOperation = 'destination-in'; rx.filter = soft ? `blur(${soft * u}px)` : 'none'; rx.drawImage(m, 0, 0);
+  return r;
+}
 function renderCut() {
   if (!cut.fg) return;
+  cut.edged ||= edgeCut(cut.fg, +$('cut-soft').value, +$('cut-shift').value);
   const c = cut.canvas, ctx = c.getContext('2d'); c.width = cut.fg.width; c.height = cut.fg.height;
   const bg = $('cut-bg').value === 'custom' ? $('cut-color').value : $('cut-bg').value;
   if (bg) { ctx.fillStyle = bg; ctx.fillRect(0, 0, c.width, c.height); }
-  ctx.drawImage(cut.fg, 0, 0); show($('cut-stage'), c);
+  ctx.drawImage(cut.edged, 0, 0); show($('cut-stage'), c);
 }
 $('cut-dl').onclick = () => download(cut.canvas, 'cutout.png');
 
