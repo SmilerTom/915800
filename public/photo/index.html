@@ -124,9 +124,10 @@
       <p class="hint">AI 自动识别主体（人像、商品、动物等）并去除背景。模型约 44MB，首次使用需下载。</p>
       <label>背景<select id="cut-bg"><option value="">透明</option><option value="#ffffff">白色</option><option value="custom">自定义颜色</option></select></label>
       <label class="row">自定义颜色<input type="color" id="cut-color" value="#438edb"></label>
+      <label>去除灰雾残留 <input type="range" id="cut-clean" min="0" max="100" value="40"></label>
       <label>边缘柔和 <input type="range" id="cut-soft" min="0" max="20" value="2"></label>
       <label>边缘收缩 ← → 扩展 <input type="range" id="cut-shift" min="-10" max="10" value="0"></label>
-      <p class="hint">发丝或边缘发硬：调大“柔和”；边缘残留背景色：往左收缩；头发被切掉：往右扩展。</p>
+      <p class="hint">整体发灰/背景有残影：调大“去除灰雾”；发丝被吃掉：调小它。边缘发硬：调大“柔和”；边缘残留背景色：往左收缩；头发被切掉：往右扩展。</p>
       <button class="btn" id="cut-dl" disabled>下载 PNG</button>
       <p class="hint" id="cut-status" aria-live="polite"></p>
       <p class="err" id="cut-err" role="alert"></p>
@@ -167,6 +168,17 @@
       <div class="drop" role="button" tabindex="0" data-input="swap-head">② 头像照片（自动抠出人物）</div>
       <input type="file" id="swap-head" accept="image/*" hidden>
       <p class="hint">在预览图上拖动头像调整位置；方向键也可微调（Shift 加速）。</p>
+      <fieldset style="border:1px solid var(--line);border-radius:6px;padding:8px;display:flex;flex-direction:column;gap:8px"><legend class="hint">操作方式</legend>
+      <div style="display:flex;gap:6px" role="radiogroup" aria-label="预览图上的拖动操作">
+        <label class="row" style="color:var(--text)"><input type="radio" name="swap-mode" value="move" checked>移动头像</label>
+        <label class="row" style="color:var(--text)"><input type="radio" name="swap-mode" value="region">圈选替换区域</label>
+      </div>
+      <p class="hint">圈选：在底图上拖出一个椭圆，头像自动放进去，超出部分自动裁掉；之后再用“头像缩放”和拖动微调。</p>
+      <button class="btn ghost" id="swap-region-clear" disabled>清除圈选区域</button>
+      <label>视图缩放 <span id="swap-view-val">适应</span><input type="range" id="swap-view" min="25" max="400" value="100" step="25"></label>
+      <button class="btn ghost" id="swap-view-fit">适应窗口</button>
+      <p class="hint">视图缩放只影响预览，不影响导出；也可按住 ⌘/Ctrl 滚动滚轮缩放。</p>
+      </fieldset>
       <label>头像缩放 <input type="range" id="swap-scale" min="10" max="300" value="100"></label>
       <label>旋转 <input type="range" id="swap-rot" min="-45" max="45" value="0"></label>
       <fieldset style="border:1px solid var(--line);border-radius:6px;padding:8px;display:flex;flex-direction:column;gap:8px"><legend class="hint">头像裁剪（自动识别脸部，放大不再带出肩膀/背景）</legend>
@@ -189,7 +201,7 @@
       <p class="hint" id="swap-status" aria-live="polite"></p>
       <p class="err" id="swap-err" role="alert"></p>
     </div>
-    <div class="stage" id="swap-stage"><span class="empty">预览区</span></div>
+    <div class="stage" id="swap-stage" style="justify-content:safe center"><span class="empty">预览区</span></div>
   </section>
 </main>
 
@@ -439,6 +451,14 @@ function getSession(url, statusEl) {
     return ort.InferenceSession.create(buf, { executionProviders: ['wasm'] });
   })().catch(e => { delete sessions[url]; throw e; });
 }
+// 模型输出的是置信度，背景常残留低透明度像素（看起来整体灰蒙蒙）。按“去灰”强度做色阶：低于 lo 全透明、高于 hi 全不透明，中间平滑过渡
+const CLEAN_DEFAULT = 40;
+function levelMatte(matte, clean) {
+  const k = clean / 100, lo = .5 * k, hi = 1 - .3 * k, S = 1024;
+  const c = document.createElement('canvas'); c.width = c.height = S; const cx = c.getContext('2d'), md = cx.createImageData(S, S);
+  for (let i = 0; i < matte.length; i++) { let t = (matte[i] - lo) / (hi - lo || 1); t = t < 0 ? 0 : t > 1 ? 1 : t; md.data[i*4+3] = (k ? t * t * (3 - 2 * t) : t) * 255; } // 0 = 模型原始输出
+  cx.putImageData(md, 0, 0); return c;
+}
 // 返回与原图同尺寸的透明底主体画布
 async function removeBg(img, statusEl) {
   const s = await getSession(RMBG_URL, statusEl), S = 1024;
@@ -449,13 +469,11 @@ async function removeBg(img, statusEl) {
   for (let i = 0; i < N; i++) { x[i] = d[i*4]/255 - .5; x[N+i] = d[i*4+1]/255 - .5; x[2*N+i] = d[i*4+2]/255 - .5; }
   const out = (await s.run({ [s.inputNames[0]]: new ort.Tensor('float32', x, [1,3,S,S]) }))[s.outputNames[0]].data;
   let mn = Infinity, mx = -Infinity; for (const v of out) { if (v < mn) mn = v; if (v > mx) mx = v; }
-  const md = cx.createImageData(S, S);
-  for (let i = 0; i < N; i++) md.data[i*4+3] = (out[i] - mn) / (mx - mn || 1) * 255;
-  cx.putImageData(md, 0, 0);
+  const matte = new Float32Array(N); for (let i = 0; i < N; i++) matte[i] = (out[i] - mn) / (mx - mn || 1);
   const r = document.createElement('canvas'); r.width = img.width; r.height = img.height;
   const rx = r.getContext('2d'); rx.drawImage(img, 0, 0);
-  rx.globalCompositeOperation = 'destination-in'; rx.drawImage(c, 0, 0, img.width, img.height);
-  statusEl.textContent = '完成'; r.src = img;
+  rx.globalCompositeOperation = 'destination-in'; rx.drawImage(levelMatte(matte, CLEAN_DEFAULT), 0, 0, img.width, img.height);
+  statusEl.textContent = '完成'; r.src = img; r.matte = matte;
   return r;
 }
 async function loadForAI(files, errEl, statusEl) {
@@ -472,17 +490,19 @@ bindDrop(document.querySelector('[data-input=cut-file]'), async files => {
   if (fg) { cut.fg = fg; cut.edged = null; renderCut(); $('cut-dl').disabled = false; }
 });
 ['cut-bg','cut-color'].forEach(id => $(id).addEventListener('input', renderCut));
-['cut-soft','cut-shift'].forEach(id => $(id).addEventListener('input', () => { cut.edged = null; renderCut(); }));
+['cut-clean','cut-soft','cut-shift'].forEach(id => $(id).addEventListener('input', () => { cut.edged = null; renderCut(); }));
 // 边缘处理：先按收缩/扩展改主体范围，再羽化；结果用原图像素填充
-function edgeCut(fg, soft, shift) {
+function edgeCut(fg, soft, shift, clean) {
   const W = fg.width, H = fg.height, u = Math.max(W, H) / 1000; // 滑块单位随图片尺寸缩放
+  const a = document.createElement('canvas'); a.width = W; a.height = H; // 按“去灰”强度重新生成的主体透明度
+  a.getContext('2d').drawImage(fg.matte ? levelMatte(fg.matte, clean) : fg, 0, 0, W, H);
   const m = document.createElement('canvas'); m.width = W; m.height = H; const mx = m.getContext('2d');
   if (shift) {
-    mx.filter = `blur(${Math.abs(shift) * u}px)`; mx.drawImage(fg, 0, 0); mx.filter = 'none';
+    mx.filter = `blur(${Math.abs(shift) * u}px)`; mx.drawImage(a, 0, 0); mx.filter = 'none';
     const id = mx.getImageData(0, 0, W, H), d = id.data;
     for (let i = 3; i < d.length; i += 4) d[i] = shift > 0 ? Math.min(255, d[i] * 2) : Math.max(0, d[i] * 2 - 255);
     mx.putImageData(id, 0, 0);
-  } else mx.drawImage(fg, 0, 0);
+  } else mx.drawImage(a, 0, 0);
   const r = document.createElement('canvas'); r.width = W; r.height = H; const rx = r.getContext('2d');
   rx.drawImage(fg.src || fg, 0, 0);
   rx.globalCompositeOperation = 'destination-in'; rx.filter = soft ? `blur(${soft * u}px)` : 'none'; rx.drawImage(m, 0, 0);
@@ -490,7 +510,7 @@ function edgeCut(fg, soft, shift) {
 }
 function renderCut() {
   if (!cut.fg) return;
-  cut.edged ||= edgeCut(cut.fg, +$('cut-soft').value, +$('cut-shift').value);
+  cut.edged ||= edgeCut(cut.fg, +$('cut-soft').value, +$('cut-shift').value, +$('cut-clean').value);
   const c = cut.canvas, ctx = c.getContext('2d'); c.width = cut.fg.width; c.height = cut.fg.height;
   const bg = $('cut-bg').value === 'custom' ? $('cut-color').value : $('cut-bg').value;
   if (bg) { ctx.fillStyle = bg; ctx.fillRect(0, 0, c.width, c.height); }
@@ -594,7 +614,7 @@ sw.canvas.tabIndex = 0; sw.canvas.setAttribute('aria-label', '合成预览，可
 sw.canvas.style.cursor = 'move'; sw.canvas.style.touchAction = 'none';
 bindDrop(document.querySelector('[data-input=swap-base]'), async files => {
   $('swap-err').textContent = ''; if (!files[0]) return;
-  try { const r = await loadImg(files[0]); URL.revokeObjectURL(r.url); sw.base = r.img; sw.baseMask = null; $('swap-clip').checked = false; if (sw.base.width * sw.base.height > MAX_PX) throw new Error('图片过大');
+  try { const r = await loadImg(files[0]); URL.revokeObjectURL(r.url); sw.base = r.img; sw.baseMask = null; sw.region = null; $('swap-region-clear').disabled = true; $('swap-clip').checked = false; $('swap-view').value = 100; if (sw.base.width * sw.base.height > MAX_PX) throw new Error('图片过大');
     if (sw.head) placeHead(); renderSwap(); } catch (e) { $('swap-err').textContent = e.message; }
 });
 bindDrop(document.querySelector('[data-input=swap-head]'), async files => {
@@ -607,7 +627,7 @@ bindDrop(document.querySelector('[data-input=swap-head]'), async files => {
   if (x1 <= x0) { $('swap-err').textContent = '未识别到人物'; return; }
   const c = document.createElement('canvas'); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1;
   c.getContext('2d').drawImage(fg, -x0, -y0); sw.head = c; sw.hm = headMetrics(c, {x0: 0, y0: 0, x1: c.width - 1, y1: c.height - 1}); sw.gain = [1,1,1]; sw.layer = null;
-  if (sw.base) placeHead(); renderSwap();
+  if (sw.base) { placeHead(); fitHeadToRegion(); } renderSwap();
 });
 // 头像裁剪框（头像画布坐标）：以脸部中线为中心，宽 = 脸宽 × 比例，从头顶到下巴以下
 function cropBox() {
@@ -652,19 +672,75 @@ function renderSwap() {
     hx.translate(sw.x, sw.y); hx.rotate($('swap-rot').value * Math.PI / 180); hx.scale(s, s);
     hx.imageSmoothingQuality = 'high'; hx.drawImage(l, -l.width / 2, -l.height / 2); hx.resetTransform();
     if ($('swap-clip').checked && sw.baseMask) { hx.globalCompositeOperation = 'destination-in'; hx.drawImage(sw.baseMask, 0, 0); }
+    if (sw.region) { // 圈选区域外的部分柔和裁掉
+      const g = sw.region, f = +$('swap-feather').value * Math.min(g.rx, g.ry) / 200;
+      hx.globalCompositeOperation = 'destination-in'; hx.filter = f ? `blur(${f}px)` : 'none'; hx.fillStyle = '#000';
+      hx.beginPath(); hx.ellipse(g.cx, g.cy, Math.max(1, g.rx - f), Math.max(1, g.ry - f), 0, 0, Math.PI * 2); hx.fill(); hx.filter = 'none';
+    }
     tx.drawImage(hc, 0, 0);
     ctx.drawImage(t, 0, 0);
   } else ctx.drawImage(sw.base, 0, 0);
   ctx.filter = 'none'; $('swap-match').disabled = !ready;
+  const g = sw.drawing || sw.region; // 区域轮廓只画在预览上，导出时不画
+  if (g && !exporting) {
+    const bw = c.getBoundingClientRect().width, lw = Math.max(1, bw ? c.width / bw : 1) * 2;
+    ctx.lineWidth = lw; ctx.setLineDash([lw * 4, lw * 3]);
+    ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.ellipse(g.cx, g.cy, Math.max(1, g.rx), Math.max(1, g.ry), 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#2563eb'; ctx.lineDashOffset = lw * 3.5; ctx.stroke(); ctx.setLineDash([]);
+  }
   if (sw.canvas.parentNode !== $('swap-stage')) show($('swap-stage'), c);
+  applyView();
 }
+let exporting = false;
+// 视图缩放：100% = 适应预览区宽度；只改显示尺寸
+function applyView() {
+  if (!sw.base) return;
+  const v = +$('swap-view').value, stage = $('swap-stage'), fitW = Math.min(sw.base.width, stage.clientWidth - 18);
+  sw.canvas.style.maxWidth = 'none'; sw.canvas.style.width = Math.round(fitW * v / 100) + 'px';
+  $('swap-view-val').textContent = v === 100 ? '适应' : v + '%';
+}
+$('swap-view').addEventListener('input', applyView);
+$('swap-view-fit').onclick = () => { $('swap-view').value = 100; applyView(); };
+$('swap-stage').addEventListener('wheel', e => {
+  if (!(e.ctrlKey || e.metaKey) || !sw.base) return; e.preventDefault();
+  const el = $('swap-view'); el.value = Math.min(400, Math.max(25, +el.value + (e.deltaY < 0 ? 25 : -25))); applyView();
+}, { passive: false });
+addEventListener('resize', applyView);
+const swapMode = () => document.querySelector('[name=swap-mode]:checked').value;
+// 把头像放进圈选区域：裁剪后的头像宽度 = 区域宽度，中心对齐
+function fitHeadToRegion() {
+  const g = sw.region; if (!g || !sw.head) return;
+  const v = Math.max(1, Math.round(g.rx * 2 / cropBox().w * 100));
+  $('swap-scale').min = Math.max(1, Math.floor(v / 5)); $('swap-scale').max = Math.max(300, v * 3); $('swap-scale').value = v;
+  sw.x = g.cx; sw.y = g.cy;
+}
+$('swap-region-clear').onclick = () => { sw.region = null; $('swap-region-clear').disabled = true; renderSwap(); };
 ['swap-scale','swap-rot','swapall-bri','swapall-con','swapall-sat'].forEach(id => $(id).addEventListener('input', renderSwap));
 ['swap-cw','swap-cut','swap-feather','swap-bri','swap-con','swap-sat'].forEach(id => $(id).addEventListener('input', () => { sw.layer = null; renderSwap(); }));
 let drag = null;
-sw.canvas.addEventListener('pointerdown', e => { if (!sw.head) return; const r = sw.canvas.getBoundingClientRect(), k = sw.canvas.width / r.width;
-  drag = { k, sx: e.clientX, sy: e.clientY, x: sw.x, y: sw.y }; sw.canvas.setPointerCapture(e.pointerId); });
-sw.canvas.addEventListener('pointermove', e => { if (!drag) return; sw.x = drag.x + (e.clientX - drag.sx) * drag.k; sw.y = drag.y + (e.clientY - drag.sy) * drag.k; renderSwap(); });
-['pointerup','pointercancel'].forEach(t => sw.canvas.addEventListener(t, () => drag = null));
+const toBase = e => { const r = sw.canvas.getBoundingClientRect(), k = sw.canvas.width / r.width; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k, k]; };
+sw.canvas.addEventListener('pointerdown', e => {
+  if (!sw.base) return; const [x, y, k] = toBase(e); sw.canvas.setPointerCapture(e.pointerId);
+  if (swapMode() === 'region') { drag = { region: true, x, y }; sw.drawing = { cx: x, cy: y, rx: 0, ry: 0 }; return; }
+  if (!sw.head) return; drag = { k, sx: e.clientX, sy: e.clientY, x: sw.x, y: sw.y };
+});
+sw.canvas.addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (drag.region) { const [x, y] = toBase(e); sw.drawing = { cx: (x + drag.x) / 2, cy: (y + drag.y) / 2, rx: Math.abs(x - drag.x) / 2, ry: Math.abs(y - drag.y) / 2 }; return renderSwap(); }
+  sw.x = drag.x + (e.clientX - drag.sx) * drag.k; sw.y = drag.y + (e.clientY - drag.sy) * drag.k; renderSwap();
+});
+['pointerup','pointercancel'].forEach(t => sw.canvas.addEventListener(t, () => {
+  if (drag?.region) {
+    const g = sw.drawing; sw.drawing = null;
+    if (g && g.rx > 5 && g.ry > 5) { // 圈好后自动放入头像，并切回“移动头像”方便微调
+      sw.region = g; $('swap-region-clear').disabled = false; fitHeadToRegion();
+      document.querySelector('[name=swap-mode][value=move]').checked = true;
+    }
+    renderSwap();
+  }
+  drag = null;
+}));
+document.querySelectorAll('[name=swap-mode]').forEach(r => r.addEventListener('change', () => { sw.canvas.style.cursor = swapMode() === 'region' ? 'crosshair' : 'move'; }));
 sw.canvas.addEventListener('keydown', e => { if (!sw.head) return; const st = (e.shiftKey ? 10 : 1) * Math.max(1, sw.canvas.width / 500);
   const mv = {ArrowLeft: [-st,0], ArrowRight: [st,0], ArrowUp: [0,-st], ArrowDown: [0,st]}[e.key];
   if (mv) { e.preventDefault(); sw.x += mv[0]; sw.y += mv[1]; renderSwap(); } });
@@ -695,7 +771,7 @@ $('swap-clip').addEventListener('change', async () => {
   }
   renderSwap();
 });
-$('swap-dl').onclick = () => download(sw.canvas, 'composite.png');
+$('swap-dl').onclick = () => { exporting = true; renderSwap(); exporting = false; download(sw.canvas, 'composite.png'); requestAnimationFrame(renderSwap); };
 </script>
 </body>
 </html>
