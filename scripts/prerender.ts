@@ -226,8 +226,8 @@ ${links}
   </url>`
   }),
 )
-// 独立工具页（public/ 下的 pindou、wheel、blindbox、fortune，不走 Vue 路由）
-for (const p of ['pindou', 'wheel', 'blindbox', 'fortune']) entries.push(`  <url>
+// 独立工具页（public/ 下的 pindou、wheel、blindbox、fortune、photo，不走 Vue 路由）
+for (const p of ['pindou', 'wheel', 'blindbox', 'fortune', 'photo']) entries.push(`  <url>
     <loc>${SITE}/${p}/</loc>
     <lastmod>${today}</lastmod>
     <changefreq>monthly</changefreq>
