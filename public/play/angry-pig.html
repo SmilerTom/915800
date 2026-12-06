@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>愤怒的猪｜915800 游乐场</title>
+<script>/* 排行榜：成绩存本机，并告诉外层网站上报 */window.lbReport=function(g,s,k){s=Math.floor(s);if(!(s>0))return;try{if(k){var o=+localStorage.getItem(k)||0;if(s>o)localStorage.setItem(k,String(s))}if(parent!==window)parent.postMessage({lb:g,score:s},location.origin)}catch(e){}};</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@500;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
 <style>
@@ -220,7 +221,7 @@ function endTurn(){
 }
 function win(){
   state="over";const bonus=pigsLeft*1000;score+=bonus;ui();SFX.win();
-  const best=store.get("best",0);if(score>best)store.set("best",score);
+  const best=store.get("best",0);if(score>best)store.set("best",score);lbReport("angry-pig",Math.max(score,best));
   if(level<LEVELS.length-1)show("过关！",`剩下 ${pigsLeft} 只小猪，奖励 ${bonus} 分。`,"下一关",()=>build(level+1));
   else show("全部通关！",`总分 ${score}，历史最高 ${Math.max(score,best)}。`,"从头再玩",()=>{score=0;build(0)});
 }

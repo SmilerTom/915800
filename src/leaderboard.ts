@@ -147,6 +147,13 @@ const LOCAL_KEY: Record<string, string> = {
   'bubble-wrap': 'bubble-wrap:total',
   'wooden-fish': 'wooden-fish:merit',
   slime: 'slime:eaten',
+  'angry-pig': 'ap:best',
+  'big-fish': 'bf:best',
+  'plane-war': 'pw:best',
+  'pitch-duel': 'pd:wins',
+  'city-lord': 'city-lord:best',
+  'port-strike': 'port-strike:best',
+  'moto-brawl': 'moto-brawl:best',
 }
 
 /** 本机记录的这款游戏的成绩（最高分或累计数），没有就是 0 */
@@ -175,3 +182,14 @@ async function restoreFromServer() {
   } catch { /* 网络不好就算了，下次再试 */ }
 }
 if (typeof window !== 'undefined') restoreFromServer()
+
+// ---------------------------------------------------------------- iframe 里的游戏（public/play/*.html）
+// 游戏结算时调用页面里的 lbReport，它把成绩 postMessage 给外层网站，这里接住后上报
+if (typeof window !== 'undefined') {
+  window.addEventListener('message', e => {
+    if (e.origin !== location.origin) return
+    const d = e.data as { lb?: unknown; score?: unknown } | null
+    if (!d || typeof d.lb !== 'string' || !(d.lb in LOCAL_KEY) || typeof d.score !== 'number') return
+    reportScore(d.lb, d.score)
+  })
+}

@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>飞机大战｜915800 游乐场</title>
+<script>/* 排行榜：成绩存本机，并告诉外层网站上报 */window.lbReport=function(g,s,k){s=Math.floor(s);if(!(s>0))return;try{if(k){var o=+localStorage.getItem(k)||0;if(s>o)localStorage.setItem(k,String(s))}if(parent!==window)parent.postMessage({lb:g,score:s},location.origin)}catch(e){}};</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Noto+Sans+SC:wght@500;700&display=swap">
 <style>
 /* Layout: one-screen portrait arcade — score strip above a tall playfield centered in the window. Single night-sky look by choice. */
@@ -193,7 +194,7 @@ function hitPlayer(){
   if(P.lives<=0)gameOver();
 }
 function gameOver(){
-  running=false;const nb=score>best;if(nb){best=score;store.set("best",best)}hud();
+  running=false;const nb=score>best;if(nb){best=score;store.set("best",best)}lbReport("plane-war",best);hud();
   Sound.stop();Sound.fx(tn=>{[69,65,62,57].forEach((m,i)=>tn(440*Math.pow(2,(m-69)/12),i*.22,.35,"square",.08))});
   $("ov-t").textContent="游戏结束";$("ov-p").innerHTML=`<p>本局得分 <b style="color:#E8F0FF">${score}</b>`+(nb?"，创下新纪录！":`，最高纪录 ${best}。`)+"</p>";
   $("legend").hidden=true;$("ov-b").textContent="再来一局";$("ov").hidden=false;

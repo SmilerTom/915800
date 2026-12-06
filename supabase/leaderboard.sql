@@ -47,7 +47,15 @@ insert into public.games (slug, rate, cap) values
   ('football-bounce', null, 5000000),
   ('greedy-dragon',   null, 5000000),
   ('sichuan-mahjong', null, 100000000),
-  ('texas-holdem',    null, 1000000000)
+  ('texas-holdem',    null, 1000000000),
+  -- 2026-12-06：iframe 游戏也上榜
+  ('angry-pig',   null, 5000000),
+  ('big-fish',    null, 100000000),
+  ('plane-war',   null, 10000000),
+  ('port-strike', null, 1000000),
+  ('moto-brawl',  null, 1000000),
+  ('pitch-duel',  0.05, 1000000),     -- 累计胜场：一场 150 秒
+  ('city-lord',   0.05, 1000)         -- 已平定关卡数
 on conflict (slug) do update set rate = excluded.rate, cap = excluded.cap;
 
 -- ================================================================ 玩家（一人一行）

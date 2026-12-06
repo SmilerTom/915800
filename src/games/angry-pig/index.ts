@@ -9,6 +9,7 @@ const meta: GameMeta = {
   cover: Cover,
   icon: PiggyBank,
   colors: ['#ff9aa8', '#c23a4e'],
+  board: { label: '最高分', unit: '分' },
   tags: ['action'],
   status: 'ready',
   load: () => import('./AngryPig.vue'),

@@ -9,6 +9,7 @@ const meta: GameMeta = {
   cover: Cover,
   icon: Castle,
   colors: ['#f2c34e', '#a8721e'],
+  board: { label: '平定关卡', unit: '关' },
   tags: ['relax'],
   status: 'ready',
   load: () => import('./CityLord.vue'),

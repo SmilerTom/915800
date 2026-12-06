@@ -9,6 +9,7 @@ const meta: GameMeta = {
   cover: Cover,
   icon: Bike,
   colors: ['#ff8a3d', '#c0260a'],
+  board: { label: '单场最高分', unit: '' },
   tags: ['action'],
   status: 'ready',
   load: () => import('./MotoBrawl.vue'),

@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>绿茵对决｜915800 游乐场</title>
+<script>/* 排行榜：成绩存本机，并告诉外层网站上报 */window.lbReport=function(g,s,k){s=Math.floor(s);if(!(s>0))return;try{if(k){var o=+localStorage.getItem(k)||0;if(s>o)localStorage.setItem(k,String(s))}if(parent!==window)parent.postMessage({lb:g,score:s},location.origin)}catch(e){}};</script>
 <style>
 /* Layout: full-window 3D stadium; broadcast-style scoreboard on top, minimap top-right, arrow-key pad + action buttons on touch screens. Evening-match look by choice. */
 :root{
@@ -467,6 +468,7 @@ function endMatch() {
   S.state = "end"; sfx.whistle(.25); setTimeout(() => sfx.whistle(.25), 300); setTimeout(() => sfx.whistle(.7), 600);
   const [a, b] = S.score, win = a > b, draw = a === b;
   if (win) { S.wins++; S.level++; store.set("wins", S.wins); store.set("level", S.level) }
+  lbReport("pitch-duel", S.wins);
   $("resT").textContent = win ? "胜利！" : draw ? "平局" : "惜败";
   $("resT").style.color = win ? "#FFD34D" : draw ? "#fff" : "#FF8A7A";
   $("f0").textContent = a; $("f1").textContent = b;

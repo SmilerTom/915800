@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>我要当城主｜915800 游乐场</title>
+<script>/* 排行榜：成绩存本机，并告诉外层网站上报 */window.lbReport=function(g,s,k){s=Math.floor(s);if(!(s>0))return;try{if(k){var o=+localStorage.getItem(k)||0;if(s>o)localStorage.setItem(k,String(s))}if(parent!==window)parent.postMessage({lb:g,score:s},location.origin)}catch(e){}};</script>
 <link rel="stylesheet" href="element-plus.css">
 <link rel="stylesheet" href="element-plus-dark.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;500;700&display=swap">
@@ -937,7 +938,7 @@ const app=createApp({
       await nextTick();await nextTick();
       if(scene)scene.destroy();
       scene=new BattleScene(cvRef.value,st,r,st.c,{log:s=>battle.log=s,end:win=>{battle.ended=true;battle.win=win;
-        if(win){const first=k===S.prog;S.coin+=st.reward.coin;S.food+=st.reward.food;let ex="";if(first){S.token+=st.first.token;S.prog++;ex=`，首次通关得招贤令 ${st.first.token}`}
+        if(win){const first=k===S.prog;S.coin+=st.reward.coin;S.food+=st.reward.food;let ex="";if(first){S.token+=st.first.token;S.prog++;lbReport("city-lord",S.prog,"city-lord:best");ex=`，首次通关得招贤令 ${st.first.token}`}
           battle.msg=`获得 ${costStr(st.reward)}${ex}。`+(first&&st.boss?` 「${CHAPTERS[st.c].n}」已平定，府衙可以升级了！`:"");sfx("win")}
         else{battle.msg="败退而归。升级门客、招募更强的门客，或者升级兵营再来。";sfx("lose")}
         battle.log="";save()}});

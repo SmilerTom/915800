@@ -9,6 +9,7 @@ const meta: GameMeta = {
   cover: Cover,
   icon: Plane,
   colors: ['#6fd3ff', '#2a5fbf'],
+  board: { label: '最高分', unit: '' },
   tags: ['action'],
   status: 'ready',
   load: () => import('./PlaneWar.vue'),

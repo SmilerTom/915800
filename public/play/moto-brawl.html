@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>狂飙铁骑｜915800 游乐场</title>
+<script>/* 排行榜：成绩存本机，并告诉外层网站上报 */window.lbReport=function(g,s,k){s=Math.floor(s);if(!(s>0))return;try{if(k){var o=+localStorage.getItem(k)||0;if(s>o)localStorage.setItem(k,String(s))}if(parent!==window)parent.postMessage({lb:g,score:s},location.origin)}catch(e){}};</script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:-apple-system,"PingFang SC","Microsoft YaHei","Helvetica Neue",sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
@@ -877,7 +878,7 @@ function setPause(v){if(v){state='pause';$('pause').classList.remove('hidden');}
 function toMenu(){state='menu';$('hud').classList.add('hidden');$('touch').classList.add('hidden');$('result').classList.add('hidden');$('pause').classList.add('hidden');$('menu').classList.remove('hidden');resetRace();}
 function showResult(){state='result';const list=[{name:'你',me:true,fin:P.finT,prog:P.dist}];rivals.forEach(r=>list.push({name:r.name,fin:r.fin,prog:r.dist-PLAYERZ}));
   list.sort((a,b)=>{if(a.fin&&b.fin)return a.fin-b.fin;if(a.fin)return -1;if(b.fin)return 1;return b.prog-a.prog;});
-  $('rPlace').textContent='第 '+P.place+' 名';$('rSub').textContent=`${MAP.name} · ${laps}圈 · 用时 ${fmt(P.finT)} · 击倒 ${P.ko} 人 · 金币 ${P.coins}`;
+  const sc=Math.round(((9-P.place)*1000+P.ko*300+P.coins*20)*(1+.5*(laps-1)));lbReport('moto-brawl',sc,'moto-brawl:best');$('rPlace').textContent='第 '+P.place+' 名';$('rSub').textContent=`${MAP.name} · ${laps}圈 · 用时 ${fmt(P.finT)} · 击倒 ${P.ko} 人 · 金币 ${P.coins} · 得分 ${sc}`;
   $('rTable').innerHTML=list.map((x,i)=>`<tr class="${x.me?'me':''}"><td>${i+1}</td><td>${x.name}</td><td>${x.fin?fmt(x.fin):'剩余 '+Math.max(0,(RACE-x.prog)/L*100/laps).toFixed(0)+'%'}</td></tr>`).join('');
   $('result').classList.remove('hidden');$('touch').classList.add('hidden');}
 $('startBtn').onclick=startRace;$('againBtn').onclick=startRace;$('menuBtn').onclick=toMenu;$('resumeBtn').onclick=()=>setPause(false);$('quitBtn').onclick=toMenu;

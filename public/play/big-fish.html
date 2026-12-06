@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>大鱼吃小鱼｜915800 游乐场</title>
+<script>/* 排行榜：成绩存本机，并告诉外层网站上报 */window.lbReport=function(g,s,k){s=Math.floor(s);if(!(s>0))return;try{if(k){var o=+localStorage.getItem(k)||0;if(s>o)localStorage.setItem(k,String(s))}if(parent!==window)parent.postMessage({lb:g,score:s},location.origin)}catch(e){}};</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=ZCOOL+KuaiLe&display=swap">
 <style>
 /* Layout: full-bleed living reef on canvas; glass HUD pinned to the corners, menu panels float over the water. Single underwater look by choice. */
@@ -926,7 +927,7 @@ function startGame(){
 }
 function endGame(){
   state = 'over'; document.body.classList.remove('playing');
-  const nb = score > best; if (nb){ best = score; store.set('best', best); }
+  const nb = score > best; if (nb){ best = score; store.set('best', best); } lbReport('big-fish', best);
   $('cause').textContent = killer ? `被${killer}吃掉了` : '';
   $('oScore').textContent = score.toLocaleString(); $('oBest').textContent = best.toLocaleString();
   $('oLen').textContent = fmtLen(maxSize); $('oEaten').textContent = eaten;

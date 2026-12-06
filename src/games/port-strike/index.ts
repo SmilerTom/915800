@@ -9,6 +9,7 @@ const meta: GameMeta = {
   cover: Cover,
   icon: Crosshair,
   colors: ['#ffb347', '#d2622a'],
+  board: { label: '最高行动分', unit: '' },
   tags: ['action'],
   status: 'ready',
   load: () => import('./PortStrike.vue'),

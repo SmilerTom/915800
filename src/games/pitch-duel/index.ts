@@ -9,6 +9,7 @@ const meta: GameMeta = {
   cover: Cover,
   icon: Volleyball,
   colors: ['#7be25a', '#1f6a33'],
+  board: { label: '累计胜场', unit: '场' },
   tags: ['action'],
   status: 'ready',
   load: () => import('./PitchDuel.vue'),
