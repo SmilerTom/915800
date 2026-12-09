@@ -5,9 +5,10 @@ on:
     branches: [main]
   workflow_dispatch:
   # 每 10 分钟抓一次热点新闻（顶部跑马灯），有变化才重新构建部署。
-  # 避开整点：GitHub 整点最忙，定时任务容易被推迟甚至丢掉
+  # 避开整点：GitHub 整点最忙，定时任务容易被推迟甚至丢掉。分钟逐个列出，是各种 cron 都认的写法。
+  # GitHub 的定时任务不保证准时：忙的时候会推迟或跳过；新加或改了这一行之后，第一次触发也可能要等一阵
   schedule:
-    - cron: '3-59/10 * * * *'
+    - cron: '3,13,23,33,43,53 * * * *'
 
 permissions:
   contents: read
