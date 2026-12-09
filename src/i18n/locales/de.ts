@@ -395,5 +395,22 @@ const de: Messages = {
   'game.greedy-dragon.howto': 'Lenke den Drachen mit den Pfeiltasten, WASD oder durch Wischen über das Spielfeld. Es liegen immer zwei Perlen aus, und jede Farbe bringt andere Punkte: Weiß 10, Grün 20, Blau 30, Lila 50 und Rot 80. Je wertvoller, desto seltener, und jede Perle macht den Körper ein Glied länger. Nach ein paar Perlen tauchen ab und zu Goldbarren auf: Schnapp sie dir innerhalb von 7 Sekunden für 100 Punkte und zwei zusätzliche Glieder. Der goldene Ring um den Barren zeigt die verbleibende Zeit und blinkt kurz bevor er verschwindet. Der Drache kann über einen Rand hinaus fliegen und auf der anderen Seite wieder auftauchen, aber er kann nicht direkt umkehren und darf sich nie selbst beißen. Je mehr er frisst, desto schneller fliegt er. Leertaste oder P pausiert, ebenso ein Wechsel zu einer anderen Seite.',
   'game.sichuan-mahjong.howto': 'Sichuan-Mahjong nutzt nur 108 Steine in drei Farben – Zeichen, Bambus und Kreise – und du spielst gegen drei Bots. Zuerst wählst du eine Fehlfarbe: eine Farbe, auf die du verzichtest, und du kannst erst gewinnen, wenn alle Steine dieser Farbe abgeworfen sind. Es gibt kein Chow, nur Pung und Kong: Beanspruche einen Abwurf, von dem du ein Paar hast, für ein Pung, einen, von dem du drei hast, für ein offenes Kong, ziehe den vierten Stein selbst für ein verdecktes Kong oder lege ihn an ein vorhandenes Pung an. Vier Sätze plus ein Paar gewinnen, ebenso sieben Paare. Gespielt wird „blutige Schlacht“: Gewinnt jemand, spielen die anderen weiter, bis drei gewonnen haben oder die Mauer leer ist. Wertungen sind u. a. einfacher Sieg, nur Pungs, reine Farbe, sieben Paare, Drachen-Sieben-Paare und Einzelwarten; jeder Vierling zählt als Wurzel, und selbst gezogen, Sieg nach Kong, Abwurf nach Kong, Kong rauben und letzter Stein bringen je ein weiteres Fan, maximal 5 Fan. Wer deinen Gewinnstein abwirft, zahlt; bei einem selbst gezogenen Sieg zahlen alle, die noch spielen. Auch Kongs bringen Punkte. Ist deine Hand fertig, werden darunter die Steine angezeigt, auf die du wartest.',
   'game.texas-holdem.howto': 'Eine Dealerin leitet einen Fünfertisch, an dem du gegen vier Bots spielst. Alle starten mit 10.000 virtuellen Chips, die Blinds betragen 50/100. Die Chips sind nur zum Spielen da – man kann sie weder kaufen noch auszahlen. Jeder bekommt zwei verdeckte Karten, dann folgen Flop (drei Karten), Turn und River. In jeder Setzrunde kannst du folden, checken, callen oder erhöhen und den Betrag mit dem Schieberegler oder den Tasten ½ Pot, Pot und All-in wählen. Beim Showdown gewinnen die besten fünf Karten aus deinen zwei und den fünf Gemeinschaftskarten: Straight Flush, Vierling, Full House, Flush, Straße, Drilling, zwei Paare, ein Paar und höchste Karte. Nebenpots werden automatisch gebildet, wenn jemand all-in ist. Jeder Bot hat seinen eigenen Stil – manche bluffen aggressiv, andere spielen nur starke Hände. Jeder sagt seine Aktion an, und die Dealerin verkündet Flop, Turn, River und die Gewinnerhand. Gehen dir die Chips aus, wird aufgefüllt, und die Bestenliste merkt sich deinen höchsten Chipstand.',
+  // 搜索词：大家搜这类游戏时会用的说法，游戏页标题、描述里接在游戏名后面（src/pageMeta.ts、scripts/prerender.ts）
+  'game.dino-island.seo': 'Dinosaurier-Evolutionsspiel',
+  'game.moto-brawl.seo': 'Motorrad-Rennspiel',
+  'game.big-fish.seo': 'Fisch-frisst-Fisch-Spiel',
+  'game.pitch-duel.seo': '3D-Fußballspiel',
+  'game.city-lord.seo': 'Aufbau-Strategiespiel',
+  'game.plane-war.seo': 'Flugzeug-Shooter',
+  'game.angry-pig.seo': 'Schleuder-Physikspiel',
+  'game.texas-holdem.seo': 'Poker kostenlos gegen Computer',
+  'game.sichuan-mahjong.seo': 'Chinesisches Mahjong',
+  'game.greedy-dragon.seo': 'Snake-Spiel online',
+  'game.football-bounce.seo': 'Breakout-Spiel',
+  'game.port-strike.seo': '3D-Ego-Shooter',
+  'game.jelly-match.seo': 'Match-3-Spiel',
+  'game.bubble-wrap.seo': 'Anti-Stress-Spiel',
+  'game.wooden-fish.seo': 'Entspannendes Clicker-Spiel',
+  'game.slime.seo': 'Virtuelles Haustier',
 }
 export default de

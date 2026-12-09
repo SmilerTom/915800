@@ -22,7 +22,12 @@ export function pageMeta(r: Route): { title: string; desc: string } {
   const sep = lang.value === 'zh' || lang.value === 'zh-TW' ? '｜' : ' | '
   if (r.name === 'game' && GAMES.some(g => g.slug === r.slug)) {
     const k = (f: string) => `game.${r.slug}.${f}` as MsgKey
-    return { title: `${t(k('title'))}${sep}${brand}`, desc: cut(joinSentences(t(k('desc')), t(k('howto')))) }
+    // 游戏名是自己起的，没人会搜；后面接上大家搜这类游戏用的说法（贪吃龙 - 贪吃蛇小游戏在线玩），描述也以它开头
+    const seo = t(k('seo'))
+    return {
+      title: `${t(k('title'))} - ${seo}${sep}${brand}`,
+      desc: cut(joinSentences(seo, joinSentences(t(k('desc')), t(k('howto'))))),
+    }
   }
   if (r.name === 'info') {
     return {

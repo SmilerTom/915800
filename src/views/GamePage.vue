@@ -21,6 +21,14 @@ function share() {
   if (g) openShare({ game: g, score: g.board ? localScore(g.slug) : 0, url: gameUrl(g.slug) })
 }
 const howto = computed(() => t(`game.${props.slug}.howto` as MsgKey))
+/** 大家搜这类游戏用的说法（贪吃蛇小游戏在线玩），标题里也有，见 pageMeta.ts */
+const seo = computed(() => t(`game.${props.slug}.seo` as MsgKey))
+/** 搜索词 · 免费 · 免安装 · …（搜索词里已经有「免费」就不再重复，同 prerender.ts） */
+const metaLine = computed(() => {
+  const items = t('gp.meta').split(' · ')
+  if (seo.value.toLowerCase().includes(items[0].toLowerCase())) items.shift()
+  return [seo.value, ...items].join(' · ')
+})
 </script>
 
 <template>
@@ -38,7 +46,7 @@ const howto = computed(() => t(`game.${props.slug}.howto` as MsgKey))
         <div class="gp__info">
           <h1>{{ game.title }}</h1>
           <p class="gp__desc">{{ game.desc }}</p>
-          <p class="gp__meta">{{ t('gp.meta') }}</p>
+          <p class="gp__meta">{{ metaLine }}</p>
           <div class="gp__tags">
             <span v-for="tg in game.tags" :key="tg">{{ TAG_LABEL[tg] }}</span>
             <span v-if="game.board"><Trophy :size="12" /> {{ game.board.label }}</span>

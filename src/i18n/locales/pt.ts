@@ -395,5 +395,22 @@ const pt: Messages = {
   'game.greedy-dragon.howto': 'Controle o dragão com as setas, WASD ou deslizando o dedo no tabuleiro. Sempre há duas pérolas na mesa e cada cor vale um valor diferente: branca 10, verde 20, azul 30, roxa 50 e vermelha 80. Quanto mais valiosa, mais rara, e cada pérola aumenta o corpo em um segmento. Depois de algumas pérolas, lingotes de ouro começam a aparecer: pegue em até 7 segundos para ganhar 100 pontos e dois segmentos. O anel dourado em volta do lingote mostra o tempo restante e pisca antes de sumir. O dragão pode sair por uma borda e voltar pela outra, mas não pode dar meia-volta nem morder o próprio corpo. Quanto mais come, mais rápido voa. Aperte Espaço ou P para pausar; trocar de página também pausa.',
   'game.sichuan-mahjong.howto': 'O mahjong de Sichuan usa só 108 peças de três naipes — caracteres, bambu e círculos — e você joga contra três bots. Primeiro escolhe um naipe vazio: um naipe do qual abre mão, e só pode ganhar depois de descartar todas as peças dele. Não existe chow, só pung e kong: pegue um descarte do qual tem um par para fazer pung, um do qual tem três para um kong aberto, compre a quarta peça de um trio para um kong fechado ou junte-a a um pung que já tem. Quatro grupos e um par ganham, assim como sete pares. As regras são de “batalha sangrenta”: quando alguém ganha, os outros continuam até três ganharem ou o muro acabar. Há combinações como mão básica, só pungs, naipe puro, sete pares, sete pares dragão e espera simples; cada quadra soma uma raiz, e auto-compra, vitória após kong, descarte após kong, roubar o kong e última peça somam mais um fan cada, até 5 fan. Quem descarta sua peça vencedora paga; na auto-compra, pagam todos que ainda jogam. Kongs também rendem pontos. Quando sua mão está pronta, as peças que você espera aparecem abaixo dela.',
   'game.texas-holdem.howto': 'Uma crupiê comanda uma mesa de cinco onde você enfrenta quatro bots. Todos começam com 10.000 fichas virtuais e os blinds são 50/100. As fichas são só para jogar — não dá para comprar nem trocar por dinheiro. Cada jogador recebe duas cartas fechadas e depois vêm o flop (três cartas), o turn e o river. Em cada rodada de apostas você pode desistir, passar, pagar ou aumentar, usando o controle deslizante ou os atalhos ½ pote, pote e all-in para escolher o valor. No showdown vencem as melhores cinco cartas entre as suas duas e as cinco comunitárias: straight flush, quadra, full house, flush, sequência, trinca, dois pares, um par e carta alta. Potes paralelos são separados automaticamente quando alguém vai all-in. Cada bot tem seu estilo — alguns blefam com agressividade, outros só jogam mãos fortes. Cada jogador anuncia sua jogada, e a crupiê anuncia o flop, o turn, o river e a mão vencedora. Se suas fichas acabarem, elas são recarregadas, e o ranking guarda o máximo de fichas que você já teve.',
+  // 搜索词：大家搜这类游戏时会用的说法，游戏页标题、描述里接在游戏名后面（src/pageMeta.ts、scripts/prerender.ts）
+  'game.dino-island.seo': 'Jogo de evolução de dinossauro',
+  'game.moto-brawl.seo': 'Jogo de corrida de moto',
+  'game.big-fish.seo': 'Jogo de peixe come peixe',
+  'game.pitch-duel.seo': 'Jogo de futebol 3D',
+  'game.city-lord.seo': 'Jogo de estratégia',
+  'game.plane-war.seo': 'Jogo de avião de tiro',
+  'game.angry-pig.seo': 'Jogo de estilingue',
+  'game.texas-holdem.seo': 'Poker grátis vs computador',
+  'game.sichuan-mahjong.seo': 'Mahjong chinês grátis',
+  'game.greedy-dragon.seo': 'Jogo da cobrinha',
+  'game.football-bounce.seo': 'Jogo de quebrar blocos',
+  'game.port-strike.seo': 'Jogo de tiro em 3D',
+  'game.jelly-match.seo': 'Jogo de combinar 3',
+  'game.bubble-wrap.seo': 'Jogo antiestresse',
+  'game.wooden-fish.seo': 'Clicker relaxante',
+  'game.slime.seo': 'Jogo de bichinho virtual',
 }
 export default pt

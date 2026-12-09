@@ -395,5 +395,22 @@ const en: Messages = {
   'game.greedy-dragon.howto': 'Steer the dragon with the arrow keys, WASD, or by swiping on the board. Two pearls are on the board at a time, and each color is worth a different score: white 10, green 20, blue 30, purple 50 and red 80. The more valuable the pearl, the rarer it is, and every pearl adds one segment to the body. After a few pearls, gold ingots start to appear: grab one within 7 seconds for 100 points and two extra segments. The gold ring around an ingot shows the time left, and it blinks just before it vanishes. The dragon can fly off one edge and come back on the other, but it can’t turn straight back and it must never bite its own body. The more it eats, the faster it flies. Press Space or P to pause; switching away from the page pauses too.',
   'game.sichuan-mahjong.howto': 'Sichuan Mahjong uses only 108 tiles in three suits — characters, bamboo and dots — and you play against three bots. First you pick a void suit: a suit you give up, and you can’t win until every tile of that suit has been discarded. There is no chow, only pung and kong: claim a discard you hold a pair of to pung it, claim one you hold three of to make an open kong, draw the fourth of a set for a concealed kong, or add a drawn tile to an existing pung. Four sets plus a pair wins, and so do seven pairs. The rules are “bloody battle”: when one player wins, the others keep playing until three have won or the wall runs out. Scoring patterns include basic win, all pungs, full flush, seven pairs, dragon seven pairs and single wait; every four-of-a-kind adds a root, and self-draw, win after kong, kong discard, robbing the kong and last tile each add one more fan, up to 5 fan. Whoever discards your winning tile pays; on a self-draw, everyone still playing pays. Kongs earn points too. When your hand is ready, the tiles you’re waiting on are shown below it.',
   'game.texas-holdem.howto': 'A dealer runs a five-seat table where you face four bots. Everyone starts with 10,000 virtual chips and the blinds are 50/100. Chips are for play only — they can’t be bought or cashed out. Each player gets two hole cards, then the flop (three cards), the turn and the river are dealt. In every betting round you can fold, check, call or raise, using the slider or the ½ pot, pot and all-in shortcuts to pick an amount. At showdown, the best five cards from your two hole cards and the five community cards win: straight flush, four of a kind, full house, flush, straight, three of a kind, two pair, one pair, then high card. Side pots are split out automatically when someone is all in. Each bot has its own style — some are aggressive bluffers, others only play strong hands. Every player calls out their action, and the dealer announces the flop, turn, river and the winning hand. If you run out of chips you’re topped back up, and the leaderboard tracks the most chips you’ve ever held.',
+  // 搜索词：大家搜这类游戏时会用的说法，游戏页标题、描述里接在游戏名后面（src/pageMeta.ts、scripts/prerender.ts）
+  'game.dino-island.seo': 'Dinosaur evolution game',
+  'game.moto-brawl.seo': 'Motorcycle racing game',
+  'game.big-fish.seo': 'Fish eat fish game online',
+  'game.pitch-duel.seo': '3D soccer game online',
+  'game.city-lord.seo': 'City builder game',
+  'game.plane-war.seo': 'Plane shooting game online',
+  'game.angry-pig.seo': 'Slingshot physics game',
+  'game.texas-holdem.seo': 'Free poker vs computer',
+  'game.sichuan-mahjong.seo': 'Chinese mahjong game',
+  'game.greedy-dragon.seo': 'Snake game online',
+  'game.football-bounce.seo': 'Brick breaker game',
+  'game.port-strike.seo': '3D FPS shooting game',
+  'game.jelly-match.seo': 'Match 3 puzzle game',
+  'game.bubble-wrap.seo': 'Stress relief popping game',
+  'game.wooden-fish.seo': 'Digital wooden fish clicker',
+  'game.slime.seo': 'Virtual pet slime game',
 }
 export default en

@@ -395,5 +395,22 @@ const fr: Messages = {
   'game.greedy-dragon.howto': 'Dirigez le dragon avec les flèches, WASD ou en glissant sur le plateau. Deux perles sont toujours en jeu, et chaque couleur rapporte un score différent : blanche 10, verte 20, bleue 30, violette 50 et rouge 80. Plus une perle vaut cher, plus elle est rare, et chacune ajoute un segment au corps. Après quelques perles, des lingots d’or apparaissent : attrapez-les en moins de 7 secondes pour 100 points et deux segments de plus. L’anneau doré autour du lingot indique le temps restant et clignote juste avant qu’il disparaisse. Le dragon peut sortir par un bord et revenir par l’autre, mais il ne peut pas faire demi-tour ni mordre son propre corps. Plus il mange, plus il vole vite. Espace ou P met en pause, et changer de page aussi.',
   'game.sichuan-mahjong.howto': 'Le mahjong du Sichuan n’utilise que 108 tuiles de trois couleurs — caractères, bambous et cercles — et vous affrontez trois bots. Vous choisissez d’abord une couleur vide : une couleur à laquelle vous renoncez, et vous ne pouvez pas gagner tant qu’il vous en reste une tuile. Pas de chow, seulement pung et kong : réclamez une défausse dont vous avez une paire pour faire pung, une dont vous avez trois pour un kong ouvert, piochez la quatrième d’un brelan pour un kong caché ou ajoutez-la à un pung existant. Quatre combinaisons et une paire gagnent, tout comme sept paires. Les règles sont celles de la « bataille sanglante » : quand un joueur gagne, les autres continuent jusqu’à trois gagnants ou la fin du mur. Les combinaisons incluent main simple, tout en pungs, couleur pure, sept paires, sept paires du dragon et attente unique ; chaque carré ajoute une racine, et la pioche gagnante, la victoire après kong, la défausse après kong, le vol du kong et la dernière tuile ajoutent chacun un fan, jusqu’à 5 fan. Celui qui défausse votre tuile gagnante paie ; sur une pioche gagnante, tous ceux encore en jeu paient. Les kongs rapportent aussi des points. Quand votre main est prête, les tuiles attendues s’affichent dessous.',
   'game.texas-holdem.howto': 'Une croupière mène une table de cinq où vous affrontez quatre bots. Chacun commence avec 10 000 jetons virtuels et les blindes sont à 50/100. Les jetons servent uniquement à jouer : ils ne s’achètent pas et ne s’échangent pas. Chaque joueur reçoit deux cartes privées, puis viennent le flop (trois cartes), le turn et la river. À chaque tour d’enchères, vous pouvez vous coucher, checker, suivre ou relancer, avec le curseur ou les raccourcis ½ pot, pot et tapis pour choisir le montant. À l’abattage, les cinq meilleures cartes parmi vos deux cartes et les cinq cartes communes l’emportent : quinte flush, carré, full, couleur, quinte, brelan, double paire, paire, puis carte haute. Les pots secondaires sont séparés automatiquement quand quelqu’un fait tapis. Chaque bot a son style : certains bluffent agressivement, d’autres ne jouent que de bonnes mains. Chaque joueur annonce son action, et la croupière annonce le flop, le turn, la river et la main gagnante. Si vous n’avez plus de jetons, ils sont rechargés, et le classement retient votre record de jetons.',
+  // 搜索词：大家搜这类游戏时会用的说法，游戏页标题、描述里接在游戏名后面（src/pageMeta.ts、scripts/prerender.ts）
+  'game.dino-island.seo': 'Jeu d’évolution de dinosaures',
+  'game.moto-brawl.seo': 'Jeu de course de moto',
+  'game.big-fish.seo': 'Jeu poisson mange poisson',
+  'game.pitch-duel.seo': 'Jeu de foot 3D',
+  'game.city-lord.seo': 'Jeu de gestion',
+  'game.plane-war.seo': 'Jeu de tir en avion',
+  'game.angry-pig.seo': 'Jeu de lance-pierre',
+  'game.texas-holdem.seo': 'Poker gratuit contre l’ordinateur',
+  'game.sichuan-mahjong.seo': 'Mahjong chinois gratuit',
+  'game.greedy-dragon.seo': 'Jeu du serpent',
+  'game.football-bounce.seo': 'Casse-briques gratuit',
+  'game.port-strike.seo': 'Jeu de tir FPS en 3D',
+  'game.jelly-match.seo': 'Jeu de match 3',
+  'game.bubble-wrap.seo': 'Jeu anti-stress',
+  'game.wooden-fish.seo': 'Clicker relaxant',
+  'game.slime.seo': 'Jeu d’animal virtuel',
 }
 export default fr

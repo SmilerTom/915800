@@ -79,11 +79,16 @@ function page(r: Route, l: Lang) {
   if (r.name === 'game') {
     const name = t(`game.${r.slug}.title`)
     const howto = t(`game.${r.slug}.howto`)
-    title = `${name}${sep}${brand}`
-    desc = cut(joinSentences(t(`game.${r.slug}.desc`), howto, l))
+    // 游戏名是自己起的，没人会搜；后面接上大家搜这类游戏用的说法（同 src/pageMeta.ts）
+    const seo = t(`game.${r.slug}.seo`)
+    // 页面上那行「搜索词 · 免费 · 免安装 · …」：搜索词里已经有「免费」就不再重复（同 GamePage.vue）
+    const metaItems = t('gp.meta').split(' · ')
+    if (seo.toLowerCase().includes(metaItems[0].toLowerCase())) metaItems.shift()
+    title = `${name} - ${seo}${sep}${brand}`
+    desc = cut(joinSentences(seo, joinSentences(t(`game.${r.slug}.desc`), howto, l), l))
     body = `<h1>${esc(name)}</h1>
 <p>${esc(t(`game.${r.slug}.desc`))}</p>
-<p>${esc(t('gp.meta'))}</p>
+<p>${esc([seo, ...metaItems].join(' · '))}</p>
 <p><a href="${pathOf(r, l)}">▶ ${esc(t('gp.play'))}</a></p>
 <h2>${esc(t('gp.howto'))}</h2>
 <p>${esc(howto)}</p>
