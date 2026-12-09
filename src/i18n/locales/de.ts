@@ -5,6 +5,7 @@ const de: Messages = {
   'site.desc': '915800 Playground: originelle Browser-Minispiele ohne Download und Anmeldung – auf Handy und Computer.',
   'site.name': 'Playground',
   'lang.label': 'Sprache',
+  'news.label': 'Schlagzeilen',
 
   'nav.home': 'Start',
   'nav.fav': 'Favoriten',

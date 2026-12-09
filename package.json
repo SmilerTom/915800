@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc -b && vite build && node scripts/prerender.ts",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "news": "node scripts/news.ts"
   },
   "dependencies": {
     "gsap": "^3.15.1",

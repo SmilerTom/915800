@@ -7,7 +7,8 @@
 //                                        * 百度普通收录 API（只推中文页；需要环境变量 BAIDU_TOKEN，没有就跳过）
 //
 // 只推真正变了的页面：每次都推全部网址会被搜索引擎当成噪音。
-// 对比时忽略带哈希的资源文件名（/assets/index-xxxx.js），否则改一行代码所有页面都算“变了”。
+// 对比时忽略带哈希的资源文件名（/assets/index-xxxx.js），否则改一行代码所有页面都算“变了”；
+// 顶部新闻跑马灯也不算（每 10 分钟就换一批）。
 // 需要 Node 22.18+（原生支持 TypeScript）
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -36,6 +37,8 @@ function distFile(url: string) {
 const normalize = (html: string) =>
   html
     .replace(/\/assets\/[\w.-]+?-[\w-]{8}\.(js|css)/g, '/assets/X.$1')
+    // 顶部新闻跑马灯每 10 分钟就变，不算页面内容变化
+    .replace(/<!--news-->[\s\S]*?<!--\/news-->/g, '')
     .replace(/\s+/g, ' ')
     .trim()
 

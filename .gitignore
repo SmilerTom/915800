@@ -23,3 +23,5 @@ dist-ssr
 *.sln
 *.sw?
 changed-urls.txt
+# scripts/news.ts 抓的新闻，每次部署现抓
+public/news.json

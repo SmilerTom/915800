@@ -58,7 +58,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.ls { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 14px; z-index: 45; }
+.ls { position: fixed; top: calc(var(--news-h, 0px) + max(12px, env(safe-area-inset-top))); right: 14px; z-index: 45; }
 .ls__btn {
   display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: 999px;
   cursor: pointer; font-size: 13.5px; font-weight: 700; color: var(--text);

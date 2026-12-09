@@ -1,0 +1,57 @@
+/* 顶部热点新闻跑马灯（结构见 news-markup.ts，逻辑见 news.ts） */
+:root { --news-h: 0px; }
+:root:has(#news) { --news-h: 34px; }
+/* 锚点跳转、scrollIntoView 时别把标题藏在跑马灯下面 */
+html { scroll-padding-top: var(--news-h); }
+
+.news {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 42;
+  height: var(--news-h); display: flex; align-items: center; gap: 10px; padding: 0 0 0 10px;
+  background: rgba(10, 8, 22, .74);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  font-size: 13.5px; line-height: 1;
+}
+.news__label {
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  height: 22px; padding: 0 10px; border-radius: 999px; white-space: nowrap;
+  background: linear-gradient(120deg, #5227ff, #ff9ffc); color: #fff; font-size: 12px; font-weight: 900; letter-spacing: .04em;
+}
+.news__label::before {
+  content: ''; width: 6px; height: 6px; border-radius: 50%; background: #5cff9d;
+  box-shadow: 0 0 0 3px rgba(92, 255, 157, .25); animation: news-pulse 2s infinite;
+}
+.news__viewport {
+  flex: 1; min-width: 0; height: 100%; overflow-x: auto; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 28px), transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 28px), transparent);
+}
+.news__viewport::-webkit-scrollbar { display: none; }
+.news.is-running .news__viewport { overflow: hidden; }
+.news__track { display: flex; width: max-content; height: 100%; }
+.news.is-running .news__track { animation: news-scroll var(--news-dur, 90s) linear infinite; }
+/* 鼠标放上去、键盘选中链接、打开游戏时停下 */
+.news:hover .news__track, .news:focus-within .news__track, .game-open .news__track { animation-play-state: paused; }
+
+.news__list { display: flex; align-items: center; margin: 0; padding: 0; list-style: none; }
+.news__list li { flex: none; display: flex; align-items: center; }
+.news__list li::after { content: '✦'; margin: 0 18px; color: var(--accent); opacity: .55; font-size: 10px; }
+.news__list a {
+  display: inline-flex; align-items: center; gap: 8px; height: var(--news-h);
+  color: #ddd8f5; text-decoration: none; white-space: nowrap; transition: color .2s;
+}
+.news__list a:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.news__list b { color: var(--accent-2); font-size: 12px; font-weight: 700; }
+
+@keyframes news-scroll { to { transform: translateX(-50%); } }
+@keyframes news-pulse { 50% { box-shadow: 0 0 0 6px rgba(92, 255, 157, 0); } }
+
+@media (max-width: 520px) {
+  :root:has(#news) { --news-h: 32px; }
+  .news { font-size: 13px; padding-left: 8px; gap: 8px; }
+  .news__label { padding: 0 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .news__label::before { animation: none; }
+}

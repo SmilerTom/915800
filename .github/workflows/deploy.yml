@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # 每 10 分钟抓一次热点新闻（顶部跑马灯），有变化才重新构建部署。
+  # 避开整点：GitHub 整点最忙，定时任务容易被推迟甚至丢掉
+  schedule:
+    - cron: '3-59/10 * * * *'
 
 permissions:
   contents: read
@@ -12,32 +16,48 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  # 推代码时取消正在跑的旧部署；定时任务不抢，排队等前一个跑完
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.news.outputs.deploy }}
+      code: ${{ steps.news.outputs.code }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
-      - run: npm run build
-      # 和线上旧版对比，记下内容变了的页面（部署后推给搜索引擎）
-      - run: node scripts/search-ping.ts diff
+      # 抓各语言热点新闻写进 public/news.json，并判断这次要不要部署（见 scripts/news.ts 开头）。
+      # 这一步出任何错都不能挡住部署，所以下面的条件写成 != 'false'
+      - id: news
+        run: node scripts/news.ts
         continue-on-error: true
-      - uses: actions/upload-artifact@v4
+      - if: steps.news.outputs.deploy != 'false'
+        run: npm ci
+      - if: steps.news.outputs.deploy != 'false'
+        run: npm run build
+      # 和线上旧版对比，记下内容变了的页面（部署后推给搜索引擎）。只换了新闻时跳过
+      - if: steps.news.outputs.deploy != 'false' && steps.news.outputs.code != 'false'
+        run: node scripts/search-ping.ts diff
+        continue-on-error: true
+      - if: steps.news.outputs.deploy != 'false' && steps.news.outputs.code != 'false'
+        uses: actions/upload-artifact@v4
         with:
           name: changed-urls
           path: changed-urls.txt
           if-no-files-found: ignore
-      - uses: actions/upload-pages-artifact@v3
+          retention-days: 1
+      - if: steps.news.outputs.deploy != 'false'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: dist
   deploy:
     needs: build
+    if: needs.build.outputs.deploy != 'false'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -46,8 +66,10 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
   ping:
-    # 部署好以后通知搜索引擎（IndexNow；配置了 BAIDU_TOKEN 时也推百度）。推送失败不影响部署结果
-    needs: deploy
+    # 部署好以后通知搜索引擎（IndexNow；配置了 BAIDU_TOKEN 时也推百度）。推送失败不影响部署结果。
+    # 定时任务只换了新闻时不推：页面正文没变，频繁推送会被当成噪音
+    needs: [build, deploy]
+    if: needs.build.outputs.code != 'false'
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:

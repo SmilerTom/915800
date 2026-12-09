@@ -5,6 +5,7 @@ const ko: Messages = {
   'site.desc': '915800 놀이터: 설치 없이 바로 즐기는 오리지널 웹 미니게임 모음. 휴대폰과 PC 모두에서 플레이할 수 있어요.',
   'site.name': '놀이터',
   'lang.label': '언어',
+  'news.label': '주요 뉴스',
 
   'nav.home': '홈',
   'nav.fav': '즐겨찾기',

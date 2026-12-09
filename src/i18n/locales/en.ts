@@ -5,6 +5,7 @@ const en: Messages = {
   'site.desc': '915800 Playground: original browser mini games you can play instantly on phone or computer — no download, no sign-up.',
   'site.name': 'Playground',
   'lang.label': 'Language',
+  'news.label': 'Top News',
 
   'nav.home': 'Home',
   'nav.fav': 'Favorites',

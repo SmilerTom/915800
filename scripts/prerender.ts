@@ -3,7 +3,7 @@
 // 这样搜索引擎不运行 JS 也能看到标题、介绍和玩法；用户打开后 Vue 会接管页面。
 //
 // 用法：node scripts/prerender.ts（需要 Node 22.18+，原生支持 TypeScript）
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import zh from '../src/i18n/locales/zh.ts'
 import zhTW from '../src/i18n/locales/zh-TW.ts'
@@ -15,6 +15,7 @@ import pt from '../src/i18n/locales/pt.ts'
 import fr from '../src/i18n/locales/fr.ts'
 import de from '../src/i18n/locales/de.ts'
 import ru from '../src/i18n/locales/ru.ts'
+import { newsBar, type NewsFile } from '../src/news-markup.ts'
 
 const SITE = 'https://915800.xyz'
 const DIST = join(import.meta.dirname, '..', 'dist')
@@ -186,11 +187,23 @@ const base = template
   .replace(/<link rel="canonical"[^>]*>\s*/, '')
   .replace(/<meta property="og:[^>]*>\s*/g, '')
 
-function render(head: string, content: string, htmlLang: string) {
+// 顶部热点新闻跑马灯：scripts/news.ts 抓好的 public/news.json（vite 构建时复制进 dist）。
+// 写在 #app 外面，Vue 接管页面时不会动它；前后加注释标记，search-ping.ts 对比页面时会去掉这一段
+const NEWS = join(DIST, 'news.json')
+const news: NewsFile | null = existsSync(NEWS) ? JSON.parse(readFileSync(NEWS, 'utf8')) : null
+function ticker(l: Lang) {
+  const items = news?.items[l.code === 'zh-CN' ? 'zh' : l.code] ?? []
+  const label = (l.dict as Record<string, string>)['news.label'] ?? zh['news.label']
+  return `<!--news-->${items.length ? newsBar(items, label, l.code, news!.updated) : ''}<!--/news-->`
+}
+
+function render(head: string, content: string, l: Lang) {
+  const bar = ticker(l)
   return base
-    .replace(/<html lang="[^"]*">/, `<html lang="${htmlLang}">`)
+    .replace(/<html lang="[^"]*">/, `<html lang="${l.code}">`)
     .replace('</head>', `    ${head}\n  </head>`)
     .replace('<div id="app"></div>', `<div id="app">${content}</div>`)
+    .replace('<!--news-->', () => bar) // 用函数：标题里的 $ 不能被当成替换模式
 }
 
 let count = 0
@@ -199,7 +212,7 @@ for (const r of ROUTES) {
     const { head, content, path } = page(r, l)
     const file = join(DIST, path, 'index.html')
     mkdirSync(dirname(file), { recursive: true })
-    writeFileSync(file, render(head, content, l.code))
+    writeFileSync(file, render(head, content, l))
     count++
   }
 }
@@ -208,7 +221,7 @@ for (const r of ROUTES) {
 const home = page({ name: 'home' }, LANGS[0])
 writeFileSync(
   join(DIST, '404.html'),
-  render(`${home.head.match(/<title>.*?<\/title>/)![0]}\n    <meta name="robots" content="noindex" />`, '', 'zh-CN'),
+  render(`${home.head.match(/<title>.*?<\/title>/)![0]}\n    <meta name="robots" content="noindex" />`, '', LANGS[0]),
 )
 
 // sitemap：每个网址都带上全部语言版本
@@ -244,4 +257,4 @@ ${entries.join('\n')}
 
 writeFileSync(join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`)
 
-console.log(`prerender: ${count} pages, sitemap ${entries.length} urls, robots.txt, 404.html`)
+console.log(`prerender: ${count} pages, sitemap ${entries.length} urls, robots.txt, 404.html, news ${news ? news.updated : '无（没有 news.json）'}`)
