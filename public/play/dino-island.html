@@ -1,0 +1,2534 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>恐龙岛｜915800 游乐场</title>
+<script>/* 排行榜：成绩存本机，并告诉外层网站上报 */window.lbReport=function(g,s,k){s=Math.floor(s);if(!(s>0))return;try{if(k){var o=+localStorage.getItem(k)||0;if(s>o)localStorage.setItem(k,String(s))}if(parent!==window)parent.postMessage({lb:g,score:s},location.origin)}catch(e){}};</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=ZCOOL+KuaiLe&display=swap">
+<style>
+/* 恐龙岛：整屏画布是一座俯视的火山岛；玻璃质感的 HUD 贴在四角，菜单、进化选择和结算面板浮在岛上。 */
+:root{
+  --deep:#0d1f16; --leaf:#a6e36b; --fern:#58c47a; --amber:#ffcf5a; --lava:#ff7043; --bone:#fff7e6;
+  --muted:rgba(236,246,224,.72); --glass:rgba(14,32,22,.52); --line:rgba(226,255,206,.18); --danger:#ff5a5f;
+  --display:"ZCOOL KuaiLe","Fredoka","PingFang SC","Microsoft YaHei",sans-serif;
+  --num:"Fredoka","PingFang SC",system-ui,sans-serif;
+  --body:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:#17617f;color:var(--bone);font-family:var(--body);overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit}
+.btn{border:0;cursor:pointer;border-radius:999px;padding:12px 26px;font-weight:700;font-size:16px;letter-spacing:.06em;transition:transform .15s,filter .15s,background .15s}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.08)}
+.btn:active{transform:translateY(1px) scale(.98)}
+.btn:focus-visible,.icon-btn:focus-visible,.card:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.btn.primary{background:linear-gradient(180deg,#ffe28a,#ff9d45);color:#3b1a04;box-shadow:0 8px 24px rgba(255,150,60,.35),inset 0 1px 0 rgba(255,255,255,.6)}
+.btn.ghost{background:rgba(255,250,230,.1);color:var(--bone);box-shadow:inset 0 0 0 1px var(--line)}
+.glass{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px) saturate(1.3);-webkit-backdrop-filter:blur(12px) saturate(1.3);border-radius:18px;box-shadow:0 10px 30px rgba(0,12,6,.28)}
+
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:2}
+.hud-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:flex-start;gap:12px;
+  padding-top:calc(12px + env(safe-area-inset-top,0px));padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
+.score-card{padding:8px 16px 9px;min-width:112px}
+.lbl{font-size:11px;letter-spacing:.18em;color:var(--muted)}
+#score{font-family:var(--num);font-weight:700;font-size:28px;line-height:1.05;font-variant-numeric:tabular-nums}
+.sub{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.evo{flex:1;max-width:470px;margin:0 auto;padding:9px 16px 11px;min-width:0}
+.evo-row{display:flex;align-items:baseline;gap:8px;margin-bottom:7px;min-width:0}
+#formName{font-family:var(--display);font-size:20px;color:var(--amber);letter-spacing:.06em;white-space:nowrap}
+#lvTxt{font-family:var(--num);font-size:13px;color:var(--leaf);font-weight:700;white-space:nowrap}
+#evoNext{margin-left:auto;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.bar{position:relative;height:9px;border-radius:9px;background:rgba(0,0,0,.36);box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
+.bar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#58c47a,#a6e36b 60%,#ffcf5a);transition:width .2s}
+.bar .tick{position:absolute;top:-3px;bottom:-3px;left:50%;width:3px;margin-left:-1.5px;border-radius:2px;background:#fff7e6;box-shadow:0 0 6px rgba(255,240,200,.85)}
+.bar .tick.done{opacity:.3;box-shadow:none}
+.hp-row{display:flex;align-items:center;gap:8px;margin-top:7px}
+.hp-row .bar{flex:1;height:7px;overflow:hidden}
+#hpBar i{background:linear-gradient(90deg,#ff6b6b,#ffa26b);transition:width .12s}
+#hpBar.low i{background:#ff3b3b;animation:pulse .6s ease-in-out infinite alternate}
+@keyframes pulse{from{opacity:.6}to{opacity:1}}
+#hpTxt{font-family:var(--num);font-size:12px;font-variant-numeric:tabular-nums;min-width:78px;text-align:right;white-space:nowrap}
+.right{display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:auto}
+.btn-row{display:flex;gap:8px}
+.icon-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:grid;place-items:center;cursor:pointer;color:var(--bone);padding:0}
+.icon-btn svg{width:18px;height:18px}
+#lives{display:flex;gap:5px;padding:6px 10px}
+#lives svg{width:15px;height:19px}
+#lives svg.lost{opacity:.2}
+#minimap{width:128px;height:128px;border-radius:50%;border:1px solid var(--line);background:#1b6d92;box-shadow:0 8px 24px rgba(0,0,0,.3);pointer-events:none}
+#bossBar{position:absolute;left:50%;transform:translateX(-50%);top:calc(112px + env(safe-area-inset-top,0px));width:min(520px,calc(100% - 32px));padding:8px 14px 10px}
+#bossBar .bn{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--display);font-size:17px;color:#ffb38a;margin-bottom:5px;letter-spacing:.08em}
+#bossBar .bn span{font-family:var(--num);font-size:12px;color:var(--muted);letter-spacing:0}
+#bossBar .bar i{background:linear-gradient(90deg,#ff3d3d,#ff8a3d,#ffd23d)}
+#toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.9);text-align:center;opacity:0;transition:opacity .35s,transform .35s;pointer-events:none;width:min(92vw,720px)}
+#toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#toast .t1{font-family:var(--display);font-size:clamp(28px,5.6vw,50px);color:#fff;text-shadow:0 4px 24px rgba(120,230,90,.6),0 2px 0 rgba(20,50,20,.55);letter-spacing:.08em}
+#toast .t2{margin-top:6px;font-size:14px;color:var(--bone);opacity:.9;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+#toast.warn .t1{text-shadow:0 4px 24px rgba(255,90,60,.75),0 2px 0 rgba(60,10,0,.55);color:#ffe0c8}
+#skill{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:11px;padding:7px 18px 7px 7px}
+.sk-ic{position:relative;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.25),rgba(88,196,122,.25) 65%,rgba(0,0,0,.2));font-family:var(--display);font-size:22px;color:#fff}
+.sk-ic svg,#skillBtn svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.sk-ic.cd,#skillBtn.cd{color:rgba(255,255,255,.45)}
+.sk-txt b{display:block;font-family:var(--display);font-weight:400;font-size:17px;color:var(--amber);letter-spacing:.06em}
+.sk-txt span{font-size:11px;color:var(--muted)}
+#skillBtn{display:none;position:absolute;right:max(20px,env(safe-area-inset-right,0px));bottom:calc(30px + env(safe-area-inset-bottom,0px));width:86px;height:86px;border-radius:50%;border:1px solid var(--line);place-items:center;
+  background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.35),rgba(88,196,122,.4) 60%,rgba(10,40,20,.55));color:#fff;font-family:var(--display);font-size:30px;pointer-events:auto;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:0}
+#skillBtn small{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-family:var(--body);font-size:11px;letter-spacing:.1em;color:rgba(255,255,255,.8)}
+body.touch #skillBtn{display:grid}
+body.touch #skill{display:none}
+.t-only{display:none}
+body.touch .t-only{display:inline-block}
+body.touch .d-only{display:none}
+
+/* overlays */
+.overlay{position:fixed;inset:0;z-index:3;overflow:auto;display:flex;
+  padding-block:calc(20px + env(safe-area-inset-top,0px)) calc(20px + env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  background:linear-gradient(90deg,rgba(8,24,14,.7),rgba(8,24,14,.3) 55%,rgba(8,24,14,.45))}
+.overlay>*{margin:auto}
+#menu .wrap{width:min(1100px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:30px;align-items:center}
+.hero{display:flex;flex-direction:column;gap:18px;padding:8px}
+.eyebrow{font-size:12px;letter-spacing:.32em;color:var(--leaf)}
+.title{font-family:var(--display);font-weight:400;font-size:clamp(56px,9vw,104px);line-height:.95;margin:0;letter-spacing:.04em;
+  background:linear-gradient(180deg,#fffbe8 10%,#d8f7a8 55%,#8fdc6a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 24px rgba(120,220,80,.35))}
+.title span{display:block;font-size:.4em;white-space:nowrap;background:linear-gradient(180deg,#ffe7a8,#ff9a4c);-webkit-background-clip:text;background-clip:text;color:transparent;margin-top:10px;letter-spacing:.1em}
+.lede{margin:0;color:var(--muted);line-height:1.8;font-size:15px;max-width:31em}
+.keys{display:flex;flex-wrap:wrap;gap:8px}
+.key{font-size:12.5px;padding:6px 11px;border-radius:999px;background:rgba(255,250,230,.08);border:1px solid var(--line);color:var(--bone)}
+.key b{color:var(--amber);font-weight:700}
+.actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.best-line{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.best-line b{font-family:var(--num);color:var(--amber);font-size:16px}
+.dex{padding:16px 16px 14px}
+.dex-head{display:flex;justify-content:space-between;align-items:baseline;margin:0 4px 12px}
+.dex-head h2{margin:0;font-family:var(--display);font-weight:400;font-size:22px;letter-spacing:.08em}
+.dex-head span{font-size:12px;color:var(--muted)}
+.tree{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:6px 8px;align-items:center}
+.tl{font-family:var(--display);font-size:14px;color:var(--leaf);text-align:center;line-height:1.15;padding-right:2px;white-space:nowrap}
+.tl small{display:block;font-family:var(--body);font-size:10px;color:var(--muted);letter-spacing:.1em}
+.tc{border-radius:12px;background:linear-gradient(180deg,rgba(150,230,120,.12),rgba(0,20,8,.28));border:1px solid rgba(226,255,206,.1);padding:3px 4px 5px;text-align:center;min-width:0}
+.tc canvas{width:100%;aspect-ratio:2/1;display:block}
+.tc span{display:block;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tc.locked span{color:rgba(236,246,224,.45);font-weight:400}
+.tc.span3{grid-column:span 3}
+.tc.span3 canvas{aspect-ratio:6/1}
+
+#choose{background:radial-gradient(ellipse at center,rgba(10,30,16,.55),rgba(5,14,8,.88))}
+.ch-wrap{width:min(1000px,100%);text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
+.ch-title{font-family:var(--display);font-weight:400;font-size:clamp(36px,6vw,58px);margin:0;letter-spacing:.08em;
+  background:linear-gradient(180deg,#fffbe8,#bff28f);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 18px rgba(140,230,90,.4))}
+.ch-title.mut{background:linear-gradient(180deg,#fff6e0,#ffc46b);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 4px 18px rgba(255,180,80,.4))}
+.ch-sub{margin:0;color:var(--muted);font-size:14px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;width:100%;margin-top:6px}
+.card{position:relative;text-align:left;border:1px solid var(--line);border-radius:20px;padding:12px 14px 14px;background:linear-gradient(180deg,rgba(50,95,58,.62),rgba(10,26,15,.78));cursor:pointer;display:flex;flex-direction:column;gap:8px;transition:transform .15s,border-color .15s,box-shadow .15s;color:var(--bone)}
+.card:hover{transform:translateY(-3px);border-color:rgba(255,207,90,.75);box-shadow:0 12px 30px rgba(0,0,0,.35),0 0 0 1px rgba(255,207,90,.4)}
+.card .cv{width:100%;aspect-ratio:16/10;border-radius:14px;background:radial-gradient(ellipse at 50% 60%,rgba(170,215,110,.35),rgba(40,80,40,.25) 70%);display:block}
+.card .kk{position:absolute;top:10px;left:12px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-family:var(--num);font-size:12px;font-weight:700;background:rgba(0,0,0,.4);color:var(--amber)}
+.card h3{margin:0;font-family:var(--display);font-weight:400;font-size:23px;color:var(--amber);letter-spacing:.06em}
+.card .tag{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:-4px}
+.card .st{display:grid;grid-template-columns:auto 1fr;gap:5px 8px;align-items:center;font-size:11px;color:var(--muted)}
+.card .st i{display:block;height:6px;border-radius:6px;background:linear-gradient(90deg,#58c47a,#c4ef7e)}
+.card .ab{font-size:12.5px;line-height:1.6;background:rgba(255,255,255,.06);border-radius:10px;padding:7px 10px}
+.card .ab b{color:var(--amber)}
+.card .ab em{font-style:normal;color:var(--leaf)}
+.card.trait{align-items:center;text-align:center;padding:18px 14px}
+.card.trait .ic{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-size:30px;color:#3b1a04;background:radial-gradient(circle at 35% 30%,#fff3c4,#ffb347 70%);box-shadow:0 6px 20px rgba(255,170,60,.35)}
+.card.trait .lv{font-family:var(--num);font-size:12px;color:var(--leaf)}
+.ch-hint{font-size:12px;color:var(--muted);letter-spacing:.1em}
+
+.panel{width:min(440px,100%);padding:26px 26px 22px;display:flex;flex-direction:column;gap:16px;text-align:center;align-items:stretch}
+.panel h2{margin:0;font-family:var(--display);font-weight:400;font-size:42px;letter-spacing:.06em}
+.panel .cause{margin:-6px 0 0;color:var(--muted);font-size:14px}
+.path{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 6px;font-size:13px}
+.path b{font-weight:700;color:var(--bone);background:rgba(255,255,255,.08);border-radius:999px;padding:3px 10px}
+.path i{font-style:normal;color:var(--leaf);font-size:11px}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:4px 10px 4px 4px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--line)}
+.chip b{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-weight:400;font-size:12px;color:#3b1a04;background:radial-gradient(circle at 35% 30%,#fff3c4,#ffb347 70%)}
+.muted{color:var(--muted);font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:rgba(0,20,8,.35);border:1px solid rgba(226,255,206,.12);border-radius:12px;padding:10px}
+.stat .v{font-family:var(--num);font-weight:700;font-size:22px;font-variant-numeric:tabular-nums}
+.stat .k{font-size:11px;color:var(--muted);letter-spacing:.14em}
+.newbest{color:var(--amber);font-weight:700;font-size:14px;letter-spacing:.1em}
+.panel .actions{justify-content:center}
+#over h2.win{background:linear-gradient(180deg,#fff6d0,#ffb347);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+@media (max-width:860px){
+  #menu .wrap{grid-template-columns:1fr;gap:16px}
+  .hero{padding:0}
+}
+@media (max-width:720px){
+  .cards{grid-template-columns:1fr;gap:10px}
+  .card{display:grid;grid-template-columns:118px minmax(0,1fr);gap:4px 12px;padding:10px 12px}
+  .card .cv{grid-row:span 4;align-self:center;aspect-ratio:1/1}
+  .card .st{display:none}
+  .card .tag{margin:0}
+  .card.trait{display:grid;grid-template-columns:64px minmax(0,1fr);text-align:left;padding:12px;align-items:center}
+  .card.trait .ic{grid-row:span 3}
+}
+@media (max-width:560px){
+  .score-card{min-width:0;padding:7px 11px}
+  #score{font-size:21px}
+  .evo{padding:7px 11px 9px}
+  #formName{font-size:16px}
+  #evoNext{display:none}
+  #hpTxt{min-width:0;font-size:11px}
+  .icon-btn{width:34px;height:34px}
+  #minimap{width:86px;height:86px}
+  #lives{padding:5px 8px}
+  #lives svg{width:12px;height:15px}
+  .panel h2{font-size:34px}
+  .tree{gap:5px 5px}
+  .tl{font-size:12px}
+  .tc span{font-size:11px}
+}
+@media (prefers-reduced-motion:reduce){ .btn,#toast,.bar i,.card{transition:none} }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud" hidden>
+  <div class="hud-top">
+    <div class="glass score-card">
+      <div class="lbl">得分</div>
+      <div id="score">0</div>
+      <div class="sub">最高 <span id="bestHud">0</span></div>
+    </div>
+    <div class="glass evo">
+      <div class="evo-row"><span id="formName">蠕虫</span><span id="lvTxt">Lv 1</span><span id="evoNext"></span></div>
+      <div class="bar" id="dnaBar"><i></i><b class="tick" id="tick"></b></div>
+      <div class="hp-row"><span class="lbl">生命</span><div class="bar" id="hpBar"><i></i></div><span id="hpTxt">0/0</span></div>
+    </div>
+    <div class="right">
+      <div class="btn-row">
+        <button id="btnSound" class="icon-btn" type="button" aria-label="声音"></button>
+        <button id="btnPause" class="icon-btn" type="button" aria-label="暂停"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg></button>
+      </div>
+      <div class="glass" id="lives" aria-label="备用蛋"></div>
+      <canvas id="minimap" width="256" height="256" aria-hidden="true"></canvas>
+    </div>
+  </div>
+  <div id="bossBar" class="glass" hidden><div class="bn">熔岩暴君<span id="bossHp"></span></div><div class="bar"><i id="bossFill"></i></div></div>
+  <div id="toast"><div class="t1" id="toastT1"></div><div class="t2" id="toastT2"></div></div>
+  <div class="glass" id="skill">
+    <div class="sk-ic" id="skIc"><svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="21" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="3"/><circle id="skRing" cx="23" cy="23" r="21" fill="none" stroke="#ffcf5a" stroke-width="3" stroke-linecap="round" stroke-dasharray="131.95" stroke-dashoffset="0"/></svg><span id="skGlyph">钻</span></div>
+    <div class="sk-txt"><b id="skName">钻地</b><span>空格 / 点击鼠标</span></div>
+  </div>
+  <button id="skillBtn" type="button" aria-label="技能"><svg viewBox="0 0 86 86"><circle id="skRing2" cx="43" cy="43" r="40" fill="none" stroke="#ffcf5a" stroke-width="4" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="0"/></svg><span id="skGlyph2">钻</span><small id="skName2">钻地</small></button>
+</div>
+
+<div id="menu" class="overlay">
+  <div class="wrap">
+    <div class="hero">
+      <div class="eyebrow">915800 · 进化生存</div>
+      <h1 class="title">恐龙岛<span>开局一条虫 · 全靠进化</span></h1>
+      <p class="lede">你是火山岛泥土里钻出来的一条小虫。吃掉比你小的生物攒 DNA，一路突变、进化成甲虫、蜥蜴、迅猛龙、三角龙，最后成为霸主，挑战火山口的熔岩暴君。每一次进化都由你来选，16 种形态，每局走的路都不一样。</p>
+      <div class="keys">
+        <span class="key d-only"><b>鼠标 / WASD</b> 移动</span>
+        <span class="key t-only"><b>按住拖动</b> 移动</span>
+        <span class="key"><b>碰到</b> 自动撕咬</span>
+        <span class="key d-only"><b>空格 / 点击</b> 技能</span>
+        <span class="key t-only"><b>右下按钮</b> 技能</span>
+        <span class="key d-only"><b>1 2 3</b> 选进化</span>
+        <span class="key d-only"><b>P</b> 暂停</span>
+      </div>
+      <div class="actions">
+        <button id="btnStart" class="btn primary" type="button">开始进化</button>
+        <div class="best-line">最高分 <b id="bestMenu">0</b></div>
+      </div>
+    </div>
+    <div class="glass dex">
+      <div class="dex-head"><h2>进化树</h2><span id="dexCount"></span></div>
+      <div class="tree" id="tree"></div>
+    </div>
+  </div>
+</div>
+
+<div id="choose" class="overlay" hidden>
+  <div class="ch-wrap">
+    <div class="eyebrow" id="chEyebrow"></div>
+    <h2 class="ch-title" id="chTitle">进化！</h2>
+    <p class="ch-sub" id="chSub"></p>
+    <div class="cards" id="cards"></div>
+    <div class="ch-hint" id="chHint">点击卡片，或按 1 / 2 / 3 选择</div>
+  </div>
+</div>
+
+<div id="pause" class="overlay" hidden>
+  <div class="glass panel">
+    <h2>暂停</h2>
+    <div class="path" id="pPath"></div>
+    <div class="chips" id="pGenes"></div>
+    <div class="actions">
+      <button id="btnResume" class="btn primary" type="button">继续</button>
+      <button id="btnQuit" class="btn ghost" type="button">回到菜单</button>
+    </div>
+  </div>
+</div>
+
+<div id="over" class="overlay" hidden>
+  <div class="glass panel">
+    <h2 id="overTitle">灭绝了</h2>
+    <p class="cause" id="cause"></p>
+    <div class="path" id="oPath"></div>
+    <div class="stats">
+      <div class="stat"><div class="v" id="oScore">0</div><div class="k">得分</div></div>
+      <div class="stat"><div class="v" id="oBest">0</div><div class="k">最高分</div></div>
+      <div class="stat"><div class="v" id="oKills">0</div><div class="k">吃掉生物</div></div>
+      <div class="stat"><div class="v" id="oTime">0:00</div><div class="k">存活时间</div></div>
+    </div>
+    <div class="newbest" id="newBest" hidden>新纪录！</div>
+    <div class="actions">
+      <button id="btnCont" class="btn primary" type="button" hidden>继续称霸</button>
+      <button id="btnAgain" class="btn primary" type="button">再来一局</button>
+      <button id="btnMenu" class="btn ghost" type="button">回到菜单</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ================= utils ================= */
+const $ = id => document.getElementById(id);
+const cv = $('game'), ctx = cv.getContext('2d');
+const TAU = Math.PI * 2, PI = Math.PI;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const rand = (a, b) => a + Math.random() * (b - a);
+const rint = (a, b) => Math.floor(a + Math.random() * (b - a + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const sstep = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+const angN = a => { a = (a + PI) % TAU; if (a < 0) a += TAU; return a - PI; };
+const hyp = Math.hypot;
+const easeOutBack = t => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+const fmt = n => Math.round(n).toLocaleString('zh-CN');
+const store = {
+  get(k, d){ try { const v = localStorage.getItem('di:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v){ try { localStorage.setItem('di:' + k, JSON.stringify(v)); } catch (e) {} },
+};
+function mulberry32(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hash3(x, y, s){ let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 1442695041)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; }
+function hex(c){ const n = parseInt(c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+function wpick(R, tab){ let s = 0; for (const e of tab) s += e[1]; let r = R() * s; for (const e of tab){ r -= e[1]; if (r <= 0) return e[0]; } return tab[tab.length - 1][0]; }
+const rpick = (R, a) => a[Math.floor(R() * a.length)];
+
+function makeNoise(seed){
+  const R = mulberry32(seed), p = new Uint8Array(512), v = new Float32Array(256);
+  for (let i = 0; i < 256; i++){ p[i] = i; v[i] = R(); }
+  for (let i = 255; i > 0; i--){ const j = (R() * (i + 1)) | 0, t = p[i]; p[i] = p[j]; p[j] = t; }
+  for (let i = 0; i < 256; i++) p[i + 256] = p[i];
+  const n = (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, X = xi & 255, Y = yi & 255;
+    const u = xf * xf * (3 - 2 * xf), w = yf * yf * (3 - 2 * yf);
+    const a = v[p[p[X] + Y]], b = v[p[p[X + 1] + Y]], c = v[p[p[X] + Y + 1]], d = v[p[p[X + 1] + Y + 1]];
+    return a + (b - a) * u + (c - a) * w + (a - b - c + d) * u * w;
+  };
+  n.fbm = (x, y, o = 4) => { let s = 0, amp = .5, f = 1, nm = 0; for (let i = 0; i < o; i++){ s += amp * n(x * f, y * f); nm += amp; amp *= .5; f *= 2.03; } return s / nm; };
+  return n;
+}
+
+/* ================= island ================= */
+// 俯视的火山岛：海岸线、湖泊、火山口和熔岩流都是矢量形状（任何缩放都清晰），地表颜色是一张低分辨率底图
+const B = { SEA: 0, BEACH: 1, GRASS: 2, JUNGLE: 3, SWAMP: 4, ASH: 5, LAKE: 6, LAVA: 7 };
+const GS = 4096, GR = 512, GC = GS * 2 / GR, BR = 256, BC = GS * 2 / BR, ME = 3900;
+const W = { seed: 1, R: 3300, N: 256, coast: new Float32Array(256), cpx: new Float32Array(256), cpy: new Float32Array(256),
+  lakes: [], crater: null, cone: null, streams: [], vol: { x: 0, y: 0 }, nz: null, nz2: null,
+  biome: new Uint8Array(BR * BR), ground: null, mini: null, start: { x: 0, y: 0 }, marks: [] };
+
+function coastR(a){ const f = ((a / TAU) % 1 + 1) % 1 * W.N, i = f | 0, u = f - i, c = W.coast; return c[i % W.N] + (c[(i + 1) % W.N] - c[i % W.N]) * u; }
+function coastDist(x, y){ return coastR(Math.atan2(y, x)) - hyp(x, y); }
+function blob(R, x, y, r, rough){
+  const N = 48, s = new Float32Array(N), p1 = R() * 10, p2 = R() * 10, p3 = R() * 10;
+  for (let i = 0; i < N; i++){ const a = i / N * TAU; s[i] = 1 + rough * (Math.sin(a * 2 + p1) * .45 + Math.sin(a * 3 + p2) * .3 + Math.sin(a * 5 + p3) * .15); }
+  const b = { x, y, r, s, rmax: r * (1 + rough), px: new Float32Array(N), py: new Float32Array(N) };
+  for (let i = 0; i < N; i++){ const a = i / N * TAU; b.px[i] = x + Math.cos(a) * r * s[i]; b.py[i] = y + Math.sin(a) * r * s[i]; }
+  return b;
+}
+function blobR(b, a){ const f = ((a / TAU) % 1 + 1) % 1 * 48, i = f | 0, u = f - i; return b.r * (b.s[i % 48] + (b.s[(i + 1) % 48] - b.s[i % 48]) * u); }
+function inBlob(b, x, y, m = 0){ const dx = x - b.x, dy = y - b.y; if (dx > b.rmax + m || dx < -b.rmax - m || dy > b.rmax + m || dy < -b.rmax - m) return false; return hyp(dx, dy) < blobR(b, Math.atan2(dy, dx)) + m; }
+function blobPath(g, b, k = 1){
+  const N = 48, X = i => b.x + (b.px[i] - b.x) * k, Y = i => b.y + (b.py[i] - b.y) * k;
+  g.moveTo((X(N - 1) + X(0)) / 2, (Y(N - 1) + Y(0)) / 2);
+  for (let i = 0; i < N; i++){ const n = (i + 1) % N; g.quadraticCurveTo(X(i), Y(i), (X(i) + X(n)) / 2, (Y(i) + Y(n)) / 2); }
+  g.closePath();
+}
+function coastPath(g, k = 1){
+  const N = W.N, X = W.cpx, Y = W.cpy;
+  g.moveTo((X[N - 1] + X[0]) / 2 * k, (Y[N - 1] + Y[0]) / 2 * k);
+  for (let i = 0; i < N; i++){ const n = (i + 1) % N; g.quadraticCurveTo(X[i] * k, Y[i] * k, (X[i] + X[n]) / 2 * k, (Y[i] + Y[n]) / 2 * k); }
+  g.closePath();
+}
+function segDist(px, py, ax, ay, bx, by){ const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy; const t = L ? clamp(((px - ax) * dx + (py - ay) * dy) / L, 0, 1) : 0; return hyp(px - ax - dx * t, py - ay - dy * t); }
+function streamW(k){ return 44 * (1 - k * .075); }
+/** 离熔岩流的距离（减去流的半宽，负数表示在熔岩里） */
+function streamDist(x, y){
+  let best = 1e9;
+  for (const s of W.streams) for (let k = 1; k < s.pts.length; k++){ const a = s.pts[k - 1], b = s.pts[k]; const d = segDist(x, y, a.x, a.y, b.x, b.y) - streamW(k) * .5; if (d < best) best = d; }
+  return best;
+}
+function inLava(x, y, m = 0){
+  if (hyp(x - W.vol.x, y - W.vol.y) > 1100 + m) return false;
+  return inBlob(W.crater, x, y, m) || streamDist(x, y) < m;
+}
+function inWater(x, y, m = 0){ for (const l of W.lakes) if (inBlob(l, x, y, m)) return l; return null; }
+function moist(x, y){ return W.nz2.fbm(x * .00042 + 31, y * .00042 + 47, 4); }
+function beachW(x, y){ return 120 + 110 * W.nz.fbm(x * .003, y * .003, 2); }
+function biomeCalc(x, y){
+  const cd = coastDist(x, y);
+  if (cd < 0) return B.SEA;
+  if (inLava(x, y)) return B.LAVA;
+  for (const l of W.lakes) if (inBlob(l, x, y)) return B.LAKE;
+  if (inBlob(W.cone, x, y)) return B.ASH;
+  if (cd < beachW(x, y)) return B.BEACH;
+  const m = moist(x, y);
+  for (const l of W.lakes) if (l.swamp && hyp(x - l.x, y - l.y) < l.r * 2 && m > .4) return B.SWAMP;
+  return m > .53 ? B.JUNGLE : B.GRASS;
+}
+function biomeAt(x, y){ const i = ((x + GS) / BC) | 0, j = ((y + GS) / BC) | 0; if (i < 0 || j < 0 || i >= BR || j >= BR) return B.SEA; return W.biome[j * BR + i]; }
+
+const GCOL = { sand: hex('#ead69e'), sand2: hex('#dcc287'), wet: hex('#c6aa76'), grass: hex('#7db446'), grass2: hex('#9fcb5c'), jungle: hex('#2f6d35'), jungle2: hex('#44873f'),
+  swamp: hex('#56693a'), mud: hex('#6f5d3d'), ash: hex('#62544d'), ash2: hex('#463b37'), scorch: hex('#3a2521'), sea: hex('#1b6d92') };
+function groundCol(x, y){
+  const cd = coastDist(x, y);
+  if (cd < -40) return GCOL.sea;
+  const n1 = W.nz.fbm(x * .0035 + 100, y * .0035 + 100, 3), n2 = W.nz2(x * .011, y * .011), m = moist(x, y);
+  let col = mix3(mix3(GCOL.grass, GCOL.grass2, n1), mix3(GCOL.jungle, GCOL.jungle2, n1), sstep(.49, .58, m));
+  let ws = 0, shore = 0;
+  for (const l of W.lakes){ const d = hyp(x - l.x, y - l.y); if (l.swamp) ws = Math.max(ws, sstep(l.r * 2.15, l.r * 1.4, d) * sstep(.36, .46, m)); shore = Math.max(shore, sstep(l.r * 1.45, l.r * .95, d)); }
+  col = mix3(col, mix3(GCOL.swamp, GCOL.mud, n2 * .6), ws);
+  col = mix3(col, GCOL.mud, shore * .65);
+  const vd = hyp(x - W.vol.x, y - W.vol.y), cr = W.cone.r;
+  col = mix3(col, mix3(GCOL.ash, GCOL.ash2, n2), sstep(cr * 1.14, cr * .8, vd * (1 + (n1 - .5) * .35)));
+  col = mix3(col, GCOL.scorch, sstep(W.crater.r * 1.9, W.crater.r * 1.05, vd) * .8);
+  if (vd < 1150) col = mix3(col, GCOL.scorch, sstep(95, 15, streamDist(x, y)) * .75);
+  const bw = beachW(x, y);
+  col = mix3(col, mix3(GCOL.sand, GCOL.sand2, n2), sstep(bw + 40, bw - 25, cd));
+  col = mix3(col, GCOL.wet, sstep(50, 0, cd));
+  const k = .9 + n1 * .2 + (n2 - .5) * .08;
+  return [col[0] * k, col[1] * k, col[2] * k];
+}
+
+function genWorld(seed){
+  W.seed = seed; const R = mulberry32(seed);
+  W.nz = makeNoise(seed); W.nz2 = makeNoise(seed * 3 + 17);
+  for (let i = 0; i < W.N; i++){
+    const a = i / W.N * TAU, cx = Math.cos(a), cy = Math.sin(a);
+    W.coast[i] = W.R * (.92 + (W.nz.fbm(cx * 1.2 + 8, cy * 1.2 + 8, 3) - .5) * .55 + (W.nz2.fbm(cx * 3.5 + 3, cy * 3.5 + 3, 3) - .5) * .18);
+    W.cpx[i] = cx * W.coast[i]; W.cpy[i] = cy * W.coast[i];
+  }
+  W.vol.x = (R() - .5) * 420; W.vol.y = (R() - .5) * 420;
+  W.crater = blob(R, W.vol.x, W.vol.y, 225, .22);
+  W.cone = blob(R, W.vol.x, W.vol.y, 800, .2);
+  W.streams = [];
+  const ns = 2 + (R() < .5 ? 1 : 0), a0 = R() * TAU;
+  for (let s = 0; s < ns; s++){
+    let a = a0 + s * TAU / ns + (R() - .5) * .6, x = W.vol.x + Math.cos(a) * 190, y = W.vol.y + Math.sin(a) * 190;
+    const pts = [{ x, y }];
+    for (let k = 0; k < 8; k++){ a += (R() - .5) * .75; x += Math.cos(a) * 82; y += Math.sin(a) * 82; pts.push({ x, y }); }
+    W.streams.push({ pts });
+  }
+  W.lakes = [];
+  for (let tries = 0; W.lakes.length < 4 && tries < 300; tries++){
+    const a = R() * TAU, d = W.R * (.4 + R() * .38), x = Math.cos(a) * d, y = Math.sin(a) * d, r = 170 + R() * 250;
+    if (hyp(x - W.vol.x, y - W.vol.y) < W.cone.r + r + 260) continue;
+    if (coastDist(x, y) < r * 1.4 + 260) continue;
+    if (W.lakes.some(l => hyp(l.x - x, l.y - y) < l.r + r + 420)) continue;
+    const b = blob(R, x, y, r, .3); b.swamp = W.lakes.length < 2; W.lakes.push(b);
+  }
+  buildGround();
+  W.start = { x: W.R * .6, y: 0 };
+  for (let i = 0; i < 400; i++){
+    const a = R() * TAU, d = W.R * (.45 + R() * .3), x = Math.cos(a) * d, y = Math.sin(a) * d, b = biomeAt(x, y);
+    if (b === B.GRASS && !inWater(x, y, 150) && coastDist(x, y) > 400){ W.start = { x, y }; break; }
+  }
+  W.marks = [];
+  for (let i = 0; i < 40 && W.marks.length < 3; i++){
+    const a = R() * TAU, d = W.R * (.3 + R() * .55), x = Math.cos(a) * d, y = Math.sin(a) * d, b = biomeAt(x, y);
+    if ((b === B.GRASS || b === B.BEACH || b === B.ASH) && !inWater(x, y, 260) && !inLava(x, y, 260) && coastDist(x, y) > 260 && hyp(x - W.start.x, y - W.start.y) > 500)
+      W.marks.push({ t: 'skeleton', v: i % 2, x, y, s: 300 + R() * 140, r: R() * TAU, f: 1, solid: 0 });
+  }
+  decoCache.clear();
+}
+function buildGround(){
+  const c = document.createElement('canvas'); c.width = c.height = GR;
+  const g = c.getContext('2d'), img = g.createImageData(GR, GR), d = img.data;
+  for (let j = 0; j < GR; j++) for (let i = 0; i < GR; i++){
+    const col = groundCol(-GS + (i + .5) * GC, -GS + (j + .5) * GC), o = (j * GR + i) * 4;
+    d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
+  }
+  g.putImageData(img, 0, 0); W.ground = c;
+  for (let j = 0; j < BR; j++) for (let i = 0; i < BR; i++) W.biome[j * BR + i] = biomeCalc(-GS + (i + .5) * BC, -GS + (j + .5) * BC);
+  const m = document.createElement('canvas'); m.width = m.height = 256; const mg = m.getContext('2d');
+  mg.fillStyle = '#1b6d92'; mg.fillRect(0, 0, 256, 256);
+  const k = 256 / (ME * 2); mg.setTransform(k, 0, 0, k, 128, 128);
+  mg.strokeStyle = 'rgba(120,210,230,.5)'; mg.lineWidth = 220; mg.beginPath(); coastPath(mg); mg.stroke();
+  mg.save(); mg.beginPath(); coastPath(mg); mg.clip(); mg.drawImage(c, -GS, -GS, GS * 2, GS * 2); mg.restore();
+  mg.fillStyle = '#3fa0c4'; for (const l of W.lakes){ mg.beginPath(); blobPath(mg, l); mg.fill(); }
+  mg.fillStyle = '#ff7a2a'; mg.beginPath(); blobPath(mg, W.crater); mg.fill();
+  mg.strokeStyle = '#ff7a2a'; mg.lineCap = 'round';
+  for (const s of W.streams){ mg.lineWidth = 46; mg.beginPath(); s.pts.forEach((p, i) => i ? mg.lineTo(p.x, p.y) : mg.moveTo(p.x, p.y)); mg.stroke(); }
+  W.mini = m;
+}
+
+/* ================= scenery sprites ================= */
+// 每种景物预先画成几张贴图（光从左上来），影子在运行时按高度偏移画
+function irrPath(R, x, y, rx, ry, k = .22, n = 9){
+  const pts = [], a0 = R() * TAU;
+  for (let i = 0; i < n; i++){ const a = a0 + i / n * TAU, f = 1 + (R() - .5) * 2 * k; pts.push([x + Math.cos(a) * rx * f, y + Math.sin(a) * ry * f]); }
+  const p = new Path2D(); p.moveTo((pts[n - 1][0] + pts[0][0]) / 2, (pts[n - 1][1] + pts[0][1]) / 2);
+  for (let i = 0; i < n; i++){ const a = pts[i], b = pts[(i + 1) % n]; p.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); }
+  p.closePath(); return p;
+}
+function shadeFill(g, p, r, base, hi = .3, lo = .32){
+  g.fillStyle = base; g.fill(p); g.save(); g.clip(p);
+  const gr = g.createLinearGradient(-r, -r, r, r); gr.addColorStop(0, `rgba(255,255,255,${hi})`); gr.addColorStop(.5, 'rgba(255,255,255,0)'); gr.addColorStop(1, `rgba(0,0,0,${lo})`);
+  g.fillStyle = gr; g.fillRect(-r * 2, -r * 2, r * 4, r * 4); g.restore();
+}
+function rockSprite(g, R, r, cols, cracks, glow){
+  const p = irrPath(R, 0, 0, r, r * (.72 + R() * .22), .2, 10);
+  shadeFill(g, p, r, rpick(R, cols), .3, .35);
+  g.save(); g.clip(p); g.lineCap = 'round';
+  for (let i = 0; i < cracks; i++){
+    g.strokeStyle = glow ? 'rgba(255,120,40,.9)' : 'rgba(40,30,20,.35)'; g.lineWidth = glow ? 2.4 : 1.6;
+    g.beginPath(); let x = (R() - .5) * r, y = (R() - .5) * r; g.moveTo(x, y);
+    for (let k = 0; k < 3; k++){ x += (R() - .5) * r * .55; y += (R() - .5) * r * .55; g.lineTo(x, y); } g.stroke();
+  }
+  if (!glow && R() < .5){ g.fillStyle = 'rgba(110,165,60,.55)'; for (let i = 0; i < 6; i++){ g.beginPath(); g.arc(-r * .3 + (R() - .5) * r * .8, -r * .35 + (R() - .5) * r * .5, r * (.08 + R() * .14), 0, TAU); g.fill(); } }
+  g.restore(); g.strokeStyle = 'rgba(30,22,15,.35)'; g.lineWidth = 2; g.stroke(p);
+}
+function lobes(g, R, list, cols){
+  g.fillStyle = cols[0]; for (const [x, y, r] of list){ g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+  g.fillStyle = cols[1]; for (const [x, y, r] of list){ g.beginPath(); g.arc(x - r * .12, y - r * .14, r * .8, 0, TAU); g.fill(); }
+  g.globalAlpha = .55; g.fillStyle = cols[2]; for (const [x, y, r] of list){ g.beginPath(); g.arc(x - r * .3, y - r * .32, r * .42, 0, TAU); g.fill(); }
+  g.globalAlpha = 1;
+}
+function frond(g, len, w, stem, leaf, leaf2, step = 6){
+  g.lineCap = 'round';
+  for (let k = 6; k < len; k += step){ const ww = Math.sin(k / len * PI) * w + 2; g.strokeStyle = (k / step | 0) % 2 ? leaf : leaf2; g.lineWidth = Math.max(1.5, w * .14);
+    g.beginPath(); g.moveTo(k, 0); g.lineTo(k + step * 1.2, -ww); g.moveTo(k, 0); g.lineTo(k + step * 1.2, ww); g.stroke(); }
+  g.strokeStyle = stem; g.lineWidth = Math.max(1.5, w * .16); g.beginPath(); g.moveTo(0, 0); g.lineTo(len, 0); g.stroke();
+}
+const DECO = {
+  pebble: { P: 40, n: 4, mk(g, R){ rockSprite(g, R, 13 + R() * 4, ['#9a9188', '#8b8178', '#a8a094', '#7d756c'], 0); } },
+  ember: { P: 40, n: 3, mk(g, R){ rockSprite(g, R, 13, ['#3d3431', '#4a3f3a'], 1, true); g.fillStyle = 'rgba(255,150,60,.85)'; g.beginPath(); g.arc(2, 2, 3, 0, TAU); g.fill(); } },
+  tuft: { P: 48, n: 4, rot: true, mk(g, R){
+    const n = 7 + (R() * 5 | 0); g.lineCap = 'round';
+    for (let i = 0; i < n; i++){ const a = R() * TAU, L = 10 + R() * 11, bend = (R() - .5) * 9; g.strokeStyle = rpick(R, ['#5e9a36', '#79b648', '#4d8a2e', '#8cc65a']); g.lineWidth = 2 + R() * 1.2;
+      g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(Math.cos(a) * L * .5 - Math.sin(a) * bend, Math.sin(a) * L * .5 + Math.cos(a) * bend, Math.cos(a) * L, Math.sin(a) * L); g.stroke(); } } },
+  flower: { P: 40, n: 6, rot: true, mk(g, R){
+    g.fillStyle = '#5a9a36'; for (let i = 0; i < 2; i++){ const a = R() * TAU; g.beginPath(); g.ellipse(Math.cos(a) * 10, Math.sin(a) * 10, 7, 3, a, 0, TAU); g.fill(); }
+    const c = rpick(R, ['#ffffff', '#ffd84a', '#ff7aa8', '#b48cff', '#ff9a4a', '#7fd0ff']), n = 5 + (R() < .5 ? 1 : 0);
+    g.fillStyle = c; for (let i = 0; i < n; i++){ const a = i / n * TAU; g.beginPath(); g.ellipse(Math.cos(a) * 6.5, Math.sin(a) * 6.5, 6, 3.6, a, 0, TAU); g.fill(); }
+    g.fillStyle = c === '#ffd84a' ? '#b0621a' : '#ffd23f'; g.beginPath(); g.arc(0, 0, 3.6, 0, TAU); g.fill(); } },
+  clover: { P: 36, n: 3, rot: true, mk(g, R){ g.fillStyle = rpick(R, ['#4f9a34', '#5daa3e']); for (let i = 0; i < 3; i++){ const a = i / 3 * TAU; g.beginPath(); g.arc(Math.cos(a) * 5.5, Math.sin(a) * 5.5, 5.4, 0, TAU); g.fill(); }
+    g.fillStyle = 'rgba(255,255,255,.25)'; for (let i = 0; i < 3; i++){ const a = i / 3 * TAU; g.beginPath(); g.arc(Math.cos(a) * 6, Math.sin(a) * 6, 2, 0, TAU); g.fill(); } } },
+  leaf: { P: 40, n: 4, rot: true, mk(g, R){ const c = rpick(R, ['#6aa83e', '#b9a43c', '#c27a32', '#8a5a2a']);
+    g.fillStyle = c; g.beginPath(); g.moveTo(-15, 0); g.quadraticCurveTo(0, -10, 15, 0); g.quadraticCurveTo(0, 10, -15, 0); g.fill();
+    g.strokeStyle = 'rgba(40,30,10,.4)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-17, 0); g.lineTo(13, 0); g.stroke(); } },
+  twig: { P: 48, n: 3, rot: true, mk(g, R){ g.strokeStyle = rpick(R, ['#6b4a2e', '#7a5636']); g.lineCap = 'round'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(-20, 2); g.lineTo(20, -2); g.stroke();
+    g.lineWidth = 1.6; g.beginPath(); g.moveTo(-4, 0); g.lineTo(6, -9); g.moveTo(8, -1); g.lineTo(14, 7); g.stroke(); } },
+  shell: { P: 36, n: 3, rot: true, mk(g, R){ const c = rpick(R, ['#f6dfd0', '#f2c9b4', '#fff1e0']); g.fillStyle = c; g.beginPath(); g.moveTo(0, 8); g.arc(0, 8, 13, PI * 1.12, PI * 1.88); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(160,100,80,.5)'; g.lineWidth = 1; for (let i = 0; i < 5; i++){ const a = PI * 1.18 + i / 4 * PI * .64; g.beginPath(); g.moveTo(0, 8); g.lineTo(Math.cos(a) * 12, 8 + Math.sin(a) * 12); g.stroke(); } } },
+  reed: { P: 48, n: 3, rot: true, mk(g, R){ g.lineCap = 'round'; for (let i = 0; i < 5; i++){ const a = -PI / 2 + (R() - .5) * 1.8, L = 14 + R() * 8; g.strokeStyle = rpick(R, ['#7d8a3a', '#6a7a30', '#93a04a']); g.lineWidth = 2;
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * L, Math.sin(a) * L); g.stroke(); } g.fillStyle = '#6a4a2a'; g.beginPath(); g.ellipse(-3, -14, 2.2, 5, .2, 0, TAU); g.fill(); } },
+  bush: { P: 128, n: 4, h: .3, mk(g, R){ const L = []; const n = 6 + (R() * 3 | 0); for (let i = 0; i < n; i++){ const a = R() * TAU, d = R() * 26; L.push([Math.cos(a) * d, Math.sin(a) * d, 20 + R() * 14]); }
+    lobes(g, R, L, rpick(R, [['#2f6b2c', '#43893a', '#73b955'], ['#3a6e2a', '#55923a', '#8cc25a']]));
+    if (R() < .35){ g.fillStyle = rpick(R, ['#e8424f', '#7a4ad8', '#ff9a2a']); for (let i = 0; i < 9; i++){ const a = R() * TAU, d = R() * 36; g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, 3, 0, TAU); g.fill(); } } } },
+  flowerbush: { P: 128, n: 3, h: .25, mk(g, R){ const L = []; for (let i = 0; i < 6; i++){ const a = R() * TAU, d = R() * 22; L.push([Math.cos(a) * d, Math.sin(a) * d, 17 + R() * 12]); }
+    lobes(g, R, L, ['#3a7a32', '#4f9440', '#7fc05a']); const c = rpick(R, ['#ff8ab8', '#ffffff', '#ffd84a', '#c39bff']);
+    for (let i = 0; i < 16; i++){ const a = R() * TAU, d = R() * 38; g.fillStyle = c; g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, 3.6, 0, TAU); g.fill(); g.fillStyle = '#ffe27a'; g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, 1.3, 0, TAU); g.fill(); } } },
+  fern: { P: 128, n: 3, h: .12, rot: true, mk(g, R){ const n = 7 + (R() * 3 | 0); for (let i = 0; i < n; i++){ g.save(); g.rotate(i / n * TAU + R() * .3); frond(g, 42 + R() * 14, 8, '#3d6e2a', '#4f9a3a', '#5fae45', 5); g.restore(); } } },
+  rock: { P: 112, n: 4, h: .22, solid: .36, mk(g, R){ rockSprite(g, R, 40, ['#8d857b', '#7f776d', '#9a9286', '#867c70'], 2); } },
+  ashrock: { P: 112, n: 3, h: .22, solid: .36, mk(g, R){ rockSprite(g, R, 40, ['#3d3431', '#4a3f3a', '#352d2a'], 3, true); } },
+  log: { P: 128, n: 3, h: .12, rot: true, mk(g, R){
+    g.fillStyle = '#6e4a2c'; g.beginPath(); g.roundRect(-50, -12, 100, 24, 12); g.fill();
+    g.strokeStyle = 'rgba(40,24,10,.45)'; g.lineWidth = 2; for (let i = 0; i < 6; i++){ const x = -40 + R() * 70; g.beginPath(); g.moveTo(x, -9); g.lineTo(x + 14, -9 + R() * 5); g.stroke(); }
+    g.fillStyle = '#c49a68'; g.beginPath(); g.ellipse(48, 0, 6, 12, 0, 0, TAU); g.fill(); g.strokeStyle = '#8a6238'; g.lineWidth = 1.4; g.beginPath(); g.ellipse(48, 0, 3, 6.5, 0, 0, TAU); g.stroke();
+    if (R() < .6){ g.fillStyle = 'rgba(110,170,60,.7)'; for (let i = 0; i < 5; i++){ g.beginPath(); g.arc(-30 + R() * 50, -8 + R() * 5, 4 + R() * 4, 0, TAU); g.fill(); } } } },
+  bones: { P: 128, n: 2, h: .08, rot: true, mk(g, R){ g.strokeStyle = '#efe5cf'; g.lineCap = 'round'; g.lineWidth = 5; g.beginPath(); g.moveTo(-46, 0); g.quadraticCurveTo(0, -6, 44, 2); g.stroke();
+    g.lineWidth = 3.4; for (let i = 0; i < 6; i++){ const x = -28 + i * 10; g.beginPath(); g.moveTo(x, -2); g.quadraticCurveTo(x + 6, -22, x + 2, -30); g.moveTo(x, 2); g.quadraticCurveTo(x + 6, 22, x + 2, 30); g.stroke(); }
+    g.fillStyle = '#efe5cf'; g.beginPath(); g.ellipse(48, 2, 10, 7, .1, 0, TAU); g.fill(); g.fillStyle = 'rgba(60,40,20,.6)'; g.beginPath(); g.arc(50, 0, 2.4, 0, TAU); g.fill(); } },
+  shrooms: { P: 96, n: 3, h: .15, mk(g, R){ const red = R() < .55; const n = 3 + (R() * 3 | 0);
+    for (let i = 0; i < n; i++){ const x = (R() - .5) * 46, y = (R() - .5) * 46, r = 9 + R() * 9; g.fillStyle = red ? '#c8382e' : '#b07a4a'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+      g.fillStyle = red ? '#e8574a' : '#c99460'; g.beginPath(); g.arc(x - r * .2, y - r * .2, r * .7, 0, TAU); g.fill();
+      if (red){ g.fillStyle = '#fff4e8'; for (let k = 0; k < 4; k++){ g.beginPath(); g.arc(x + (R() - .5) * r, y + (R() - .5) * r, r * .14, 0, TAU); g.fill(); } } } } },
+  lily: { P: 96, n: 3, rot: true, mk(g, R){ g.fillStyle = rpick(R, ['#4f9a3c', '#5aa844', '#468c34']); g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 40, .25, TAU - .05); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(30,70,20,.4)'; g.lineWidth = 1.4; for (let i = 0; i < 7; i++){ const a = .4 + i / 6 * (TAU - .6); g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 36, Math.sin(a) * 36); g.stroke(); }
+    if (R() < .4){ g.fillStyle = '#ff9fc4'; for (let i = 0; i < 6; i++){ const a = i / 6 * TAU; g.beginPath(); g.ellipse(-8 + Math.cos(a) * 7, -6 + Math.sin(a) * 7, 7, 3.5, a, 0, TAU); g.fill(); } g.fillStyle = '#ffe066'; g.beginPath(); g.arc(-8, -6, 3, 0, TAU); g.fill(); } } },
+  drift: { P: 128, n: 2, h: .08, rot: true, mk(g, R){ g.strokeStyle = '#cbbfa8'; g.lineCap = 'round'; g.lineWidth = 9; g.beginPath(); g.moveTo(-50, 4); g.quadraticCurveTo(0, -8, 48, 0); g.stroke();
+    g.lineWidth = 5; g.beginPath(); g.moveTo(-10, -2); g.lineTo(10, -26); g.moveTo(20, -2); g.lineTo(34, 20); g.stroke(); g.strokeStyle = 'rgba(120,100,80,.35)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-40, 2); g.lineTo(30, -3); g.stroke(); } },
+  tree: { P: 256, n: 4, h: .55, pass: 'top', trunk: .075, mk(g, R){
+    const L = [], n = 7 + (R() * 4 | 0); for (let i = 0; i < n; i++){ const a = i / n * TAU + R() * .5, d = 32 + R() * 26; L.push([Math.cos(a) * d, Math.sin(a) * d, 30 + R() * 20]); } L.push([0, 0, 52]);
+    lobes(g, R, L, rpick(R, [['#245c28', '#357a33', '#58a845'], ['#2a6a2c', '#3f8a37', '#6cbc4f'], ['#31652a', '#4b8a35', '#86c25a']]));
+    for (let i = 0; i < 160; i++){ const a = R() * TAU, d = R() * 95; g.fillStyle = R() < .5 ? 'rgba(20,50,15,.18)' : 'rgba(190,240,140,.14)'; g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, 2 + R() * 3, 0, TAU); g.fill(); }
+    if (R() < .35){ g.fillStyle = rpick(R, ['#ff7043', '#ffd54f', '#e84a6a']); for (let i = 0; i < 10; i++){ const a = R() * TAU, d = R() * 80; g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, 5, 0, TAU); g.fill(); } } } },
+  palm: { P: 224, n: 3, h: .6, pass: 'top', trunk: .05, mk(g, R){ const n = 7 + (R() * 3 | 0), a0 = R() * TAU;
+    for (let i = 0; i < n; i++){ g.save(); g.rotate(a0 + i / n * TAU + (R() - .5) * .3); frond(g, 82 + R() * 18, 20, '#6b8a3a', '#3d8a35', '#52a03e', 6); g.restore(); }
+    g.fillStyle = '#7a5a2a'; for (let i = 0; i < 4; i++){ g.beginPath(); g.arc((R() - .5) * 14, (R() - .5) * 14, 7, 0, TAU); g.fill(); } } },
+  conifer: { P: 224, n: 3, h: .6, pass: 'top', trunk: .07, mk(g, R){ const pts = 9 + (R() * 3 | 0);
+    for (const [r, c] of [[100, '#1f4d2a'], [78, '#285e30'], [56, '#336f38'], [34, '#3f8040'], [14, '#4f9448']]){
+      g.fillStyle = c; g.beginPath(); for (let i = 0; i <= pts * 2; i++){ const a = i / (pts * 2) * TAU + r * .013, rr = i % 2 ? r * .62 : r; const x = Math.cos(a) * rr - (100 - r) * .07, y = Math.sin(a) * rr - (100 - r) * .09; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); g.fill(); } } },
+  cycad: { P: 160, n: 3, h: .18, rot: true, mk(g, R){ const n = 10 + (R() * 4 | 0); for (let i = 0; i < n; i++){ g.save(); g.rotate(i / n * TAU + R() * .2); frond(g, 52 + R() * 16, 9, '#4f6a2a', '#2f6a2a', '#3d7a30', 4); g.restore(); }
+    g.fillStyle = '#8a6a3a'; g.beginPath(); g.arc(0, 0, 10, 0, TAU); g.fill(); g.fillStyle = '#b08a4a'; g.beginPath(); g.arc(-2, -2, 5, 0, TAU); g.fill(); } },
+  boulder: { P: 192, n: 3, h: .3, solid: .4, mk(g, R){ rockSprite(g, R, 78, ['#857d72', '#77706a', '#90897c'], 3); } },
+  deadtree: { P: 192, n: 3, h: .5, pass: 'top', trunk: .06, rot: true, mk(g, R){ g.lineCap = 'round';
+    const br = (x, y, a, L, w, d) => { const x2 = x + Math.cos(a) * L, y2 = y + Math.sin(a) * L; g.strokeStyle = d > 1 ? '#5a4a3c' : '#6e5c4a'; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke(); if (d < 3) for (let k = 0; k < 2; k++) br(x2, y2, a + (R() - .5) * 1.3, L * .62, w * .6, d + 1); };
+    const n = 4 + (R() * 2 | 0); for (let i = 0; i < n; i++) br(0, 0, i / n * TAU + R() * .4, 40, 8, 0); g.fillStyle = '#5a4a3c'; g.beginPath(); g.arc(0, 0, 9, 0, TAU); g.fill(); } },
+  skeleton: { P: 256, n: 2, h: .06, rot: true, mk(g, R){ const bone = '#eee3cb'; g.lineCap = 'round';
+    g.strokeStyle = 'rgba(60,40,20,.35)'; g.lineWidth = 11; g.beginPath(); g.moveTo(-105, 18); g.bezierCurveTo(-60, -10, 20, -8, 70, 0); g.stroke();
+    g.strokeStyle = bone; g.lineWidth = 7; g.beginPath(); g.moveTo(-105, 18); g.bezierCurveTo(-60, -10, 20, -8, 70, 0); g.stroke();
+    g.lineWidth = 4.5; for (let i = 0; i < 9; i++){ const x = -38 + i * 9, s = 1 - Math.abs(i - 4) / 7; g.beginPath(); g.moveTo(x, -4); g.quadraticCurveTo(x + 10, -40 * s, x + 4, -52 * s); g.moveTo(x, 2); g.quadraticCurveTo(x + 10, 40 * s, x + 4, 52 * s); g.stroke(); }
+    g.lineWidth = 5; g.beginPath(); g.moveTo(-58, -2); g.lineTo(-70, -36); g.lineTo(-62, -52); g.moveTo(-58, 4); g.lineTo(-74, 34); g.lineTo(-64, 50); g.stroke();
+    g.fillStyle = bone; g.beginPath(); g.moveTo(70, -14); g.quadraticCurveTo(110, -16, 118, 0); g.quadraticCurveTo(110, 16, 70, 14); g.quadraticCurveTo(62, 0, 70, -14); g.fill();
+    g.fillStyle = 'rgba(70,50,30,.65)'; g.beginPath(); g.arc(84, -6, 4.5, 0, TAU); g.arc(84, 6, 4.5, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(70,50,30,.5)'; g.lineWidth = 1.5; for (let i = 0; i < 6; i++){ g.beginPath(); g.moveTo(96 + i * 3.5, -7); g.lineTo(96 + i * 3.5, 7); g.stroke(); } } },
+};
+function buildSprites(){
+  for (const [k, D] of Object.entries(DECO)){
+    D.spr = []; D.sh = [];
+    for (let v = 0; v < D.n; v++){
+      const R = mulberry32(hash3(v, k.length * 131 + k.charCodeAt(0), 7));
+      const c = document.createElement('canvas'); c.width = c.height = D.P; const g = c.getContext('2d'); g.translate(D.P / 2, D.P / 2); D.mk(g, R); D.spr.push(c);
+      if (D.h){ const s = document.createElement('canvas'); s.width = s.height = D.P; const sg = s.getContext('2d'); sg.drawImage(c, 0, 0); sg.globalCompositeOperation = 'source-in'; sg.fillStyle = '#0a1408'; sg.fillRect(0, 0, D.P, D.P); D.sh.push(s); }
+    }
+  }
+}
+let detailPat = null;
+function makeDetail(){
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), R = mulberry32(99);
+  const dot = (x, y, r, col) => { for (const ox of [-128, 0, 128]) for (const oy of [-128, 0, 128]){ g.fillStyle = col; g.beginPath(); g.arc(x + ox, y + oy, r, 0, TAU); g.fill(); } };
+  for (let i = 0; i < 700; i++){ const l = R() < .5; dot(R() * 128, R() * 128, .5 + R() * 1.4, l ? `rgba(255,255,225,${.04 + R() * .06})` : `rgba(15,28,8,${.05 + R() * .08})`); }
+  g.lineCap = 'round';
+  for (let i = 0; i < 140; i++){ const x = R() * 128, y = R() * 128, a = -PI / 2 + (R() - .5) * 1.4, L = 2 + R() * 4; g.strokeStyle = R() < .5 ? 'rgba(255,255,215,.07)' : 'rgba(10,30,5,.08)'; g.lineWidth = .8;
+    for (const ox of [-128, 0, 128]) for (const oy of [-128, 0, 128]){ g.beginPath(); g.moveTo(x + ox, y + oy); g.lineTo(x + ox + Math.cos(a) * L, y + oy + Math.sin(a) * L); g.stroke(); } }
+  detailPat = ctx.createPattern(c, 'repeat');
+}
+
+/* 景物分三层，按格子用种子随机生成（同一位置永远一样），用到才生成并缓存 */
+const LAYERS = [
+  { id: 0, cell: 34, z0: 1.1, z1: 1.6,
+    n: { [B.GRASS]: 2.6, [B.JUNGLE]: 2.4, [B.SWAMP]: 2.2, [B.BEACH]: 1, [B.ASH]: 1.2 },
+    t: { [B.GRASS]: [['tuft', 5], ['flower', 2.6], ['clover', 2], ['pebble', 1.2], ['leaf', .4]], [B.JUNGLE]: [['leaf', 4], ['twig', 2.2], ['tuft', 1.5], ['pebble', .8], ['flower', .4]],
+      [B.SWAMP]: [['reed', 4], ['tuft', 2], ['leaf', 1], ['pebble', .4]], [B.BEACH]: [['shell', 2], ['pebble', 3]], [B.ASH]: [['ember', 2], ['pebble', 3]] },
+    size: { pebble: [3, 7], tuft: [6, 10], flower: [4, 7], clover: [4, 6], leaf: [4, 8], twig: [7, 13], shell: [3, 6], ember: [4, 8], reed: [7, 12] } },
+  { id: 1, cell: 150, z0: .13, z1: .22,
+    n: { [B.GRASS]: .9, [B.JUNGLE]: 1.4, [B.SWAMP]: 1, [B.BEACH]: .5, [B.ASH]: .8, [B.LAKE]: .6 },
+    t: { [B.GRASS]: [['bush', 3], ['flowerbush', 2], ['rock', 1.4], ['fern', .5], ['bones', .2]], [B.JUNGLE]: [['fern', 4], ['bush', 2.4], ['log', 1.2], ['shrooms', 1], ['rock', .5]],
+      [B.SWAMP]: [['fern', 1.5], ['shrooms', 1.5], ['log', 1], ['bush', .5]], [B.BEACH]: [['drift', 1], ['rock', 1.5], ['bones', .2]], [B.ASH]: [['ashrock', 3], ['rock', 1], ['bones', .4]], [B.LAKE]: [['lily', 1]] },
+    size: { bush: [24, 60], flowerbush: [24, 46], rock: [12, 42], fern: [22, 50], bones: [30, 60], log: [34, 72], shrooms: [12, 24], drift: [30, 60], ashrock: [16, 50], lily: [14, 34] } },
+  { id: 2, cell: 520, z0: 0, z1: 0,
+    n: { [B.GRASS]: .55, [B.JUNGLE]: 2.4, [B.SWAMP]: .8, [B.BEACH]: .5, [B.ASH]: .6 },
+    t: { [B.GRASS]: [['tree', 1.2], ['cycad', 1], ['boulder', .7]], [B.JUNGLE]: [['tree', 3], ['conifer', 2.4], ['cycad', 1]], [B.SWAMP]: [['deadtree', 1], ['cycad', 1.5], ['tree', .6]],
+      [B.BEACH]: [['palm', 2.5]], [B.ASH]: [['deadtree', 1], ['boulder', 2]] },
+    size: { tree: [170, 320], conifer: [150, 250], cycad: [70, 130], boulder: [50, 120], deadtree: [90, 170], palm: [110, 180] } },
+];
+const decoCache = new Map();
+function cellItems(L, ix, iy){
+  const key = L.id * 1e8 + (ix + 5000) * 1e4 + (iy + 5000);
+  let a = decoCache.get(key); if (a) return a;
+  a = []; const R = mulberry32(hash3(ix, iy, W.seed * 31 + L.id * 977));
+  const b0 = biomeAt((ix + .5) * L.cell, (iy + .5) * L.cell), cnt = Math.floor((L.n[b0] || 0) + R());
+  for (let k = 0; k < cnt; k++){
+    const x = (ix + R()) * L.cell, y = (iy + R()) * L.cell, b = biomeAt(x, y), tab = L.t[b];
+    if (!tab) continue;
+    const t = wpick(R, tab), sz = L.size[t], s = lerp(sz[0], sz[1], R()), D = DECO[t];
+    if (b === B.LAKE){ if (!inWater(x, y, -s * .6)) continue; }
+    else if (inWater(x, y, s * .35) || inLava(x, y, s * .35) || coastDist(x, y) < s * .3) continue;
+    a.push({ t, v: (R() * D.n) | 0, x, y, s, f: R() < .5 ? -1 : 1, r: D.rot ? R() * TAU : 0, solid: (D.solid || D.trunk || 0) * s });
+  }
+  decoCache.set(key, a); return a;
+}
+
+/* ================= species ================= */
+// 每种生物都是一条“脊柱”（一串关节），身体轮廓按宽度曲线包出来，腿用两段式 IK 一步一步走
+const DEG = PI / 180;
+const TIERS = [
+  { stage: '幼虫期', len: 16, hp: 30, bite: 11, spd: 52, dna: 3 },
+  { stage: '昆虫期', len: 34, hp: 90, bite: 32, spd: 82, dna: 7.5 },
+  { stage: '爬行期', len: 68, hp: 270, bite: 97, spd: 140, dna: 19 },
+  { stage: '小型恐龙', len: 125, hp: 810, bite: 292, spd: 225, dna: 47 },
+  { stage: '大型恐龙', len: 235, hp: 2430, bite: 875, spd: 305, dna: 117 },
+  { stage: '霸主', len: 370, hp: 7290, bite: 2620, spd: 410, dna: 293 },
+];
+const NEED = [20, 70, 180, 430, 1000, 1300];
+function profile(pts){ return t => { for (let i = 1; i < pts.length; i++){ if (t <= pts[i][0]){ const a = pts[i - 1], b = pts[i], u = (t - a[0]) / (b[0] - a[0] || 1), s = u * u * (3 - 2 * u); return a[1] + (b[1] - a[1]) * s; } } return pts[pts.length - 1][1]; }; }
+const SP = {};
+function def(key, o){
+  o.key = key; o.pf = profile(o.prof || [[0, .1], [1, .1]]);
+  // 两足恐龙：腿收在身体下方偏后，膝盖朝前
+  if (o.knee === 'fwd') for (const l of o.legs) if (!l.fixed){ l.ang = 138; l.reach = Math.min(l.reach, .135); l.a = l.b = l.reach * .72; l.w *= 1.15; }
+  for (const l of o.legs || []) l.angR = l.ang * DEG; o.feat = o.feat || []; SP[key] = o; }
+const BIPED = [[0, .032], [.06, .038], [.13, .025], [.3, .07], [.43, .064], [.53, .035], [1, .006]];
+
+def('worm', { name: '蠕虫', tier: 0, len: 16, n: 12, style: 'smooth', snout: 1.05, bend: .5, und: { a: .5, f: 7 },
+  prof: [[0, .062], [.1, .074], [.55, .068], [.9, .055], [1, .036]],
+  col: { body: '#e8909f', dark: '#a8566a', light: '#ffd3dc', band: '#f7b6c2' },
+  feat: [{ k: 'rings' }, { k: 'band', t: .28 }, { k: 'eyes', t: 0, sp: .5, r: .027, fwd: .016 }],
+  turn: 5.5, biteCd: .5, diet: 'omni', temper: 'timid', hab: { grass: 2, jungle: 2, swamp: 1.5, beach: .4 },
+  ability: 'burrow', passive: '身体柔软，能钻进土里', tag: '从泥土里钻出来的一条小虫，一切从这里开始。' });
+def('ant', { name: '蚂蚁', tier: 0, len: 7.5, n: 4, style: 'seg', bend: .35,
+  segs: [{ t: .03, rx: .13, ry: .12 }, { t: .33, rx: .15, ry: .075 }, { t: .75, rx: .25, ry: .17 }],
+  legs: [{ t: .33, ang: 50, reach: .44, a: .22, b: .3, w: .03, grp: 0 }, { t: .35, ang: 92, reach: .44, a: .2, b: .3, w: .03, grp: 1 }, { t: .38, ang: 135, reach: .48, a: .22, b: .32, w: .03, grp: 0 }],
+  col: { body: '#3b2b26', dark: '#1d1411', light: '#9a7a6a', leg: '#2a1d18' },
+  feat: [{ k: 'antennae', len: .42 }, { k: 'mandibles', len: .12 }, { k: 'eyes', t: .03, sp: .7, r: .035, plain: '#111' }],
+  turn: 7, biteCd: .5, spdM: .95, biteM: .9, diet: 'omni', temper: 'calm', pack: [2, 4], hab: { grass: 2, jungle: 1.5, beach: 1, ash: 1, swamp: 1 } });
+def('aphid', { name: '蚜虫', tier: 0, len: 5.5, n: 3, style: 'seg', bend: .3,
+  segs: [{ t: .05, rx: .15, ry: .15 }, { t: .55, rx: .4, ry: .3 }],
+  legs: [{ t: .3, ang: 60, reach: .35, a: .16, b: .22, w: .035, grp: 0 }, { t: .35, ang: 95, reach: .35, a: .16, b: .22, w: .035, grp: 1 }, { t: .42, ang: 130, reach: .38, a: .18, b: .24, w: .035, grp: 0 }],
+  col: { body: '#8fd14f', dark: '#5a9a2a', light: '#e4ffb8', leg: '#5a8a2a' },
+  feat: [{ k: 'antennae', len: .45 }, { k: 'eyes', t: .05, sp: .6, r: .05, plain: '#5a1a1a' }],
+  turn: 4, biteCd: .7, spdM: .45, hpM: .8, biteM: .4, diet: 'herb', temper: 'timid', pack: [2, 5], hab: { grass: 3, jungle: 1.5, swamp: 1 } });
+def('grub', { name: '肥虫', tier: 0, len: 13, n: 8, style: 'smooth', snout: 1, bend: .45, und: { a: .25, f: 4 },
+  prof: [[0, .1], [.12, .13], [.5, .15], [.85, .12], [1, .07]],
+  legs: [{ t: .12, ang: 70, reach: .1, a: .05, b: .06, w: .03, fixed: true }, { t: .19, ang: 85, reach: .1, a: .05, b: .06, w: .03, fixed: true }, { t: .26, ang: 100, reach: .1, a: .05, b: .06, w: .03, fixed: true }],
+  col: { body: '#f1e4c6', dark: '#b8a37a', light: '#fffaf0', leg: '#a4682f', head: '#a4682f' },
+  feat: [{ k: 'rings' }, { k: 'headcap' }],
+  turn: 3, biteCd: .6, spdM: .4, hpM: 1.2, biteM: .7, dnaM: 1.3, diet: 'herb', temper: 'timid', hab: { jungle: 2, grass: 1, swamp: 1.5 } });
+def('beetle', { name: '甲虫', tier: 1, len: 32, n: 4, style: 'seg', bend: .3,
+  segs: [{ t: .02, rx: .11, ry: .12 }, { t: .2, rx: .12, ry: .2 }, { t: .62, rx: .36, ry: .26 }],
+  legs: [{ t: .24, ang: 45, reach: .42, a: .2, b: .25, w: .042, grp: 0 }, { t: .36, ang: 95, reach: .4, a: .19, b: .25, w: .042, grp: 1 }, { t: .48, ang: 140, reach: .46, a: .21, b: .28, w: .042, grp: 0 }],
+  col: { body: '#1f6e54', dark: '#0d3326', light: '#9ff3c8', leg: '#173a2b', shell: '#27936b' },
+  feat: [{ k: 'antennae', len: .32, club: true }, { k: 'mandibles', len: .13 }, { k: 'elytra', seg: 2 }, { k: 'eyes', t: .02, sp: .75, r: .03, plain: '#0a0a0a' }],
+  turn: 4.5, biteCd: .62, spdM: .85, hpM: 1.35, biteM: .9, armor: .2, diet: 'omni', temper: 'calm', hab: { grass: 2, jungle: 2, swamp: 1, beach: .6 },
+  ability: 'shell', passive: '甲壳减伤 20%', tag: '披着发亮的硬壳，最耐打的虫子。' });
+def('centipede', { name: '蜈蚣', tier: 1, len: 44, n: 14, style: 'chain', snout: 1.15, bend: .45, und: { a: .12, f: 10 },
+  prof: [[0, .052], [.08, .056], [.85, .05], [1, .032]],
+  legs: Array.from({ length: 12 }, (_, i) => ({ t: (i + 1.3) / 13.5, ang: 100, reach: .16, a: .08, b: .1, w: .015, grp: i % 2 })),
+  col: { body: '#c8452b', dark: '#5a1d12', light: '#ff9a6a', leg: '#f0a050' },
+  feat: [{ k: 'bands' }, { k: 'antennae', len: .2 }, { k: 'fangs', len: .07 }, { k: 'eyes', t: 0, sp: .6, r: .016, plain: '#111' }],
+  turn: 5, biteCd: .55, spdM: 1.22, hpM: .85, venom: .3, diet: 'carn', temper: 'aggro', hab: { jungle: 2.5, swamp: 1.5, grass: 1 },
+  ability: 'dash', passive: '咬人带毒', tag: '百足齐动，又快又毒。' });
+def('scorpion', { name: '蝎子', tier: 1, len: 36, n: 10, style: 'chain', snout: .9, bend: .38,
+  prof: [[0, .1], [.12, .12], [.3, .13], [.45, .1], [.52, .05], [1, .042]],
+  legs: [{ t: .14, ang: 62, reach: .3, a: .15, b: .18, w: .032, grp: 0 }, { t: .2, ang: 85, reach: .32, a: .15, b: .19, w: .032, grp: 1 }, { t: .27, ang: 108, reach: .32, a: .15, b: .19, w: .032, grp: 0 }, { t: .34, ang: 130, reach: .33, a: .16, b: .2, w: .032, grp: 1 }],
+  col: { body: '#c79a52', dark: '#6e4c22', light: '#f3d59a', leg: '#a07a3e' },
+  feat: [{ k: 'pincers' }, { k: 'stinger' }, { k: 'eyes', t: .02, sp: .3, r: .02, plain: '#111' }],
+  turn: 4.5, biteCd: .6, spdM: .95, hpM: 1.1, biteM: 1.25, diet: 'carn', temper: 'aggro', hab: { beach: 2.5, ash: 3, grass: 1 },
+  ability: 'sting', passive: '攻击 +25%', tag: '一对大钳子加一根毒尾针。' });
+def('spider', { name: '狼蛛', tier: 1, len: 26, n: 4, style: 'seg', bend: .3,
+  segs: [{ t: .18, rx: .18, ry: .16 }, { t: .68, rx: .32, ry: .26 }],
+  legs: [35, 70, 110, 150].map((ang, i) => ({ t: .2, ang, reach: .72, a: .4, b: .46, w: .036, grp: i % 2 })),
+  col: { body: '#4b3a2e', dark: '#231a14', light: '#a3836a', leg: '#3a2c22', mark: '#e0b050' },
+  feat: [{ k: 'fangs', len: .08 }, { k: 'eyes8' }, { k: 'mark' }],
+  turn: 6, biteCd: .55, spdM: 1.05, hpM: .8, biteM: 1.15, venom: .25, diet: 'carn', temper: 'aggro', hab: { jungle: 2, grass: 1.2, ash: 1, swamp: 1 } });
+def('dragonfly', { name: '巨脉蜻蜓', tier: 1, len: 40, n: 8, style: 'chain', snout: .9, bend: .15, fly: true,
+  prof: [[0, .075], [.1, .075], [.2, .06], [.3, .035], [1, .022]],
+  col: { body: '#2fb4d9', dark: '#0f4a5e', light: '#a8f0ff', wing: 'rgba(225,248,255,.4)' },
+  feat: [{ k: 'bands' }, { k: 'wings4' }, { k: 'eyes', t: 0, sp: .65, r: .045, plain: '#1a5a2a' }],
+  turn: 3.5, biteCd: .6, spdM: 1.55, hpM: .7, biteM: .8, diet: 'carn', temper: 'timid', hab: { swamp: 3, lake: 2, grass: 1, jungle: .8 } });
+def('lizard', { name: '蜥蜴', tier: 2, len: 66, n: 14, style: 'smooth', snout: 1.7, bend: .32, und: { a: .22, f: 6 },
+  prof: [[0, .042], [.06, .052], [.12, .038], [.28, .07], [.42, .068], [.52, .042], [1, .008]],
+  legs: [{ t: .22, ang: 72, reach: .22, a: .11, b: .12, w: .03, grp: 0 }, { t: .46, ang: 112, reach: .24, a: .12, b: .14, w: .034, grp: 1 }],
+  foot: 'toes', knee: 'out',
+  col: { body: '#62b043', dark: '#2f6b2a', light: '#c9f59a', leg: '#4e9436' },
+  feat: [{ k: 'dorsal', t0: .1, t1: .9, w: .28 }, { k: 'spots', t0: .2, t1: .7, n: 10, r: .22 }, { k: 'eyes', t: .03, sp: .7, r: .016 }],
+  turn: 5, biteCd: .55, spdM: 1.2, hpM: .9, biteM: .95, diet: 'carn', temper: 'calm', hab: { grass: 2.5, jungle: 1.5, beach: 1.5, ash: 1 },
+  ability: 'tail', passive: '爬行动物里跑得最快', tag: '快如闪电，危急时还能断尾求生。' });
+def('salamander', { name: '蝾螈', tier: 2, len: 60, n: 13, style: 'smooth', snout: 1.15, bend: .35, und: { a: .3, f: 5 },
+  prof: [[0, .06], [.08, .066], [.14, .05], [.32, .072], [.5, .062], [1, .012]],
+  legs: [{ t: .2, ang: 75, reach: .17, a: .085, b: .09, w: .032, grp: 0 }, { t: .46, ang: 110, reach: .18, a: .09, b: .1, w: .034, grp: 1 }],
+  foot: 'toes', knee: 'out',
+  col: { body: '#2a2a34', dark: '#141418', light: '#6a6a84', leg: '#24242c' },
+  feat: [{ k: 'spots', t0: .05, t1: .85, n: 16, r: .3, c: '#f2c230' }, { k: 'eyes', t: .02, sp: .6, r: .018 }],
+  turn: 4.5, biteCd: .6, spdM: .9, hpM: 1.15, biteM: .9, swim: 1.45, regen: .02, diet: 'omni', temper: 'calm', hab: { swamp: 3, lake: 2, jungle: 1.5, grass: .6 },
+  ability: 'regen', passive: '水中速度 +45%，一直在回血', tag: '黑底金斑，伤口好得特别快。' });
+def('croc', { name: '原鳄', tier: 2, len: 84, n: 15, style: 'smooth', snout: 2.6, bend: .28, und: { a: .18, f: 4 },
+  prof: [[0, .03], [.05, .046], [.13, .058], [.32, .085], [.5, .075], [.62, .05], [1, .012]],
+  legs: [{ t: .2, ang: 75, reach: .17, a: .085, b: .09, w: .036, grp: 0 }, { t: .47, ang: 110, reach: .19, a: .095, b: .1, w: .04, grp: 1 }],
+  foot: 'toes', knee: 'out',
+  col: { body: '#5d7a3a', dark: '#33481f', light: '#a8c47a', leg: '#4e6a30' },
+  feat: [{ k: 'scutes', t0: .13, t1: .95 }, { k: 'eyes', t: .07, sp: .62, r: .016, bump: true }],
+  turn: 3.5, biteCd: .72, spdM: .78, hpM: 1.25, biteM: 1.15, swim: 1.6, diet: 'carn', temper: 'aggro', hab: { lake: 3, swamp: 3, beach: 1, grass: .2 },
+  ability: 'roll', passive: '水中速度 +60%', tag: '水里的伏击者，咬住就翻滚。' });
+def('snake', { name: '大蟒', tier: 2, len: 100, n: 20, style: 'smooth', snout: 1.4, bend: .4, und: { a: .65, f: 5 },
+  prof: [[0, .028], [.04, .034], [.08, .026], [.5, .034], [1, .006]],
+  col: { body: '#c9a227', dark: '#5a3d12', light: '#f5e08a' },
+  feat: [{ k: 'diamonds' }, { k: 'eyes', t: .02, sp: .7, r: .011 }, { k: 'tongue' }],
+  turn: 3.5, biteCd: .7, spdM: .85, biteM: 1.1, venom: .3, diet: 'carn', temper: 'aggro', hab: { jungle: 2, grass: 1.5, swamp: 1.5, ash: .5 } });
+def('compy', { name: '美颌龙', tier: 2, len: 56, n: 12, style: 'smooth', snout: 1.7, bend: .3, prof: BIPED,
+  legs: [{ t: .41, ang: 100, reach: .2, a: .12, b: .12, w: .042, grp: 0 }, { t: .25, ang: 55, reach: .08, a: .045, b: .045, w: .02, fixed: true }],
+  foot: 'claw', knee: 'fwd',
+  col: { body: '#86a84a', dark: '#3f5a22', light: '#d8f09a', leg: '#6a8a3a' },
+  feat: [{ k: 'stripes', t0: .25, t1: .7, n: 6 }, { k: 'eyes', t: .03, sp: .7, r: .017 }],
+  turn: 6, biteCd: .5, spdM: 1.25, hpM: .9, diet: 'carn', temper: 'aggro', pack: [3, 4], hab: { grass: 2, jungle: 2, beach: 1 } });
+def('raptor', { name: '迅猛龙', tier: 3, len: 118, n: 14, style: 'smooth', snout: 1.9, bend: .3,
+  prof: [[0, .03], [.06, .037], [.13, .024], [.3, .068], [.42, .062], [.52, .034], [1, .006]],
+  legs: [{ t: .42, ang: 102, reach: .2, a: .12, b: .12, w: .044, grp: 0 }, { t: .27, ang: 52, reach: .1, a: .055, b: .055, w: .024, fixed: true }],
+  foot: 'claw', knee: 'fwd',
+  col: { body: '#b8683a', dark: '#5a2c16', light: '#f6c58a', leg: '#8a4a26', feather: '#f0c070' },
+  feat: [{ k: 'stripes', t0: .22, t1: .8, n: 7 }, { k: 'feathers' }, { k: 'eyes', t: .04, sp: .68, r: .012 }],
+  turn: 5.5, biteCd: .55, spdM: 1.22, hpM: .9, diet: 'carn', temper: 'aggro', pack: [2, 3], hab: { jungle: 2.5, grass: 1.5 },
+  ability: 'pounce', passive: '速度极快', tag: '成群狩猎的猎手，擅长飞扑。' });
+def('pachy', { name: '肿头龙', tier: 3, len: 124, n: 13, style: 'smooth', snout: 1.25, bend: .28,
+  prof: [[0, .048], [.06, .055], [.14, .04], [.3, .082], [.45, .078], [.56, .045], [1, .008]],
+  legs: [{ t: .45, ang: 103, reach: .19, a: .12, b: .12, w: .052, grp: 0 }, { t: .28, ang: 55, reach: .09, a: .05, b: .05, w: .026, fixed: true }],
+  foot: 'claw', knee: 'fwd',
+  col: { body: '#8c7a56', dark: '#4a3e28', light: '#e0cfa0', leg: '#6a5a3c', dome: '#d8c08a' },
+  feat: [{ k: 'dorsal', t0: .15, t1: .9, w: .3 }, { k: 'dome' }, { k: 'eyes', t: .03, sp: .72, r: .011 }],
+  turn: 4.2, biteCd: .65, hpM: 1.3, biteM: .9, diet: 'herb', temper: 'calm', pack: [1, 2], hab: { grass: 2, ash: 1, beach: 1, jungle: 1 },
+  ability: 'butt', passive: '皮糙肉厚：生命 +30%', tag: '头顶一块厚骨头，撞谁谁晕。' });
+def('dilo', { name: '双冠龙', tier: 3, len: 140, n: 15, style: 'smooth', snout: 1.8, bend: .28,
+  prof: [[0, .032], [.06, .039], [.15, .026], [.32, .072], [.45, .067], [.55, .038], [1, .006]],
+  legs: [{ t: .45, ang: 102, reach: .19, a: .12, b: .12, w: .046, grp: 0 }, { t: .29, ang: 55, reach: .1, a: .055, b: .055, w: .024, fixed: true }],
+  foot: 'claw', knee: 'fwd',
+  col: { body: '#c4b04a', dark: '#3d4a20', light: '#f3eaa0', leg: '#9a8a3a', crest: '#e0503a' },
+  feat: [{ k: 'stripes', t0: .2, t1: .85, n: 8 }, { k: 'crest' }, { k: 'eyes', t: .045, sp: .65, r: .011 }],
+  turn: 4.8, biteCd: .6, spdM: 1.05, hpM: .95, diet: 'carn', temper: 'aggro', hab: { jungle: 2, swamp: 1.5, grass: 1.2 },
+  ability: 'spit', passive: '能远程攻击', tag: '头顶两片红冠，会喷毒液。' });
+def('tri', { name: '三角龙', tier: 4, len: 230, n: 13, style: 'smooth', snout: 1.35, bend: .22,
+  prof: [[0, .05], [.07, .07], [.15, .08], [.34, .13], [.55, .12], [.7, .07], [1, .012]],
+  legs: [{ t: .28, ang: 76, reach: .16, a: .085, b: .085, w: .062, grp: 0 }, { t: .56, ang: 104, reach: .17, a: .09, b: .09, w: .072, grp: 1 }],
+  foot: 'hoof', knee: 'out',
+  col: { body: '#7f6c56', dark: '#463a2c', light: '#d6c0a0', leg: '#6a5a46', frill: '#c8643a', horn: '#f0e4c8' },
+  feat: [{ k: 'dorsal', t0: .2, t1: .9, w: .2 }, { k: 'frill' }, { k: 'horns' }, { k: 'eyes', t: .04, sp: .62, r: .0085 }],
+  turn: 2.8, biteCd: .75, spdM: .9, hpM: 1.3, biteM: .95, diet: 'herb', temper: 'calm', pack: [1, 3], hab: { grass: 3, beach: 1, jungle: .8 },
+  ability: 'charge', passive: '生命 +30%', tag: '三根长角加一面骨盾，冲起来没人敢挡。' });
+def('stego', { name: '剑龙', tier: 4, len: 240, n: 14, style: 'smooth', snout: 1.4, bend: .22,
+  prof: [[0, .032], [.05, .042], [.14, .05], [.38, .12], [.55, .11], [.75, .05], [1, .016]],
+  legs: [{ t: .3, ang: 78, reach: .14, a: .075, b: .075, w: .054, grp: 0 }, { t: .58, ang: 104, reach: .17, a: .09, b: .09, w: .068, grp: 1 }],
+  foot: 'hoof', knee: 'out',
+  col: { body: '#6f8a4a', dark: '#3a4a24', light: '#cde09a', leg: '#5a7038', plate: '#e0883a', plate2: '#c2552e', horn: '#efe2c4' },
+  feat: [{ k: 'plateShadow', under: true }, { k: 'plates' }, { k: 'tailSpikes' }, { k: 'eyes', t: .02, sp: .6, r: .007 }],
+  turn: 2.8, biteCd: .75, spdM: .85, hpM: 1.2, biteM: .9, thorns: .25, diet: 'herb', temper: 'calm', hab: { grass: 2, jungle: 2, swamp: 1 },
+  ability: 'sweep', passive: '背刺：反弹 25% 近战伤害', tag: '背上两排骨板，尾巴上四根尖刺。' });
+def('spino', { name: '棘龙', tier: 4, len: 270, n: 16, style: 'smooth', snout: 2.6, bend: .24,
+  prof: [[0, .026], [.05, .036], [.13, .036], [.32, .085], [.47, .08], [.58, .048], [1, .01]],
+  legs: [{ t: .47, ang: 102, reach: .18, a: .11, b: .11, w: .048, grp: 0 }, { t: .28, ang: 58, reach: .12, a: .065, b: .065, w: .03, fixed: true }],
+  foot: 'claw', knee: 'fwd',
+  col: { body: '#5d7280', dark: '#2e3a44', light: '#b8d0dc', leg: '#4e606c', sail: '#d0603a', sail2: '#f4b26a' },
+  feat: [{ k: 'sailShadow', under: true }, { k: 'sail' }, { k: 'eyes', t: .07, sp: .62, r: .008 }],
+  turn: 3.2, biteCd: .7, spdM: .95, hpM: 1.05, biteM: 1.1, swim: 1.5, diet: 'carn', temper: 'aggro', hab: { lake: 3, swamp: 2.5, beach: 2, jungle: .6 },
+  ability: 'frenzy', passive: '水中速度 +50%', tag: '背上一面巨帆，水陆两栖的猎手。' });
+def('ankylo', { name: '甲龙', tier: 4, len: 210, n: 12, style: 'smooth', snout: 1.05, bend: .2,
+  prof: [[0, .055], [.08, .075], [.2, .15], [.5, .165], [.7, .1], [.88, .04], [1, .035]],
+  legs: [{ t: .25, ang: 80, reach: .14, a: .07, b: .07, w: .062, grp: 0 }, { t: .6, ang: 104, reach: .15, a: .075, b: .075, w: .07, grp: 1 }],
+  foot: 'hoof', knee: 'out',
+  col: { body: '#8c7d5c', dark: '#4f4532', light: '#d8c8a0', leg: '#6a5e44', armor: '#5f523a' },
+  feat: [{ k: 'sideSpikes' }, { k: 'armor' }, { k: 'club' }, { k: 'eyes', t: .02, sp: .6, r: .008 }],
+  turn: 2.2, biteCd: .8, spdM: .7, hpM: 1.7, biteM: .8, armor: .25, thorns: .3, diet: 'herb', temper: 'calm', hab: { grass: 2, ash: 1.5, jungle: 1 } });
+const REX = [[0, .058], [.06, .068], [.11, .058], [.17, .045], [.33, .1], [.46, .095], [.56, .05], [1, .008]];
+def('trex', { name: '霸王龙', tier: 5, len: 360, n: 15, style: 'smooth', snout: 1.45, bend: .25, prof: REX,
+  legs: [{ t: .45, ang: 104, reach: .19, a: .12, b: .12, w: .062, grp: 0 }, { t: .27, ang: 55, reach: .055, a: .032, b: .032, w: .018, fixed: true }],
+  foot: 'claw', knee: 'fwd',
+  col: { body: '#6f4e3a', dark: '#3a2a20', light: '#d8b08a', leg: '#5a3e2e' },
+  feat: [{ k: 'stripes', t0: .2, t1: .85, n: 9 }, { k: 'brow' }, { k: 'eyes', t: .045, sp: .62, r: .0075 }],
+  turn: 3, biteCd: .78, hpM: 1.05, biteM: 1.3, diet: 'carn', temper: 'aggro', hab: { grass: 2, jungle: 2, ash: 1, beach: 1 },
+  ability: 'roar', passive: '咬合力最强', tag: '史上最强的咬合力，一声怒吼百兽逃。' });
+def('brachio', { name: '腕龙', tier: 5, len: 430, n: 20, style: 'smooth', snout: 1.4, bend: .2,
+  prof: [[0, .02], [.03, .024], [.08, .018], [.28, .03], [.38, .1], [.52, .11], [.62, .08], [.75, .035], [1, .008]],
+  legs: [{ t: .41, ang: 82, reach: .1, a: .055, b: .055, w: .047, grp: 0 }, { t: .58, ang: 100, reach: .11, a: .06, b: .06, w: .054, grp: 1 }],
+  foot: 'hoof', knee: 'out',
+  col: { body: '#7d8f9a', dark: '#46545e', light: '#cfdde6', leg: '#6a7a84' },
+  feat: [{ k: 'dorsal', t0: .05, t1: .95, w: .3 }, { k: 'spots', t0: .35, t1: .7, n: 14, r: .2, c: '#5a6a74' }, { k: 'eyes', t: .01, sp: .7, r: .006 }],
+  turn: 2.2, biteCd: .85, spdM: .75, hpM: 1.9, biteM: .72, diet: 'herb', temper: 'calm', hab: { grass: 2, jungle: 2, swamp: 1 },
+  ability: 'stomp', passive: '生命接近翻倍，体型最大', tag: '脖子比树还高，踩一脚地动山摇。' });
+def('ptero', { name: '风神翼龙', tier: 5, len: 300, n: 9, style: 'smooth', snout: 3.2, bend: .18, fly: true,
+  prof: [[0, .012], [.18, .02], [.26, .026], [.3, .018], [.5, .02], [.6, .05], [.75, .045], [.88, .02], [1, .006]],
+  col: { body: '#ece4d2', dark: '#8a7a64', light: '#ffffff', wing: '#c9573a', wing2: '#8a3422', crest: '#e0503a' },
+  feat: [{ k: 'pteroWings' }, { k: 'crestP' }, { k: 'eyes', t: .27, sp: .8, r: .006 }],
+  turn: 2.6, biteCd: .7, spdM: 1.2, hpM: .8, biteM: 1.05, diet: 'carn', temper: 'aggro', hab: { beach: 2, grass: 1.5, ash: 1, lake: 1.5 },
+  ability: 'dive', passive: '飞行：无视湖泊、岩浆和障碍', tag: '翼展十米的天空霸主。' });
+def('boss', { name: '熔岩暴君', tier: 5, len: 560, n: 16, style: 'smooth', snout: 1.45, bend: .22, prof: REX,
+  legs: [{ t: .45, ang: 104, reach: .19, a: .12, b: .12, w: .066, grp: 0 }, { t: .27, ang: 55, reach: .055, a: .032, b: .032, w: .018, fixed: true }],
+  foot: 'claw', knee: 'fwd',
+  col: { body: '#2e2522', dark: '#120d0c', light: '#7a5a4a', leg: '#241c1a', spike: '#1a1412', glow: '#ff6a2a' },
+  feat: [{ k: 'backSpikes' }, { k: 'lava' }, { k: 'brow' }, { k: 'eyes', t: .045, sp: .62, r: .0085, glow: '#ffd23f' }],
+  turn: 2.4, biteCd: 1.1, spdM: .8, hpM: 9, biteM: .55, diet: 'carn', temper: 'aggro', boss: true });
+
+const FORMS = [['worm'], ['beetle', 'centipede', 'scorpion'], ['salamander', 'lizard', 'croc'], ['raptor', 'pachy', 'dilo'], ['tri', 'stego', 'spino'], ['trex', 'brachio', 'ptero']];
+const NPCS = [['ant', 'aphid', 'grub', 'worm'], ['beetle', 'centipede', 'scorpion', 'spider', 'dragonfly'], ['lizard', 'salamander', 'croc', 'snake', 'compy'], ['raptor', 'pachy', 'dilo'], ['tri', 'stego', 'spino', 'ankylo'], ['trex', 'brachio', 'ptero']];
+const ALL_FORMS = FORMS.flat();
+const AB = {
+  burrow: { name: '钻地', glyph: '钻', cd: 7, desc: '钻进土里 1.6 秒：无敌、隐身，移动更快' },
+  shell: { name: '硬壳', glyph: '壳', cd: 9, desc: '缩进硬壳 2.5 秒，伤害减少 85%，咬你的敌人会被弹开' },
+  dash: { name: '疾行', glyph: '疾', cd: 5, desc: '百足齐动，1.2 秒内速度翻倍' },
+  sting: { name: '毒刺', glyph: '刺', cd: 6, desc: '尾针扎向前方：2.5 倍伤害并让对手中毒' },
+  regen: { name: '再生', glyph: '愈', cd: 12, desc: '3 秒内恢复 45% 生命，并解除中毒' },
+  tail: { name: '断尾', glyph: '断', cd: 10, desc: '甩下一截会动的尾巴引开追兵，自己加速逃走' },
+  roll: { name: '死亡翻滚', glyph: '滚', cd: 7, desc: '下一口变成翻滚撕咬：3 倍伤害并让对手眩晕' },
+  pounce: { name: '飞扑', glyph: '扑', cd: 5, desc: '朝前方飞扑一大段距离，落地对周围造成 2 倍伤害' },
+  butt: { name: '头槌', glyph: '撞', cd: 6, desc: '低头猛冲，撞到的第一个敌人受到 3 倍伤害并被撞晕' },
+  spit: { name: '毒液', glyph: '毒', cd: 3.2, desc: '喷出毒液弹：造成伤害、中毒并减速' },
+  charge: { name: '冲锋', glyph: '冲', cd: 7, desc: '低下犄角狂奔 1.6 秒，沿途撞飞所有敌人' },
+  sweep: { name: '尾刺横扫', glyph: '扫', cd: 5, desc: '甩尾横扫一圈：2.2 倍伤害，击退并眩晕' },
+  frenzy: { name: '狂暴', glyph: '狂', cd: 12, desc: '4 秒内撕咬速度变为 3 倍，并吸取生命' },
+  roar: { name: '咆哮', glyph: '吼', cd: 12, desc: '震天怒吼：附近比你弱的生物全被吓晕、四散逃跑' },
+  stomp: { name: '践踏', glyph: '踏', cd: 7, desc: '重重一踏，冲击波造成 2.5 倍伤害并震飞周围敌人' },
+  dive: { name: '俯冲', glyph: '俯', cd: 5, desc: '从空中俯冲扑击，第一个撞到的敌人受到 3 倍伤害' },
+};
+const TRAITS = [
+  { id: 'teeth', name: '锋利牙齿', glyph: '牙', max: 3, desc: '撕咬伤害 +20%', apply: m => { m.bite *= 1.2; } },
+  { id: 'hide', name: '厚实皮肤', glyph: '皮', max: 3, desc: '生命上限 +22%', apply: m => { m.hp *= 1.22; } },
+  { id: 'legs', name: '强健四肢', glyph: '腿', max: 3, desc: '移动速度 +12%', apply: m => { m.spd *= 1.12; } },
+  { id: 'heal', name: '快速愈合', glyph: '愈', max: 3, desc: '每秒回复 1.5% 生命', apply: m => { m.regen += .015; } },
+  { id: 'gut', name: '大胃王', glyph: '胃', max: 3, desc: '吃东西获得的 DNA +20%', apply: m => { m.dna *= 1.2; } },
+  { id: 'venom', name: '毒腺', glyph: '毒', max: 2, desc: '咬中让对手中毒，3 秒内再掉 35% 伤害', apply: m => { m.venom += .35; } },
+  { id: 'spike', name: '骨刺', glyph: '棘', max: 2, desc: '被咬时反弹 25% 伤害', apply: m => { m.thorns += .25; } },
+  { id: 'smell', name: '敏锐嗅觉', glyph: '嗅', max: 2, desc: '视野更广，附近的食物会被你吸过来', apply: m => { m.view *= 1.1; m.magnet += 1; } },
+  { id: 'adren', name: '肾上腺素', glyph: '激', max: 3, desc: '技能冷却 -20%', apply: m => { m.cdr *= .8; } },
+  { id: 'blood', name: '嗜血', glyph: '血', max: 2, desc: '造成伤害的 12% 转化为生命', apply: m => { m.steal += .12; } },
+  { id: 'camo', name: '保护色', glyph: '隐', max: 2, desc: '掠食者发现你的距离缩短 35%', apply: m => { m.camo *= .65; } },
+  { id: 'giant', name: '巨型化', glyph: '巨', max: 2, desc: '体型 +10%，生命和伤害各 +12%', apply: m => { m.size *= 1.1; m.hp *= 1.12; m.bite *= 1.12; } },
+  { id: 'egg', name: '生命之卵', glyph: '卵', max: 2, desc: '马上多一颗备用蛋（多一次复活）', apply: () => {} },
+];
+const TRAIT = Object.fromEntries(TRAITS.map(t => [t.id, t]));
+
+/* ================= creature ================= */
+const SEG = new Float32Array(64), RT = { x: 0, y: 0 };
+const BASE_MODS = { bite: 1, hp: 1, spd: 1, regen: 0, dna: 1, venom: 0, thorns: 0, view: 1, magnet: 0, cdr: 1, steal: 0, camo: 1, size: 1 };
+let UID = 1;
+function spt(c, t){
+  const f = clamp(t, 0, 1) * (c.n - 1), i = Math.min(c.n - 2, f | 0), u = f - i, A = c.j[i], Bq = c.j[i + 1];
+  return { x: A.x + (Bq.x - A.x) * u, y: A.y + (Bq.y - A.y) * u, a: c.ja[i] + angN(c.ja[i + 1] - c.ja[i]) * u, w: c.hw[i] + (c.hw[i + 1] - c.hw[i]) * u };
+}
+class Cr {
+  constructor(key, x, y, size = 1, ang = rand(0, TAU), mods = BASE_MODS){
+    this.id = UID++; this.mods = mods; this.isPlayer = false; this.fx = {};
+    this.state = 'wander'; this.think = rand(0, .3); this.wang = ang; this.idle = 0; this.full = 0; this.target = null;
+    this.provoker = null; this.provokeT = 0; this.fear = 0; this.fearFrom = null;
+    this.flash = 0; this.stun = 0; this.slow = 0; this.slowMul = 1; this.poison = 0; this.poisonDps = 0; this.invuln = 0;
+    this.biteCd = rand(.2, .6); this.biteAnim = 0; this.abCd = rand(1.5, 4);
+    this.kx = 0; this.ky = 0; this.alpha = 0; this.pop = 1; this.air = 0; this.dead = false; this.gone = false; this.eatT = 0;
+    this.blink = 0; this.blinkT = rand(2, 6); this.lastHit = 9; this.spd = 0; this.go = 0; this.wph = rand(0, TAU);
+    this.vis = false; this.near = false; this.legsDirty = true; this.inWater = null; this.inLava = false;
+    this.set(key, size, x, y, ang);
+  }
+  set(key, size, x, y, ang){
+    const sp = SP[key]; this.sp = sp; this.key = key; this.size = size; this.n = sp.n;
+    this.hpMax = 0; this.recalc(false);
+    this.head = ang; this.want = ang;
+    this.j = []; for (let i = 0; i < this.n; i++) this.j.push({ x: x - Math.cos(ang) * this.spacing * i, y: y - Math.sin(ang) * this.spacing * i });
+    this.ja = new Float32Array(this.n).fill(ang); this.hw = new Float32Array(this.n);
+    this.legs = [];
+    for (const d of sp.legs || []) for (const side of [-1, 1]) this.legs.push({ d, side, grp: side < 0 ? (d.grp | 0) : 1 - (d.grp | 0), foot: { x, y }, from: { x, y }, to: { x, y }, st: 1, dur: .1, hx: x, hy: y, px: x, py: y, pa: 0 });
+    this.solve(); this.snapFeet(); this.hp = this.hpMax;
+  }
+  recalc(keep = true){
+    const sp = this.sp, T = TIERS[sp.tier], m = this.mods, ratio = this.hpMax ? this.hp / this.hpMax : 1, sz = this.size * m.size;
+    this.len = sp.len * sz; this.spacing = this.len / (this.n - 1);
+    const f = Math.pow(this.len / T.len, 1.5);
+    this.hpMax = T.hp * f * (sp.hpM || 1) * m.hp;
+    this.bite = T.bite * f * (sp.biteM || 1) * m.bite;
+    this.baseSpeed = T.spd * Math.pow(this.len / T.len, .35) * (sp.spdM || 1) * m.spd;
+    this.biteCdMax = sp.biteCd || .6;
+    this.dnaVal = T.dna * f * (sp.dnaM || 1);
+    this.power = Math.sqrt(this.hpMax * this.bite / this.biteCdMax);
+    this.sense = this.len * 4.5 + 60;
+    this.lvl = sp.boss ? 35 : sp.tier * 5 + clamp(Math.round((sz - .8) / .1) + 1, 1, 5);
+    if (keep) this.hp = Math.min(this.hpMax, this.hpMax * ratio);
+  }
+  get x(){ return this.j[0].x; }
+  get y(){ return this.j[0].y; }
+  mid(){ return this.j[Math.floor(this.n * .35)]; }
+  mouthR(){ const sp = this.sp; return sp.style === 'seg' ? (sp.segs[0].rx - sp.segs[0].t) * this.len : this.hw[0] * (sp.snout || 1); }
+  mouth(){ const a = this.ja[0], r = this.mouthR() * .9; return { x: this.j[0].x + Math.cos(a) * r, y: this.j[0].y + Math.sin(a) * r }; }
+  heal(v){ if (!this.dead) this.hp = Math.min(this.hpMax, this.hp + v); }
+  speedMul(){
+    const fx = this.fx; let m = 1;
+    if (fx.speed > 0) m *= fx.speedMul || 1;
+    if (fx.dash) m *= fx.dash.mul;
+    if (fx.burrow > 0) m *= 1.35;
+    if (fx.armor > 0) m *= .6;
+    if (this.slow > 0) m *= this.slowMul;
+    if (this.inWater) m *= this.sp.swim || .55;
+    return m;
+  }
+  hurt(dmg, src, kind){
+    if (this.dead || !(dmg > 0)) return 0;
+    if (this.invuln > 0 || this.fx.burrow > 0 || this.fx.leap) return 0;
+    let m = 1; if (this.fx.armor > 0) m *= .15; if (this.sp.armor) m *= 1 - this.sp.armor;
+    dmg *= m; this.hp -= dmg; this.lastHit = 0;
+    if (kind !== 'lava' && kind !== 'poison') this.flash = 1;
+    if (src && src !== this && !src.dead){ this.provoker = src; this.provokeT = 6; }
+    if (this.hp <= 0){ this.hp = 0; onDeath(this, src, kind); }
+    return dmg;
+  }
+  update(dt, preview = false){
+    const sp = this.sp, fx = this.fx;
+    this.biteCd -= dt; this.abCd -= dt; this.lastHit += dt; this.invuln -= dt; this.provokeT -= dt; this.fear -= dt;
+    this.flash = Math.max(0, this.flash - dt * 5); this.biteAnim = Math.max(0, this.biteAnim - dt * 5);
+    if (this.stun > 0) this.stun -= dt;
+    if (this.slow > 0) this.slow -= dt;
+    this.blinkT -= dt; if (this.blinkT < 0){ this.blink = .14; this.blinkT = rand(2.5, 6); } if (this.blink > 0) this.blink -= dt;
+    if (this.pop < 1) this.pop = Math.min(1, this.pop + dt * 1.6);
+    for (const k of ['burrow', 'armor', 'speed', 'frenzy', 'regen', 'invis']) if (fx[k] > 0) fx[k] -= dt;
+    if (fx.next && (fx.next.t -= dt) <= 0) fx.next = null;
+    if (fx.dash && (fx.dash.t -= dt) <= 0) fx.dash = null;
+    if (this.poison > 0){ this.poison -= dt; if (!preview) this.hurt(this.poisonDps * dt, this.poisonSrc, 'poison'); }
+    if (fx.regen > 0) this.heal(this.hpMax * .15 * dt);
+    if (fx.leap){
+      const L = fx.leap; L.t += dt; const u = Math.min(1, L.t / L.T), e = u * (2 - u), j0 = this.j[0];
+      j0.x = lerp(L.fx, L.tx, e); j0.y = lerp(L.fy, L.ty, e); this.air = Math.sin(u * PI); this.head = this.want = L.a; this.spd = this.baseSpeed;
+      if (!preview){ const cd = coastDist(j0.x, j0.y); if (cd < this.hwMax){ const d = hyp(j0.x, j0.y); j0.x -= j0.x / d * (this.hwMax - cd); j0.y -= j0.y / d * (this.hwMax - cd); } }
+      this.solve(); if (this.vis || preview) this.legStep(dt);
+      if (u >= 1){ fx.leap = null; this.air = 0; if (!preview) landPounce(this); }
+      return;
+    }
+    const turn = (sp.turn || 4) * (this.stun > 0 ? 0 : 1) * (fx.dash && fx.dash.hit ? .3 : 1);
+    this.head += clamp(angN(this.want - this.head), -turn * dt, turn * dt);
+    const target = this.stun > 0 ? 0 : this.baseSpeed * this.speedMul() * clamp(this.go, 0, 1);
+    this.spd += (target - this.spd) * (1 - Math.exp(-dt * (target > this.spd ? 3.5 : 6)));
+    let h = this.head;
+    if (sp.und){ const r = clamp(this.spd / this.baseSpeed, 0, 1.3); this.wph += dt * sp.und.f * (.2 + r); h += Math.sin(this.wph) * sp.und.a * Math.min(1, r + .1); }
+    const j0 = this.j[0];
+    j0.x += (Math.cos(h) * this.spd + this.kx) * dt; j0.y += (Math.sin(h) * this.spd + this.ky) * dt;
+    const kd = Math.exp(-dt * 5); this.kx *= kd; this.ky *= kd;
+    if (!preview) this.env(dt);
+    this.solve();
+    if (this.vis || preview){ if (this.legsDirty){ this.snapFeet(); this.legsDirty = false; } this.legStep(dt); } else this.legsDirty = true;
+  }
+  env(dt){
+    const sp = this.sp, j0 = this.j[0], cd = coastDist(j0.x, j0.y), m = this.hwMax + 6;
+    if (cd < m){ const d = hyp(j0.x, j0.y) || 1; j0.x -= j0.x / d * (m - cd); j0.y -= j0.y / d * (m - cd); }
+    if (sp.fly){ this.inWater = null; this.inLava = false; return; }
+    this.inWater = inWater(j0.x, j0.y);
+    this.inLava = inLava(j0.x, j0.y);
+    if (this.inLava && !sp.boss) this.hurt(this.hpMax * .22 * dt, null, 'lava');
+    if (this.vis || this.near || this.isPlayer) collideSolids(this);
+  }
+  solve(){
+    const j = this.j, n = this.n, s = this.spacing, mb = this.sp.bend || .4;
+    let prev = 0;
+    for (let i = 1; i < n; i++){
+      const a = j[i - 1], b = j[i];
+      let ang = Math.atan2(a.y - b.y, a.x - b.x);
+      if (i > 1){ const d = angN(ang - prev); if (d > mb) ang = prev + mb; else if (d < -mb) ang = prev - mb; }
+      b.x = a.x - Math.cos(ang) * s; b.y = a.y - Math.sin(ang) * s;
+      SEG[i] = ang; prev = ang;
+    }
+    const ja = this.ja; ja[0] = SEG[1]; ja[n - 1] = SEG[n - 1];
+    for (let i = 1; i < n - 1; i++) ja[i] = SEG[i] + angN(SEG[i + 1] - SEG[i]) * .5;
+    const pf = this.sp.pf, L = this.len; let mx = 0;
+    if (this.sp.style === 'seg'){ for (let i = 0; i < n; i++) this.hw[i] = 0; for (const sg of this.sp.segs) mx = Math.max(mx, sg.ry * L); const k = Math.round(this.sp.segs[0].t * (n - 1)); this.hw[k] = this.sp.segs[0].ry * L; for (const sg of this.sp.segs){ const i = Math.round(sg.t * (n - 1)); this.hw[i] = Math.max(this.hw[i], sg.ry * L); } }
+    else for (let i = 0; i < n; i++){ const w = L * pf(i / (n - 1)); this.hw[i] = w; if (w > mx) mx = w; }
+    this.hwMax = mx;
+  }
+  legRest(g, ahead){
+    const d = g.d, p = spt(this, d.t), ca = Math.cos(p.a), sa = Math.sin(p.a);
+    g.px = p.x; g.py = p.y; g.pa = p.a;
+    g.hx = p.x - sa * g.side * p.w * .55; g.hy = p.y + ca * g.side * p.w * .55;
+    const ra = p.a + g.side * d.angR, reach = d.reach * this.len;
+    RT.x = g.hx + Math.cos(ra) * reach + ca * ahead; RT.y = g.hy + Math.sin(ra) * reach + sa * ahead;
+    return RT;
+  }
+  snapFeet(){ for (const g of this.legs){ const t = this.legRest(g, 0); g.foot.x = t.x; g.foot.y = t.y; g.st = 1; } }
+  legStep(dt){
+    const mv = clamp(this.spd / (this.baseSpeed || 1), 0, 1.4), busy = this._busy || (this._busy = [0, 0]);
+    busy[0] = busy[1] = 0; for (const g of this.legs) if (g.st < 1) busy[g.grp]++;
+    const fa = this.ja[0];
+    for (const g of this.legs){
+      const reach = g.d.reach * this.len, ahead = reach * .5 * mv, t = this.legRest(g, ahead);
+      if (g.d.fixed){ g.foot.x = t.x; g.foot.y = t.y; continue; }
+      if (g.st < 1){
+        g.st = Math.min(1, g.st + dt / g.dur); const e = g.st * g.st * (3 - 2 * g.st);
+        g.foot.x = g.from.x + (g.to.x - g.from.x) * e; g.foot.y = g.from.y + (g.to.y - g.from.y) * e;
+        if (g.st >= 1){ busy[g.grp]--; if (this.len > 150 && this.vis && !this.sp.fly) footDown(this, g); }
+      } else {
+        const dx = g.foot.x - t.x, dy = g.foot.y - t.y, fd = Math.sqrt(dx * dx + dy * dy);
+        if (fd > reach * 2.2){ g.foot.x = t.x; g.foot.y = t.y; }
+        else if (fd > reach * .48 && busy[1 - g.grp] === 0){
+          g.from.x = g.foot.x; g.from.y = g.foot.y; g.to.x = t.x + Math.cos(fa) * ahead * .6; g.to.y = t.y + Math.sin(fa) * ahead * .6;
+          g.st = 0; g.dur = clamp(reach * 1.2 / Math.max(this.spd, reach * 3), .06, .26); busy[g.grp]++;
+        }
+      }
+    }
+  }
+}
+
+/* ---------- creature drawing ---------- */
+let RZ = 1; // 当前画布缩放（屏幕像素 / 世界单位），细线宽度用
+const _Lx = new Float32Array(64), _Ly = new Float32Array(64), _Rx = new Float32Array(64), _Ry = new Float32Array(64);
+function smoothPath(g, c, k, ox, oy){
+  const j = c.j, n = c.n, ja = c.ja, hw = c.hw;
+  for (let i = 0; i < n; i++){ const a = ja[i], nx = -Math.sin(a), ny = Math.cos(a), w = hw[i] * k; _Lx[i] = j[i].x + nx * w + ox; _Ly[i] = j[i].y + ny * w + oy; _Rx[i] = j[i].x - nx * w + ox; _Ry[i] = j[i].y - ny * w + oy; }
+  const an = ja[n - 1], tw = hw[n - 1] * k * 1.3, tx = j[n - 1].x - Math.cos(an) * tw + ox, ty = j[n - 1].y - Math.sin(an) * tw + oy;
+  g.moveTo(_Lx[0], _Ly[0]);
+  for (let i = 1; i < n - 1; i++) g.quadraticCurveTo(_Lx[i], _Ly[i], (_Lx[i] + _Lx[i + 1]) / 2, (_Ly[i] + _Ly[i + 1]) / 2);
+  g.quadraticCurveTo(_Lx[n - 1], _Ly[n - 1], tx, ty);
+  g.quadraticCurveTo(_Rx[n - 1], _Ry[n - 1], (_Rx[n - 1] + _Rx[n - 2]) / 2, (_Ry[n - 1] + _Ry[n - 2]) / 2);
+  for (let i = n - 2; i >= 1; i--) g.quadraticCurveTo(_Rx[i], _Ry[i], (_Rx[i] + _Rx[i - 1]) / 2, (_Ry[i] + _Ry[i - 1]) / 2);
+  g.lineTo(_Rx[0], _Ry[0]);
+  g.ellipse(j[0].x + ox, j[0].y + oy, hw[0] * k * (c.sp.snout || 1), hw[0] * k, ja[0], -PI / 2, PI / 2);
+  g.closePath();
+}
+function segPath(g, c, k, ox, oy){
+  const sp = c.sp, L = c.len;
+  if (sp.style === 'seg'){
+    for (const s of sp.segs){ const p = spt(c, s.t), rx = s.rx * L * k, ry = s.ry * L * k, x = p.x + ox, y = p.y + oy; g.moveTo(x + Math.cos(p.a) * rx, y + Math.sin(p.a) * rx); g.ellipse(x, y, rx, ry, p.a, 0, TAU); }
+  } else {
+    const j = c.j;
+    for (let i = c.n - 1; i >= 0; i--){ const a = c.ja[i], rx = (i === 0 ? c.hw[0] * (sp.snout || 1) : c.spacing * .62) * k, ry = c.hw[i] * k, x = j[i].x + ox, y = j[i].y + oy; g.moveTo(x + Math.cos(a) * rx, y + Math.sin(a) * rx); g.ellipse(x, y, rx, ry, a, 0, TAU); }
+  }
+}
+function bodyPath(g, c, k = 1, ox = 0, oy = 0){ g.beginPath(); if (c.sp.style === 'smooth') smoothPath(g, c, k, ox, oy); else segPath(g, c, k, ox, oy); }
+function drawLegs(g, c, col){
+  const L = c.len, sp = c.sp;
+  g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = col.leg || col.dark; g.fillStyle = col.leg || col.dark;
+  for (const lg of c.legs){
+    const d = lg.d, a = d.a * L, b = d.b * L, hx = lg.hx, hy = lg.hy, fx = lg.foot.x, fy = lg.foot.y;
+    const dx = fx - hx, dy = fy - hy, dist = Math.sqrt(dx * dx + dy * dy) || 1e-4, dd = Math.min(dist, (a + b) * .999), base = Math.atan2(dy, dx);
+    const A = Math.acos(clamp((a * a + dd * dd - b * b) / (2 * a * dd), -1, 1));
+    const k1x = hx + Math.cos(base + A) * a, k1y = hy + Math.sin(base + A) * a, k2x = hx + Math.cos(base - A) * a, k2y = hy + Math.sin(base - A) * a;
+    const ca = Math.cos(lg.pa), sa = Math.sin(lg.pa); let use1;
+    if (sp.knee === 'fwd') use1 = ca * (k1x - hx) + sa * (k1y - hy) > ca * (k2x - hx) + sa * (k2y - hy);
+    else use1 = Math.abs(-sa * (k1x - lg.px) + ca * (k1y - lg.py)) > Math.abs(-sa * (k2x - lg.px) + ca * (k2y - lg.py));
+    const kx = use1 ? k1x : k2x, ky = use1 ? k1y : k2y, w = d.w * L;
+    g.lineWidth = w; g.beginPath(); g.moveTo(hx, hy); g.lineTo(kx, ky); g.stroke();
+    g.lineWidth = w * .72; g.beginPath(); g.moveTo(kx, ky); g.lineTo(fx, fy); g.stroke();
+    if (d.fixed || !sp.foot) continue;
+    if (sp.foot === 'hoof'){ g.beginPath(); g.arc(fx, fy, w * .62, 0, TAU); g.fill(); continue; }
+    const fa = sp.foot === 'claw' ? lg.pa : Math.atan2(fy - ky, fx - kx), spread = sp.foot === 'claw' ? [-.45, 0, .45] : [-.7, -.23, .23, .7];
+    g.lineWidth = w * .34; g.beginPath();
+    for (const s of spread){ g.moveTo(fx, fy); g.lineTo(fx + Math.cos(fa + s) * w * 1.3, fy + Math.sin(fa + s) * w * 1.3); }
+    g.stroke();
+  }
+}
+function star(g, x, y, r){ g.beginPath(); for (let i = 0; i < 10; i++){ const a = -PI / 2 + i * PI / 5, rr = i % 2 ? r * .45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); }
+function plateDraw(g, c, col, sh, small){
+  const L = c.len, np = small ? 11 : 9, a0 = g.globalAlpha;
+  for (let k = 0; k < np; k++){
+    const t = small ? lerp(.15, .8, k / (np - 1)) : lerp(.2, .86, k / (np - 1)), p = spt(c, t), side = small ? 0 : (k % 2 ? 1 : -1);
+    const size = L * (small ? .045 : .085) * (.55 + .75 * Math.sin((k + .5) / np * PI));
+    const ca = Math.cos(p.a), sa = Math.sin(p.a), cx = p.x - sa * p.w * .2 * side, cy = p.y + ca * p.w * .2 * side;
+    const hx = sh ? size * .55 : -size * .35, hy = sh ? size * .75 : -size * .62;
+    const fx = cx + ca * size * .5, fy = cy + sa * size * .5, bx = cx - ca * size * .5, by = cy - sa * size * .5;
+    g.beginPath(); g.moveTo(fx, fy); g.quadraticCurveTo(fx + hx * .8, fy + hy * .8, cx + hx, cy + hy); g.quadraticCurveTo(bx + hx * .8, by + hy * .8, bx, by); g.closePath();
+    if (sh){ g.globalAlpha = a0 * .22; g.fillStyle = '#081206'; g.fill(); g.globalAlpha = a0; continue; }
+    if (small){ g.fillStyle = col.spike; g.fill(); g.fillStyle = col.glow; g.beginPath(); g.arc(cx + hx, cy + hy, size * .12, 0, TAU); g.fill(); continue; }
+    g.fillStyle = k % 2 ? col.plate : col.plate2; g.fill(); g.strokeStyle = col.dark; g.lineWidth = L * .004; g.stroke();
+  }
+}
+function sailDraw(g, c, col, sh){
+  const L = c.len, m = 10, H = L * .16, hx = sh ? .5 : -.36, hy = sh ? .78 : -.93, a0 = g.globalAlpha, base = [], top = [];
+  for (let k = 0; k <= m; k++){ const u = k / m, p = spt(c, lerp(.2, .6, u)), h = H * Math.sin(u * PI) * (.82 + .18 * Math.sin(u * 9)); base.push([p.x, p.y]); top.push([p.x + hx * h, p.y + hy * h]); }
+  g.beginPath(); g.moveTo(base[0][0], base[0][1]); for (const q of top) g.lineTo(q[0], q[1]); for (let k = m; k >= 0; k--) g.lineTo(base[k][0], base[k][1]); g.closePath();
+  if (sh){ g.globalAlpha = a0 * .22; g.fillStyle = '#081206'; g.fill(); g.globalAlpha = a0; return; }
+  const gr = g.createLinearGradient(base[5][0], base[5][1], top[5][0], top[5][1]); gr.addColorStop(0, col.sail); gr.addColorStop(1, col.sail2);
+  g.fillStyle = gr; g.fill(); g.strokeStyle = col.dark; g.lineWidth = L * .004; g.stroke();
+  g.strokeStyle = 'rgba(70,20,10,.35)'; g.beginPath(); for (let k = 1; k < m; k++){ g.moveTo(base[k][0], base[k][1]); g.lineTo(top[k][0], top[k][1]); } g.stroke();
+}
+function hornTri(g, bx, by, ang, len, w){
+  const tx = bx + Math.cos(ang) * len, ty = by + Math.sin(ang) * len, px = -Math.sin(ang) * w, py = Math.cos(ang) * w;
+  g.beginPath(); g.moveTo(bx + px, by + py); g.quadraticCurveTo(bx + Math.cos(ang) * len * .6 + px * .5, by + Math.sin(ang) * len * .6 + py * .5, tx, ty); g.lineTo(bx - px, by - py); g.closePath(); g.fill(); g.stroke();
+}
+const FEAT = {
+  eyes(g, c, f, col){
+    const p = spt(c, f.t || 0), a = p.a, ca = Math.cos(a), sa = Math.sin(a), w = c.hw[Math.round((f.t || 0) * (c.n - 1))] || c.hwMax * .6;
+    const fw = (f.fwd || 0) * c.len, s = (f.sp || .5) * w, r = Math.max((f.r || .03) * c.len, .55 / RZ), bl = c.blink > 0 ? .2 : 1;
+    for (const side of [-1, 1]){
+      const x = p.x + ca * fw - sa * s * side, y = p.y + sa * fw + ca * s * side;
+      if (f.bump){ g.fillStyle = col.body; g.beginPath(); g.arc(x, y, r * 1.7, 0, TAU); g.fill(); }
+      if (f.plain){ g.fillStyle = f.plain; g.beginPath(); g.ellipse(x, y, r, r, a, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(x - r * .3, y - r * .3, r * .3, 0, TAU); g.fill(); continue; }
+      if (f.glow){
+        const op = g.globalCompositeOperation; g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,170,40,.35)'; g.beginPath(); g.arc(x, y, r * 3.2, 0, TAU); g.fill(); g.globalCompositeOperation = op;
+        g.fillStyle = f.glow; g.beginPath(); g.ellipse(x, y, r * 1.2, r * .8 * bl, a, 0, TAU); g.fill(); g.fillStyle = '#300'; g.beginPath(); g.ellipse(x + ca * r * .2, y + sa * r * .2, r * .25, r * .7 * bl, a, 0, TAU); g.fill(); continue;
+      }
+      g.fillStyle = '#fffbea'; g.beginPath(); g.ellipse(x, y, r, r * bl, a, 0, TAU); g.fill();
+      g.fillStyle = '#1a1208'; g.beginPath(); g.ellipse(x + ca * r * .3, y + sa * r * .3, r * .62, r * .62 * bl, a, 0, TAU); g.fill();
+      if (bl > .5){ g.fillStyle = '#fff'; g.beginPath(); g.arc(x - r * .22, y - r * .3, r * .24, 0, TAU); g.fill(); }
+    }
+  },
+  rings(g, c, f, col){
+    const j = c.j, a0 = g.globalAlpha; g.strokeStyle = col.dark; g.globalAlpha = a0 * .4; g.lineWidth = c.len * .011; g.beginPath();
+    for (let i = 1; i < c.n - 1; i++){ const a = c.ja[i], ca = Math.cos(a), sa = Math.sin(a), w = c.hw[i] * .9, b = w * .35; g.moveTo(j[i].x - sa * w, j[i].y + ca * w); g.quadraticCurveTo(j[i].x - ca * b, j[i].y - sa * b, j[i].x + sa * w, j[i].y - ca * w); }
+    g.stroke(); g.globalAlpha = a0;
+  },
+  bands(g, c, f, col){
+    const j = c.j, a0 = g.globalAlpha; g.fillStyle = col.dark; g.globalAlpha = a0 * .5; g.beginPath();
+    for (let i = 2; i < c.n; i += 2){ const a = c.ja[i], rx = c.spacing * .32, ry = c.hw[i] * .95, x = j[i].x - Math.cos(a) * c.spacing * .25, y = j[i].y - Math.sin(a) * c.spacing * .25; g.moveTo(x + Math.cos(a) * rx, y + Math.sin(a) * rx); g.ellipse(x, y, rx, ry, a, 0, TAU); }
+    g.fill(); g.globalAlpha = a0;
+  },
+  band(g, c, f, col){ const p = spt(c, f.t); g.fillStyle = col.band; g.beginPath(); g.ellipse(p.x, p.y, c.spacing * .9, p.w * 1.04, p.a, 0, TAU); g.fill(); },
+  headcap(g, c, f, col){ const p = c.j[0], a = c.ja[0], r = c.hw[0] * 1.05; g.fillStyle = col.head; g.beginPath(); g.ellipse(p.x + Math.cos(a) * r * .2, p.y + Math.sin(a) * r * .2, r, r * .95, a, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(p.x - r * .3, p.y - r * .3, r * .3, 0, TAU); g.fill(); },
+  dorsal(g, c, f, col){
+    const n = c.n, i0 = Math.round(f.t0 * (n - 1)), i1 = Math.round(f.t1 * (n - 1)), j = c.j, a0 = g.globalAlpha;
+    g.strokeStyle = f.c || col.dark; g.globalAlpha = a0 * .5; g.lineCap = 'round';
+    for (let i = i0; i < i1; i++){ g.lineWidth = (c.hw[i] + c.hw[i + 1]) * .5 * (f.w || .3); g.beginPath(); g.moveTo(j[i].x, j[i].y); g.lineTo(j[i + 1].x, j[i + 1].y); g.stroke(); }
+    g.globalAlpha = a0;
+  },
+  stripes(g, c, f, col){
+    const a0 = g.globalAlpha; g.strokeStyle = f.c || col.dark; g.globalAlpha = a0 * .55; g.lineCap = 'round'; g.lineWidth = c.len * (f.lw || .014); g.beginPath();
+    for (let k = 0; k < f.n; k++){ const p = spt(c, lerp(f.t0, f.t1, k / (f.n - 1))), ca = Math.cos(p.a), sa = Math.sin(p.a), w = p.w * .82;
+      g.moveTo(p.x - sa * w, p.y + ca * w); g.quadraticCurveTo(p.x - ca * w * .6, p.y - sa * w * .6, p.x + sa * w, p.y - ca * w); }
+    g.stroke(); g.globalAlpha = a0;
+  },
+  spots(g, c, f, col){
+    const R = mulberry32(c.id * 9301 + 7), a0 = g.globalAlpha; g.fillStyle = f.c || col.dark; g.globalAlpha = a0 * .8; g.beginPath();
+    for (let k = 0; k < f.n; k++){ const p = spt(c, lerp(f.t0, f.t1, R())), u = (R() * 2 - 1) * .62, r = p.w * (f.r || .2) * (.6 + R() * .6);
+      const x = p.x - Math.sin(p.a) * p.w * u, y = p.y + Math.cos(p.a) * p.w * u; g.moveTo(x + r, y); g.arc(x, y, r, 0, TAU); }
+    g.fill(); g.globalAlpha = a0;
+  },
+  diamonds(g, c, f, col){
+    const j = c.j, a0 = g.globalAlpha; g.fillStyle = col.dark; g.globalAlpha = a0 * .7; g.beginPath();
+    for (let i = 2; i < c.n - 2; i += 2){ const a = c.ja[i], ca = Math.cos(a), sa = Math.sin(a), w = c.hw[i] * .8, l = c.spacing * .9, x = j[i].x, y = j[i].y;
+      g.moveTo(x + ca * l, y + sa * l); g.lineTo(x - sa * w, y + ca * w); g.lineTo(x - ca * l, y - sa * l); g.lineTo(x + sa * w, y - ca * w); g.closePath(); }
+    g.fill(); g.globalAlpha = a0;
+  },
+  scutes(g, c, f, col){
+    const n = c.n, i0 = Math.round(f.t0 * (n - 1)), i1 = Math.round(f.t1 * (n - 1)), j = c.j, a0 = g.globalAlpha; g.fillStyle = col.dark; g.globalAlpha = a0 * .55; g.beginPath();
+    for (let i = i0; i <= i1; i++){ const a = c.ja[i], ca = Math.cos(a), sa = Math.sin(a), w = c.hw[i], rx = c.spacing * .3, ry = w * .15;
+      for (const u of (w > c.hwMax * .5 ? [-.5, 0, .5] : [0])){ const x = j[i].x - sa * w * u, y = j[i].y + ca * w * u; g.moveTo(x + ca * rx, y + sa * rx); g.ellipse(x, y, rx, ry, a, 0, TAU); } }
+    g.fill(); g.globalAlpha = a0;
+  },
+  antennae(g, c, f, col, T){
+    const p = c.j[0], a = c.ja[0], ca = Math.cos(a), sa = Math.sin(a), L = f.len * c.len, hr = c.mouthR(), w = c.hwMax * .35;
+    g.strokeStyle = col.dark; g.fillStyle = col.dark; g.lineWidth = Math.max(c.len * .014, .6 / RZ); g.lineCap = 'round';
+    for (const s of [-1, 1]){
+      const wig = Math.sin(T * 6 + c.id + s) * .16, bx = p.x + ca * hr * .7 - sa * w * .5 * s, by = p.y + sa * hr * .7 + ca * w * .5 * s;
+      const a1 = a + s * (.4 + wig), mx = bx + Math.cos(a1) * L * .55, my = by + Math.sin(a1) * L * .55, a2 = a + s * (.75 + wig * 1.4), ex = mx + Math.cos(a2) * L * .5, ey = my + Math.sin(a2) * L * .5;
+      g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(mx, my, ex, ey); g.stroke();
+      if (f.club){ g.beginPath(); g.arc(ex, ey, c.len * .02, 0, TAU); g.fill(); }
+    }
+  },
+  mandibles(g, c, f, col){
+    const p = c.j[0], a = c.ja[0], ca = Math.cos(a), sa = Math.sin(a), m = c.mouthR(), L = f.len * c.len, open = .5 + c.biteAnim * .6, w = c.hwMax * .22;
+    g.strokeStyle = col.dark; g.lineWidth = Math.max(c.len * .025, .6 / RZ); g.lineCap = 'round';
+    for (const s of [-1, 1]){ const bx = p.x + ca * m * .85 - sa * w * s, by = p.y + sa * m * .85 + ca * w * s, a1 = a + s * open, ex = bx + Math.cos(a1) * L, ey = by + Math.sin(a1) * L, tip = a - s * 1.1;
+      g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(ex, ey, ex + Math.cos(tip) * L * .7, ey + Math.sin(tip) * L * .7); g.stroke(); }
+  },
+  fangs(g, c, f, col){ FEAT.mandibles(g, c, { len: f.len }, { dark: '#2a1a10' }); },
+  elytra(g, c, f, col){
+    const s = c.sp.segs[f.seg], p = spt(c, s.t), rx = s.rx * c.len, ry = s.ry * c.len;
+    g.save(); g.translate(p.x, p.y); g.rotate(p.a);
+    g.fillStyle = col.shell; g.beginPath(); g.ellipse(-rx * .04, 0, rx * .97, ry * .97, 0, 0, TAU); g.fill();
+    g.strokeStyle = col.dark; g.lineWidth = c.len * .014; g.beginPath(); g.moveTo(rx * .85, 0); g.lineTo(-rx * .98, 0); g.stroke();
+    g.globalAlpha *= .5; g.fillStyle = col.light;
+    for (const side of [-1, 1]){ g.beginPath(); g.ellipse(rx * .12, side * ry * .45, rx * .5, ry * .14, side * -.12, 0, TAU); g.fill(); }
+    g.restore();
+  },
+  pincers(g, c, f, col){
+    const p = spt(c, .04), a = p.a, ca = Math.cos(a), sa = Math.sin(a), L = c.len, w = p.w, open = .25 + c.biteAnim * .5;
+    g.lineCap = 'round';
+    for (const s of [-1, 1]){
+      const bx = p.x - sa * w * .8 * s, by = p.y + ca * w * .8 * s, e1 = a + s * .9, ex = bx + Math.cos(e1) * L * .13, ey = by + Math.sin(e1) * L * .13;
+      const e2 = a + s * .12, cx = ex + Math.cos(e2) * L * .1, cy = ey + Math.sin(e2) * L * .1;
+      g.strokeStyle = col.leg; g.lineWidth = L * .035; g.beginPath(); g.moveTo(bx, by); g.lineTo(ex, ey); g.lineTo(cx, cy); g.stroke();
+      g.fillStyle = col.body; g.beginPath(); g.ellipse(cx, cy, L * .068, L * .045, e2, 0, TAU); g.fill(); g.strokeStyle = col.dark; g.lineWidth = L * .008; g.stroke();
+      const qx = cx + Math.cos(e2) * L * .05, qy = cy + Math.sin(e2) * L * .05; g.strokeStyle = col.body; g.lineWidth = L * .024;
+      g.beginPath(); g.moveTo(qx, qy); g.lineTo(qx + Math.cos(e2 + open) * L * .07, qy + Math.sin(e2 + open) * L * .07); g.moveTo(qx, qy); g.lineTo(qx + Math.cos(e2 - open) * L * .07, qy + Math.sin(e2 - open) * L * .07); g.stroke();
+    }
+  },
+  stinger(g, c, f, col){
+    const p = c.j[c.n - 1], a = c.ja[c.n - 1], L = c.len, ca = Math.cos(a), sa = Math.sin(a), bx = p.x - ca * L * .04, by = p.y - sa * L * .04;
+    g.fillStyle = col.body; g.beginPath(); g.ellipse(bx, by, L * .05, L * .038, a, 0, TAU); g.fill(); g.strokeStyle = col.dark; g.lineWidth = L * .008; g.stroke();
+    g.strokeStyle = '#2a1a0a'; g.lineWidth = L * .014; g.lineCap = 'round'; g.beginPath(); g.moveTo(bx - ca * L * .04, by - sa * L * .04);
+    g.quadraticCurveTo(bx - ca * L * .09, by - sa * L * .09, bx - ca * L * .07 - sa * L * .04, by - sa * L * .07 + ca * L * .04); g.stroke();
+  },
+  mark(g, c, f, col){
+    const s = c.sp.segs[1], p = spt(c, s.t), L = c.len; g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = col.mark; g.globalAlpha *= .85;
+    g.beginPath(); g.moveTo(s.rx * L * .7, 0); g.lineTo(0, s.ry * L * .35); g.lineTo(-s.rx * L * .7, 0); g.lineTo(0, -s.ry * L * .35); g.closePath(); g.fill();
+    g.fillStyle = col.dark; g.beginPath(); g.ellipse(-s.rx * L * .1, 0, s.rx * L * .14, s.ry * L * .16, 0, 0, TAU); g.fill(); g.restore();
+  },
+  eyes8(g, c){
+    const s = c.sp.segs[0], p = spt(c, s.t), L = c.len, ca = Math.cos(p.a), sa = Math.sin(p.a), fr = s.rx * L * .6; g.fillStyle = '#0a0a0a';
+    for (const [u, v, r] of [[0, .25, .05], [0, -.25, .05], [.06, .1, .035], [.06, -.1, .035], [-.07, .42, .03], [-.07, -.42, .03]]){ const x = p.x + ca * (fr + u * L) - sa * v * s.ry * L, y = p.y + sa * (fr + u * L) + ca * v * s.ry * L; g.beginPath(); g.arc(x, y, r * L * .5, 0, TAU); g.fill(); }
+  },
+  wings4(g, c, f, col, T, ox, oy){
+    const sh = ox !== undefined, L = c.len; g.fillStyle = sh ? 'rgba(8,18,6,.16)' : col.wing; g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = Math.max(L * .006, .5 / RZ);
+    for (const [t, off, len] of [[.12, -.2, .5], [.2, .25, .46]]){
+      const p = spt(c, t);
+      for (const s of [-1, 1]){
+        const fl = Math.sin(T * 55 + c.id + t * 9) * .22, ang = p.a + s * (PI / 2 + off + fl), wl = len * L;
+        const bx = p.x - Math.sin(p.a) * p.w * .4 * s + (ox || 0), by = p.y + Math.cos(p.a) * p.w * .4 * s + (oy || 0);
+        g.beginPath(); g.ellipse(bx + Math.cos(ang) * wl * .5, by + Math.sin(ang) * wl * .5, wl * .5, L * .07, ang, 0, TAU); g.fill(); if (!sh) g.stroke();
+      }
+    }
+  },
+  pteroWings(g, c, f, col, T, ox, oy){
+    const sh = ox !== undefined; ox = ox || 0; oy = oy || 0;
+    const L = c.len, p = spt(c, .62), q = spt(c, .82), a = p.a, flap = Math.sin(T * 3.2 + c.id);
+    for (const s of [-1, 1]){
+      const nx = -Math.sin(a) * s, ny = Math.cos(a) * s, Sx = p.x + nx * p.w * .8 + ox, Sy = p.y + ny * p.w * .8 + oy;
+      const wa = a + s * (PI / 2 - .35 + .25 * flap), Wx = Sx + Math.cos(wa) * L * .36, Wy = Sy + Math.sin(wa) * L * .36;
+      const ta = a + s * (PI / 2 + .55 + .3 * flap), span = L * (.42 + .06 * flap), Tx = Wx + Math.cos(ta) * span, Ty = Wy + Math.sin(ta) * span;
+      const Hx = q.x + nx * q.w * .5 + ox, Hy = q.y + ny * q.w * .5 + oy;
+      g.beginPath(); g.moveTo(Sx, Sy); g.lineTo(Wx, Wy); g.lineTo(Tx, Ty); g.quadraticCurveTo((Tx + Hx) / 2 - Math.cos(a) * L * .08, (Ty + Hy) / 2 - Math.sin(a) * L * .08, Hx, Hy); g.closePath();
+      if (sh){ g.fillStyle = 'rgba(8,18,6,.2)'; g.fill(); continue; }
+      g.fillStyle = col.wing; g.fill(); g.strokeStyle = col.wing2; g.lineWidth = L * .006; g.stroke();
+      g.strokeStyle = 'rgba(80,20,10,.3)'; g.lineWidth = L * .004; g.beginPath();
+      for (let k = 1; k < 4; k++){ const u = k / 4; g.moveTo(lerp(Wx, Tx, u), lerp(Wy, Ty, u)); g.lineTo(lerp(Sx, Hx, u * .9 + .1), lerp(Sy, Hy, u * .9 + .1)); } g.stroke();
+      g.strokeStyle = col.body; g.lineWidth = L * .018; g.lineCap = 'round'; g.beginPath(); g.moveTo(Sx, Sy); g.lineTo(Wx, Wy); g.lineTo(Tx, Ty); g.stroke();
+    }
+  },
+  crestP(g, c, f, col){
+    const p = spt(c, .27), ca = Math.cos(p.a), sa = Math.sin(p.a), L = c.len; g.fillStyle = col.crest; g.beginPath();
+    g.moveTo(p.x + ca * L * .02 - sa * p.w * .5, p.y + sa * L * .02 + ca * p.w * .5); g.lineTo(p.x - ca * L * .14, p.y - sa * L * .14); g.lineTo(p.x + ca * L * .02 + sa * p.w * .5, p.y + sa * L * .02 - ca * p.w * .5); g.closePath(); g.fill();
+  },
+  frill(g, c, f, col){
+    const p = spt(c, .13), a = p.a, ca = Math.cos(a), sa = Math.sin(a), L = c.len, a0 = g.globalAlpha, cx = p.x - ca * L * .01, cy = p.y - sa * L * .01, rx = L * .075, ry = L * .155;
+    g.fillStyle = col.frill; g.beginPath(); g.ellipse(cx, cy, rx, ry, a, 0, TAU); g.fill(); g.strokeStyle = col.dark; g.lineWidth = L * .008; g.stroke();
+    g.fillStyle = col.horn; g.beginPath();
+    for (let k = -5; k <= 5; k++){ const t = PI + k / 5 * 1.3, x = cx + ca * Math.cos(t) * rx - sa * Math.sin(t) * ry, y = cy + sa * Math.cos(t) * rx + ca * Math.sin(t) * ry; g.moveTo(x + L * .011, y); g.arc(x, y, L * .011, 0, TAU); }
+    g.fill();
+    g.globalAlpha = a0 * .6; g.fillStyle = col.dark;
+    for (const s of [-1, 1]){ g.beginPath(); g.ellipse(cx - ca * L * .02 - sa * L * .085 * s, cy - sa * L * .02 + ca * L * .085 * s, L * .022, L * .03, a, 0, TAU); g.fill(); }
+    g.globalAlpha = a0;
+    const h = c.j[0], hr = c.hw[0]; g.fillStyle = col.body; g.beginPath(); g.ellipse(h.x - ca * hr * .3, h.y - sa * hr * .3, hr * 1.6, hr * 1.05, a, 0, TAU); g.fill();
+    g.globalAlpha = a0 * .3; g.fillStyle = col.light; g.beginPath(); g.ellipse(h.x - ca * hr * .3 - hr * .25, h.y - sa * hr * .3 - hr * .25, hr * .9, hr * .55, a, 0, TAU); g.fill(); g.globalAlpha = a0;
+  },
+  horns(g, c, f, col){
+    const h = c.j[0], a = c.ja[0], ca = Math.cos(a), sa = Math.sin(a), L = c.len, hr = c.hw[0];
+    g.fillStyle = col.horn; g.strokeStyle = 'rgba(80,60,40,.5)'; g.lineWidth = L * .004;
+    for (const s of [-1, 1]) hornTri(g, h.x - ca * hr * .2 - sa * hr * .55 * s, h.y - sa * hr * .2 + ca * hr * .55 * s, a + s * .2, L * .14, L * .015);
+    hornTri(g, h.x + ca * hr * 1.1, h.y + sa * hr * 1.1, a, L * .05, L * .012);
+  },
+  dome(g, c, f, col){
+    const h = c.j[0], a = c.ja[0], r = c.hw[0] * 1.15, x = h.x - Math.cos(a) * r * .25, y = h.y - Math.sin(a) * r * .25;
+    const gr = g.createRadialGradient(x - r * .35, y - r * .35, r * .1, x, y, r); gr.addColorStop(0, '#fff3d6'); gr.addColorStop(.6, col.dome); gr.addColorStop(1, col.dark);
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+    g.fillStyle = col.dome; g.beginPath(); for (let k = 0; k < 9; k++){ const t = a + PI * .5 + k / 8 * PI, kx = x + Math.cos(t) * r * 1.05, ky = y + Math.sin(t) * r * 1.05; g.moveTo(kx + r * .16, ky); g.arc(kx, ky, r * .16, 0, TAU); } g.fill();
+  },
+  crest(g, c, f, col){
+    const L = c.len, p0 = spt(c, 0), p1 = spt(c, .075);
+    g.fillStyle = col.crest; g.strokeStyle = 'rgba(60,10,0,.5)'; g.lineWidth = L * .004;
+    for (const s of [-1, 1]){
+      const o0 = p0.w * .35 * s, o1 = p1.w * .45 * s, ax = p0.x - Math.sin(p0.a) * o0, ay = p0.y + Math.cos(p0.a) * o0, bx = p1.x - Math.sin(p1.a) * o1, by = p1.y + Math.cos(p1.a) * o1;
+      g.beginPath(); g.moveTo(ax, ay); g.quadraticCurveTo((ax + bx) / 2 - L * .02, (ay + by) / 2 - L * .036, bx, by); g.closePath(); g.fill(); g.stroke();
+    }
+  },
+  plates(g, c, f, col){ plateDraw(g, c, col, false); },
+  plateShadow(g, c, f, col){ plateDraw(g, c, col, true); },
+  backSpikes(g, c, f, col){ plateDraw(g, c, col, true, true); plateDraw(g, c, col, false, true); },
+  sail(g, c, f, col){ sailDraw(g, c, col, false); },
+  sailShadow(g, c, f, col){ sailDraw(g, c, col, true); },
+  tailSpikes(g, c, f, col){
+    const L = c.len; g.fillStyle = col.horn; g.strokeStyle = col.dark; g.lineWidth = L * .004;
+    for (const t of [.88, .95]){ const p = spt(c, t), ca = Math.cos(p.a), sa = Math.sin(p.a);
+      for (const s of [-1, 1]) hornTri(g, p.x - sa * p.w * .8 * s, p.y + ca * p.w * .8 * s, p.a + s * 2.2, L * .09, L * .012); }
+  },
+  sideSpikes(g, c, f, col){
+    const L = c.len, j = c.j; g.fillStyle = '#d8ccb0'; g.strokeStyle = col.dark; g.lineWidth = L * .003;
+    for (let i = 2; i < c.n - 2; i++){ const a = c.ja[i], ca = Math.cos(a), sa = Math.sin(a), w = c.hw[i];
+      for (const s of [-1, 1]) hornTri(g, j[i].x - sa * w * .95 * s, j[i].y + ca * w * .95 * s, a + s * 1.9, L * .05, L * .012); }
+  },
+  armor(g, c, f, col){
+    const j = c.j, a0 = g.globalAlpha, pts = [];
+    for (let i = 2; i < c.n - 2; i++){ const a = c.ja[i], ca = Math.cos(a), sa = Math.sin(a), w = c.hw[i], r = Math.min(w * .17, c.spacing * .35);
+      for (const u of [-.62, -.31, 0, .31, .62]) pts.push([j[i].x - sa * w * u, j[i].y + ca * w * u, r]); }
+    g.fillStyle = col.armor; g.globalAlpha = a0 * .85; g.beginPath(); for (const [x, y, r] of pts){ g.moveTo(x + r, y); g.arc(x, y, r, 0, TAU); } g.fill();
+    g.fillStyle = col.light; g.globalAlpha = a0 * .4; g.beginPath(); for (const [x, y, r] of pts){ g.moveTo(x - r * .3 + r * .4, y - r * .3); g.arc(x - r * .3, y - r * .3, r * .4, 0, TAU); } g.fill();
+    g.globalAlpha = a0;
+  },
+  club(g, c, f, col){
+    const p = c.j[c.n - 1], a = c.ja[c.n - 1], L = c.len, x = p.x - Math.cos(a) * L * .03, y = p.y - Math.sin(a) * L * .03, a0 = g.globalAlpha;
+    g.fillStyle = col.armor; g.beginPath(); g.ellipse(x, y, L * .06, L * .075, a, 0, TAU); g.fill(); g.strokeStyle = col.dark; g.lineWidth = L * .006; g.stroke();
+    g.globalAlpha = a0 * .4; g.fillStyle = col.light; g.beginPath(); g.arc(x - L * .015, y - L * .02, L * .025, 0, TAU); g.fill(); g.globalAlpha = a0;
+  },
+  feathers(g, c, f, col){
+    const L = c.len, p = spt(c, .97), a0 = g.globalAlpha; g.fillStyle = col.feather;
+    for (const da of [-.5, -.25, 0, .25, .5]){ const ang = p.a + PI + da; g.beginPath(); g.ellipse(p.x + Math.cos(ang) * L * .04, p.y + Math.sin(ang) * L * .04, L * .05, L * .012, ang, 0, TAU); g.fill(); }
+    const q = spt(c, .3); g.globalAlpha = a0 * .5; g.beginPath(); g.ellipse(q.x, q.y, L * .06, q.w * .5, q.a, 0, TAU); g.fill(); g.globalAlpha = a0;
+  },
+  brow(g, c, f, col){
+    const p = spt(c, .05), ca = Math.cos(p.a), sa = Math.sin(p.a), L = c.len, a0 = g.globalAlpha; g.strokeStyle = col.dark; g.globalAlpha = a0 * .6; g.lineWidth = L * .008; g.lineCap = 'round'; g.beginPath();
+    for (const s of [-1, 1]){ const x = p.x - sa * p.w * .45 * s, y = p.y + ca * p.w * .45 * s; g.moveTo(x + ca * L * .02, y + sa * L * .02); g.lineTo(x - ca * L * .02 - sa * L * .006 * s, y - sa * L * .02 + ca * L * .006 * s); }
+    g.stroke(); g.globalAlpha = a0;
+  },
+  tongue(g, c, f, col, T){
+    if (Math.sin(T * 3 + c.id) < .6) return;
+    const m = c.mouth(), a = c.ja[0], L = c.len, tx = m.x + Math.cos(a) * L * .05, ty = m.y + Math.sin(a) * L * .05;
+    g.strokeStyle = '#d0304a'; g.lineWidth = Math.max(L * .006, .5 / RZ); g.lineCap = 'round'; g.beginPath(); g.moveTo(m.x, m.y); g.lineTo(tx, ty);
+    g.lineTo(tx + Math.cos(a + .5) * L * .015, ty + Math.sin(a + .5) * L * .015); g.moveTo(tx, ty); g.lineTo(tx + Math.cos(a - .5) * L * .015, ty + Math.sin(a - .5) * L * .015); g.stroke();
+  },
+  lava(g, c, f, col, T){
+    const op = g.globalCompositeOperation, a0 = g.globalAlpha, L = c.len; g.globalCompositeOperation = 'lighter'; g.globalAlpha = a0 * (.6 + .25 * Math.sin(T * 3));
+    g.strokeStyle = col.glow; g.lineWidth = L * .009; g.lineCap = 'round'; g.beginPath();
+    for (let k = 0; k < 8; k++){ const p = spt(c, lerp(.18, .82, k / 7)), ca = Math.cos(p.a), sa = Math.sin(p.a), w = p.w * .75;
+      g.moveTo(p.x - sa * w, p.y + ca * w); g.lineTo(p.x - ca * w * .3 - sa * w * .3, p.y - sa * w * .3 + ca * w * .3); g.lineTo(p.x + ca * w * .1 + sa * w * .2, p.y + sa * w * .1 - ca * w * .2); g.lineTo(p.x - ca * w * .25 + sa * w, p.y - sa * w * .25 - ca * w); }
+    g.stroke(); g.globalCompositeOperation = op; g.globalAlpha = a0;
+  },
+};
+function drawBurrow(g, c){
+  const j = c.j; g.save(); g.globalAlpha = c.alpha;
+  g.fillStyle = 'rgba(96,66,34,.9)'; g.beginPath();
+  for (let i = 0; i < c.n; i += 2){ const r = Math.max(c.hw[i], c.hwMax * .5) * 1.25; g.moveTo(j[i].x + r * 1.2, j[i].y); g.ellipse(j[i].x, j[i].y, r * 1.2, r, 0, 0, TAU); }
+  g.fill(); g.fillStyle = 'rgba(170,130,80,.75)'; g.beginPath(); g.arc(j[0].x - c.hwMax * .3, j[0].y - c.hwMax * .3, c.hwMax * .7, 0, TAU); g.fill(); g.restore();
+}
+function drawCr(g, c, T){
+  const sp = c.sp, col = sp.col, fx = c.fx;
+  if (fx.burrow > 0){ drawBurrow(g, c); return; }
+  const a0 = c.alpha * (c.isPlayer && c.invuln > 0 && !c.dead ? (Math.sin(T * 28) > 0 ? 1 : .45) : 1);
+  if (a0 <= .01) return;
+  g.save();
+  const sc = (c.pop < 1 ? .35 + .65 * easeOutBack(c.pop) : 1) * (1 + c.air * .2);
+  if (sc !== 1){ const m = c.mid(); g.translate(m.x, m.y); g.scale(sc, sc); g.translate(-m.x, -m.y); }
+  g.globalAlpha = a0;
+  const so = c.len * (.045 + (sp.fly ? .3 : 0) + c.air * .5);
+  g.fillStyle = 'rgba(8,18,6,.24)'; bodyPath(g, c, 1, so * .55, so * .8); g.fill();
+  if (sp.fly) for (const f of sp.feat) if (f.k === 'wings4' || f.k === 'pteroWings') FEAT[f.k](g, c, f, col, T, so * .55, so * .8);
+  for (const f of sp.feat) if (f.under) FEAT[f.k](g, c, f, col, T);
+  if (c.legs.length) drawLegs(g, c, col);
+  bodyPath(g, c); g.fillStyle = col.body; g.fill();
+  if (c.isPlayer && G.mode !== 'menu'){ g.lineWidth = Math.max(c.len * .014, 1.6 / RZ); g.strokeStyle = '#fff7d6'; g.globalAlpha = a0 * .85; g.stroke(); }
+  else { g.lineWidth = Math.max(c.len * .01, .7 / RZ); g.strokeStyle = col.dark; g.globalAlpha = a0 * .5; g.stroke(); }
+  g.globalAlpha = a0 * .3; g.fillStyle = col.light; bodyPath(g, c, .55, -c.hwMax * .2, -c.hwMax * .24); g.fill();
+  g.globalAlpha = a0;
+  for (const f of sp.feat) if (!f.under) FEAT[f.k](g, c, f, col, T);
+  if (c.flash > 0){ g.globalAlpha = a0 * c.flash * .7; g.fillStyle = '#fff'; bodyPath(g, c); g.fill(); }
+  if (c.poison > 0){ g.globalAlpha = a0 * .28; g.fillStyle = '#7dff5a'; bodyPath(g, c); g.fill(); }
+  if (fx.frenzy > 0){ g.globalAlpha = a0 * (.22 + .12 * Math.sin(T * 20)); g.fillStyle = '#ff3b2a'; bodyPath(g, c); g.fill(); }
+  if (c.slow > 0 && c.slowMul < 1){ g.globalAlpha = a0 * .2; g.fillStyle = '#6ab8ff'; bodyPath(g, c); g.fill(); }
+  if (fx.armor > 0){ g.globalAlpha = a0 * (.55 + .3 * Math.sin(T * 12)); g.strokeStyle = '#ffd86b'; g.lineWidth = Math.max(c.len * .03, 1.5 / RZ); bodyPath(g, c, 1.15); g.stroke(); }
+  g.globalAlpha = a0;
+  if (c.stun > 0){ const h = c.j[0], r = c.hwMax * 1.4 + c.len * .05; g.fillStyle = '#ffe14a'; for (let k = 0; k < 3; k++){ const a = T * 5 + k * TAU / 3; star(g, h.x + Math.cos(a) * r, h.y + Math.sin(a) * r * .5 - r * .3, c.len * .03 + 1.5 / RZ); } }
+  g.restore();
+}
+
+/* ================= game state ================= */
+const BNAME = ['sea', 'beach', 'grass', 'jungle', 'swamp', 'ash', 'lake', 'lava'];
+const DIET = { carn: { meat: 1.15, plant: .35 }, herb: { meat: .7, plant: 1.6 }, omni: { meat: 1, plant: 1 } };
+const G = {
+  mode: 'menu', crs: [], items: [], projs: [], parts: [], floats: [], decals: [], tele: [], rings: [], decoys: [],
+  player: null, boss: null, bossLv: 0, bossPending: false, bossT: 0, score: 0, dna: 0, tier: 0, kills: 0, time: 0, lives: 2, eggsMax: 2,
+  path: [], genes: {}, mutDone: false, pend: [], best: +store.get('best', 0) || 0, shake: 0, clock: 0, won: false, winT: 0,
+  deadT: 0, cause: '', spawnT: 0, itemT: 0, focus: { x: 0, y: 0, a: 0 }, view: { hw: 400, hh: 300, R: 500 }, fresh: false,
+};
+const cam = { x: 0, y: 0, z: 1, sx: 0, sy: 0, init: false };
+const fmtN = n => n < 10 ? n.toFixed(1) : fmt(n);
+const BLOOD = c => c.sp.tier <= 1 ? '#b9c94a' : '#c4282e';
+
+function puff(x, y, n, col, spd, size, life, add){
+  for (let i = 0; i < n && G.parts.length < 800; i++){ const a = rand(0, TAU), v = spd * rand(.25, 1); G.parts.push({ k: 'dot', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: size * rand(.6, 1.3), col, t: 0, life: life * rand(.7, 1.2), add }); }
+}
+function ringFx(x, y, R, col, life = .5, w = .06){ G.parts.push({ k: 'ring', x, y, R, col, t: 0, life, w }); }
+function arcFx(x, y, R, a0, col, life = .32){ G.parts.push({ k: 'arc', x, y, R, a0, col, t: 0, life }); }
+function floater(x, y, txt, col, big){ G.floats.push({ x, y, txt, col, t: 0, life: 1.1, big }); if (G.floats.length > 40) G.floats.shift(); }
+function decal(k, x, y, r, a, life, col){ G.decals.push({ k, x, y, r, a, t: 0, life, col }); if (G.decals.length > 260) G.decals.shift(); }
+
+/** 石头、大树树干会挡路：只挡比它细的生物（大恐龙直接踩过去） */
+function collideSolids(c){
+  if (c.sp.fly || c.air > 0 || c.fx.burrow > 0) return;
+  const h = c.j[0], hr = Math.max(c.hw[0], c.hwMax * .6), lim = c.hwMax * .45;
+  for (let li = 1; li < 3; li++){
+    const L = LAYERS[li], cs = L.cell, pad = hr + 70;
+    const ix0 = Math.floor((h.x - pad) / cs), ix1 = Math.floor((h.x + pad) / cs), iy0 = Math.floor((h.y - pad) / cs), iy1 = Math.floor((h.y + pad) / cs);
+    for (let iy = iy0; iy <= iy1; iy++) for (let ix = ix0; ix <= ix1; ix++) for (const it of cellItems(L, ix, iy)){
+      if (!it.solid || it.solid < lim) continue;
+      const dx = h.x - it.x, dy = h.y - it.y, m = it.solid + hr, d2 = dx * dx + dy * dy;
+      if (d2 < m * m){ const d = Math.sqrt(d2) || 1e-3; h.x = it.x + dx / d * m; h.y = it.y + dy / d * m; }
+    }
+  }
+}
+
+/* ---------- combat ---------- */
+function effR(o, i){ return Math.max(o.hw[i], o.hwMax * .5); }
+function touches(m, o, extra){
+  const j = o.j;
+  for (let i = 0; i < o.n; i++){ const dx = j[i].x - m.x, dy = j[i].y - m.y, r = effR(o, i) + extra; if (dx * dx + dy * dy < r * r) return true; }
+  return false;
+}
+function isFoe(a, b){
+  if (a === b || b.dead || b.gone) return false;
+  if (a.isPlayer || b.isPlayer) return true;
+  return a.target === b || b.target === a || a.provoker === b;
+}
+function frontFoe(c, R){
+  const a = c.ja[0], m = c.mouth(), p = { x: m.x + Math.cos(a) * R * .45, y: m.y + Math.sin(a) * R * .45 };
+  let best = null, bd = 1e9;
+  for (const o of G.crs){ if (!isFoe(c, o) || o.fx.burrow > 0) continue; const d = hyp(o.x - p.x, o.y - p.y); if (d < bd && touches(p, o, R * .6)){ bd = d; best = o; } }
+  return best;
+}
+function hitWith(a, o, mult, opt = {}){
+  if (o.dead) return 0;
+  const dmg = a.bite * mult * rand(.9, 1.1) * (a.fx.frenzy > 0 ? 1.1 : 1);
+  const dealt = o.hurt(dmg, a, opt.kind || 'bite');
+  if (!(dealt > 0)) return 0;
+  const boss = o.sp.boss, ang = Math.atan2(o.y - a.y, o.x - a.x);
+  if (opt.stun && !o.dead) o.stun = Math.max(o.stun, opt.stun * (boss ? .2 : 1));
+  const kb = (opt.kb || .35) * a.len * 2.4 * clamp(a.len / o.len, .15, 2.5) * (boss ? .12 : 1);
+  o.kx += Math.cos(ang) * kb; o.ky += Math.sin(ang) * kb;
+  const ven = (a.sp.venom || 0) + a.mods.venom + (opt.poison || 0);
+  if (ven > 0 && !o.dead){ o.poison = 3; o.poisonDps = dealt * ven / 3; o.poisonSrc = a; }
+  if (opt.slow && !o.dead){ o.slow = 2; o.slowMul = opt.slow; }
+  const st = a.mods.steal + (a.fx.frenzy > 0 ? .25 : 0); if (st > 0) a.heal(dealt * st);
+  const at = opt.at || a.mouth(), s = Math.min(a.len, o.len) * .05 + .8;
+  if (o.vis || a.vis){ puff(at.x, at.y, 4 + Math.min(8, mult * 2 | 0), BLOOD(o), Math.min(a.len, o.len) * 1.8 + 25, s, .45); if (Math.random() < .5) decal('blood', at.x, at.y, s * 2.2, 0, 8, BLOOD(o)); }
+  if (a.isPlayer || o.isPlayer){
+    floater(at.x, at.y, fmtN(dealt), o.isPlayer ? '#ff7a6a' : mult > 1.5 ? '#ffcf5a' : '#ffffff', mult > 1.5);
+    if (o.isPlayer){ G.shake = Math.max(G.shake, .28); sfx('hurt'); } else sfx('bite', mult);
+  }
+  return dealt;
+}
+function doBite(a, b){
+  let mult = 1; const opt = { kind: 'bite' };
+  if (a.fx.next && a.fx.next.k === 'roll'){ mult = 3; opt.stun = 1.5; opt.kb = 1; a.fx.next = null; const m = a.mouth(); arcFx(m.x, m.y, a.len * .35, a.head, 'rgba(255,255,255,.8)', .4); }
+  a.biteAnim = 1; a.biteCd = a.biteCdMax * (a.fx.frenzy > 0 ? 1 / 3 : 1) * rand(.95, 1.08);
+  const dealt = hitWith(a, b, mult, opt);
+  if (dealt > 0 && !a.dead){
+    const th = (b.sp.thorns || 0) + b.mods.thorns + (b.fx.armor > 0 ? .4 : 0);
+    if (th > 0){
+      a.hurt(a.bite * mult * th * .9, b, 'thorns');
+      if (b.fx.armor > 0){ const ang = Math.atan2(a.y - b.y, a.x - b.x); a.kx += Math.cos(ang) * a.len * 3; a.ky += Math.sin(ang) * a.len * 3; }
+    }
+  }
+}
+function aoe(a, x, y, R, mult, opt){
+  let n = 0; const P = { x, y };
+  for (const o of G.crs){ if (!isFoe(a, o) || o.fx.burrow > 0) continue; if (Math.abs(o.x - x) > R + o.len || Math.abs(o.y - y) > R + o.len) continue; if (touches(P, o, R)){ hitWith(a, o, mult, Object.assign({ at: { x: o.mid().x, y: o.mid().y } }, opt)); n++; } }
+  return n;
+}
+function landPounce(c){
+  const m = c.mouth();
+  aoe(c, m.x, m.y, c.len * .55, 2, { stun: .6, kb: .8 });
+  puff(m.x, m.y, 12, 'rgba(160,130,90,.7)', c.len * 1.5, c.len * .06, .5); ringFx(m.x, m.y, c.len * .55, 'rgba(255,240,200,.7)', .4);
+  if (c.isPlayer){ G.shake = Math.max(G.shake, .25); sfx('step', 1); }
+}
+let stepAcc = 0;
+function footDown(c, g){
+  if (c.inWater){ if (Math.random() < .4) ringFx(g.foot.x, g.foot.y, c.len * .07, 'rgba(225,245,255,.6)', .7, .08); return; }
+  decal('foot', g.foot.x, g.foot.y, g.d.w * c.len * .75, c.ja[0], 14);
+  if (c.len > 270){
+    const P = G.player, d = P ? hyp(P.x - g.foot.x, P.y - g.foot.y) : 1e9;
+    const k = c.isPlayer ? .06 : clamp(1 - d / (c.len * 4), 0, 1) * c.len / 900;
+    if (k > .02){ G.shake = Math.max(G.shake, k); sfx('step', clamp(k * 3, .2, 1)); }
+  }
+}
+const ATK_AB = { pounce: 'gap', charge: 'gap', butt: 'gap', dive: 'gap', dash: 'gap', spit: 'range', sting: 'melee', roll: 'melee', frenzy: 'melee', sweep: 'melee', stomp: 'melee', roar: 'melee' };
+const DEF_AB = new Set(['burrow', 'shell', 'regen', 'tail', 'dash']);
+function useAbility(c){
+  const ab = c.sp.ability;
+  if (!ab || c.dead || c.stun > 0 || c.abCd > 0 || c.fx.leap || c.fx.burrow > 0) return false;
+  c.abCd = c.abMax = AB[ab].cd * (c.isPlayer ? c.mods.cdr : 1.8);
+  const a = c.head, L = c.len, m = c.mouth();
+  let snd = 'ability';
+  switch (ab){
+    case 'burrow': c.fx.burrow = 1.6; puff(c.x, c.y, 14, 'rgba(120,85,45,.85)', L * 3, L * .08, .6); break;
+    case 'shell': c.fx.armor = 2.5; ringFx(c.mid().x, c.mid().y, L * .7, 'rgba(255,216,107,.8)', .4); break;
+    case 'dash': c.fx.dash = { t: 1.2, mul: 2 }; break;
+    case 'sting': { const o = frontFoe(c, L * .9); arcFx(m.x, m.y, L * .45, a, 'rgba(255,230,150,.85)', .25); if (o) hitWith(c, o, 2.5, { poison: .5, kb: .6, at: m }); break; }
+    case 'regen': c.fx.regen = 3; c.poison = 0; puff(c.mid().x, c.mid().y, 14, '#9cff7a', L * 1.2, L * .05, .8, true); break;
+    case 'tail': {
+      const t = c.j[c.n - 1], d = { x: t.x, y: t.y, a: c.ja[c.n - 1], t: 0, life: 3, L: L * .35, col: c.sp.col };
+      G.decoys.push(d);
+      for (const o of G.crs) if (o.target === c && !o.sp.boss){ o.lure = { x: t.x, y: t.y, t: 3 }; o.state = 'lure'; }
+      c.fx.speed = 2.5; c.fx.speedMul = 1.6; break;
+    }
+    case 'roll': c.fx.next = { k: 'roll', t: 5 }; ringFx(m.x, m.y, L * .3, 'rgba(255,255,255,.7)', .35); break;
+    case 'pounce': { const dist = L * 2.2; c.fx.leap = { fx: c.x, fy: c.y, tx: c.x + Math.cos(c.want) * dist, ty: c.y + Math.sin(c.want) * dist, T: .5, t: 0, a: c.want }; break; }
+    case 'butt': c.fx.dash = { t: .6, mul: 2.6, hit: 'butt', m: 3, stun: 1.5, once: true }; break;
+    case 'spit': { const v = 320 + L * 2.2; G.projs.push({ x: m.x, y: m.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: L * .05 + 2, owner: c, t: 0, life: L * 5 / v + .25 }); break; }
+    case 'charge': c.fx.dash = { t: 1.6, mul: 2.1, hit: 'charge', m: 1.6, stun: .8, hitSet: new Set() }; break;
+    case 'sweep': { const p = c.mid(); arcFx(p.x, p.y, L * .6, c.ja[c.n - 1], 'rgba(255,230,180,.85)', .35); aoe(c, p.x, p.y, L * .75, 2.2, { stun: 1, kb: 1.4 }); break; }
+    case 'frenzy': c.fx.frenzy = 4; snd = 'roar'; break;
+    case 'roar': {
+      snd = 'roar'; ringFx(m.x, m.y, L * 4, 'rgba(255,240,200,.6)', .9, .02); ringFx(m.x, m.y, L * 2.4, 'rgba(255,240,200,.8)', .6, .03);
+      for (const o of G.crs){
+        if (o === c || o.dead) continue;
+        const d = hyp(o.x - c.x, o.y - c.y), ok = c.isPlayer ? o.power < c.power * 1.1 : o.isPlayer && o.power < c.power;
+        if (d < L * 4 && ok){ o.stun = Math.max(o.stun, 1.6 * (o.sp.boss ? .2 : 1)); if (!o.isPlayer && !o.sp.boss){ o.fear = 4; o.fearFrom = c; o.state = 'flee'; o.target = c; } }
+      }
+      if (c.isPlayer || (G.player && hyp(G.player.x - c.x, G.player.y - c.y) < L * 4)) G.shake = Math.max(G.shake, .45);
+      break;
+    }
+    case 'stomp': { const p = c.mid(); snd = 'boom'; ringFx(p.x, p.y, L * 1.1, 'rgba(255,235,190,.8)', .5, .05); puff(p.x, p.y, 20, 'rgba(150,120,80,.6)', L * 2, L * .06, .7); aoe(c, p.x, p.y, L * 1.1, 2.5, { stun: 1, kb: 2 }); if (c.isPlayer) G.shake = Math.max(G.shake, .5); break; }
+    case 'dive': c.fx.dash = { t: .7, mul: 2.8, hit: 'dive', m: 3, stun: 1, once: true }; break;
+  }
+  if (c.isPlayer || c.vis) sfx(snd);
+  return true;
+}
+function dashHits(c){
+  const D = c.fx.dash, m = c.mouth(), r = c.hwMax * .8 + c.len * .05;
+  for (const o of G.crs){
+    if (!isFoe(c, o) || o.fx.burrow > 0) continue;
+    if (Math.abs(o.x - m.x) > o.len + r || Math.abs(o.y - m.y) > o.len + r || !touches(m, o, r)) continue;
+    if (D.hitSet){ if (D.hitSet.has(o.id)) continue; D.hitSet.add(o.id); }
+    hitWith(c, o, D.m, { stun: D.stun, kb: 1.6, at: m });
+    if (D.once){ c.fx.dash = null; c.spd *= .3; break; }
+  }
+}
+function tryBite(c){
+  let tgt = null;
+  if (c.isPlayer){
+    const m = c.mouth(), reach = c.len * .07 + 2; let bd = 1e9;
+    for (const o of G.crs){
+      if (o === c || o.dead || o.gone || o.alpha < .5 || o.fx.burrow > 0) continue;
+      const dd = hyp(o.x - m.x, o.y - m.y); if (dd > o.len + reach + c.len) continue;
+      if (dd < bd && touches(m, o, reach)){ bd = dd; tgt = o; }
+    }
+  } else if (c.state === 'attack' && c.target && !c.target.dead && !(c.target.fx.burrow > 0)){
+    if (touches(c.mouth(), c.target, c.len * .07 + 2)) tgt = c.target;
+  }
+  if (tgt) doBite(c, tgt);
+}
+
+/* ---------- life & death ---------- */
+function onDeath(c, src, kind){
+  c.dead = true; c.stun = 0; c.fx = {}; c.poison = 0;
+  const L = c.len, mp = c.mid();
+  if (c.vis) puff(mp.x, mp.y, 10 + Math.min(20, L / 10 | 0), BLOOD(c), L * 1.2 + 30, L * .05 + 1, .7);
+  if (c.isPlayer){ playerDied(src, kind); return; }
+  c.gone = true;
+  for (const o of G.crs) if (o.target === c){ o.target = null; o.state = 'wander'; if (o === src) o.full = 8; }
+  if (c.sp.boss){ bossDefeated(c); return; }
+  if (src && src.isPlayer && G.mode === 'play'){
+    G.kills++;
+    gainDNA(c.dnaVal * DIET[src.sp.diet].meat, mp.x, mp.y);
+    src.heal(src.hpMax * .04);
+    const m = src.mouth(); for (let i = 0; i < 6; i++) G.parts.push({ k: 'dot', x: mp.x, y: mp.y, vx: (m.x - mp.x) * 2.2 + rand(-30, 30), vy: (m.y - mp.y) * 2.2 + rand(-30, 30), r: L * .05 + 1, col: '#a6e36b', t: 0, life: .45, add: true });
+    sfx('eat');
+  } else if (L > 3 && kind !== 'lava'){
+    G.items.push({ k: 'meat', x: mp.x, y: mp.y, r: Math.max(2.5, L * .09), dna: c.dnaVal * .6, t: 0, life: 45, a: rand(0, TAU), v: 0 });
+  }
+}
+function playerDied(src, kind){
+  const P = G.player; G.deadT = 0;
+  const n = src && src.sp ? src.sp.name : '';
+  G.cause = kind === 'lava' ? '掉进了岩浆' : kind === 'poison' ? '毒发身亡' : kind === 'meteor' ? '被陨石砸中' : kind === 'shock' ? '被熔岩冲击波吞没'
+    : kind === 'thorns' && n ? `扎在了${n}的尖刺上` : kind === 'bite' && n ? `被${n}咬死了` : n ? `败给了${n}` : '倒下了';
+  G.shake = .6; sfx('death');
+  for (const o of G.crs) if (o.target === P){ o.target = null; o.state = 'wander'; o.full = 6; }
+}
+function safeSpot(x, y, r){
+  const ok = (px, py) => coastDist(px, py) > r * 2 + 80 && !inLava(px, py, r * 2 + 60) && !inWater(px, py, r);
+  if (ok(x, y)) return { x, y };
+  for (let k = 1; k < 60; k++){ const a = k * 2.4, d = k * (r * .8 + 30); const px = x + Math.cos(a) * d, py = y + Math.sin(a) * d; if (ok(px, py)) return { x: px, y: py }; }
+  return { x: W.start.x, y: W.start.y };
+}
+function respawn(){
+  const P = G.player; G.lives--;
+  G.dna = Math.max(0, G.dna - NEED[G.tier] * .15);
+  const s = safeSpot(P.x, P.y, P.len);
+  P.dead = false; P.set(P.key, P.size, s.x, s.y, P.head); applyGrowth(true);
+  P.hp = P.hpMax; P.fx = {}; P.poison = 0; P.stun = 0; P.slow = 0; P.kx = P.ky = 0; P.invuln = 3; P.alpha = 1; P.pop = 0; P.abCd = 0;
+  for (const o of G.crs) if (!o.isPlayer && !o.sp.boss && o.power > P.power * .7 && hyp(o.x - P.x, o.y - P.y) < G.view.R * 1.2) o.gone = true;
+  puff(P.x, P.y, 18, '#fff3d6', P.len * 2, P.len * .08 + 1, .7);
+  toast('从备用蛋里孵化', G.lives ? `还剩 ${G.lives} 颗备用蛋` : '这是最后一颗蛋了，小心！'); sfx('hatch'); renderLives();
+}
+
+/* ---------- progression ---------- */
+function prog(){ return G.tier === 5 && G.bossLv > 0 ? 1 : clamp(G.dna / NEED[G.tier], 0, 1); }
+function applyGrowth(force){
+  const P = G.player; if (!P) return;
+  const s = .8 + .5 * prog();
+  if (force || Math.abs(s - P.size) > .004){ P.size = s; P.recalc(true); }
+}
+function gainDNA(v, x, y){
+  const P = G.player; if (!(v > 0) || !P || G.mode !== 'play') return;
+  v *= P.mods.dna; G.dna += v; G.score += v * 10;
+  if (x !== undefined){
+    // 短时间内连续吃到的 DNA 合并成一个数字，避免一堆字叠在一起
+    const last = G.floats.find(f => f.dna && f.t < .45);
+    if (last){ last.dna += v; last.txt = '+' + fmtN(last.dna) + ' DNA'; last.t = Math.min(last.t, .15); }
+    else { floater(x, y, '+' + fmtN(v) + ' DNA', '#b8f07a'); G.floats[G.floats.length - 1].dna = v; }
+  }
+  applyGrowth(); checkProgress();
+}
+function checkProgress(){
+  const need = NEED[G.tier];
+  if (!G.mutDone && G.dna >= need * .5){ G.mutDone = true; G.pend.push('mut'); }
+  if (G.dna >= need){
+    if (G.tier < 5){ if (!G.pend.includes('evo')) G.pend.push('evo'); }
+    else if (!G.boss && !G.bossPending){ G.bossPending = true; G.bossT = 3; toast('大地在颤抖……', '火山口里有什么东西醒了', true); sfx('warn'); G.shake = .4; }
+  }
+}
+function evolveTo(key){
+  const P = G.player, need = NEED[G.tier];
+  G.dna = Math.min(Math.max(0, G.dna - need), NEED[G.tier + 1] * .4);
+  G.tier++; G.mutDone = false; G.path.push(key); G.score += 500 * G.tier;
+  P.set(key, .8, P.x, P.y, P.head); applyGrowth(true);
+  P.hp = P.hpMax; P.fx = {}; P.poison = 0; P.stun = 0; P.invuln = 2; P.pop = 0; P.abCd = 0;
+  unlock(key);
+  const m = P.mid(); puff(m.x, m.y, 40, '#d8ff9a', P.len * 2.5, P.len * .04 + 1, 1, true); ringFx(m.x, m.y, P.len * 1.4, 'rgba(220,255,170,.9)', .7, .05);
+  toast(`进化成${SP[key].name}！`, `${TIERS[G.tier].stage} · 技能「${AB[SP[key].ability].name}」`); sfx('evolve'); updateSkillUI();
+  checkProgress();
+}
+function addGene(id){
+  G.genes[id] = (G.genes[id] || 0) + 1;
+  if (id === 'egg'){ G.lives++; G.eggsMax = Math.max(G.eggsMax, G.lives); renderLives(); }
+  rebuildMods(); const T = TRAIT[id]; toast(`获得基因：${T.name}`, T.desc); sfx('mut');
+  const P = G.player, m = P.mid(); puff(m.x, m.y, 24, '#ffd86b', P.len * 2, P.len * .04 + 1, .8, true);
+}
+function rebuildMods(){
+  const m = Object.assign({}, BASE_MODS, { spd: 1.12 });
+  for (const [id, n] of Object.entries(G.genes)) for (let i = 0; i < n; i++) TRAIT[id].apply(m);
+  G.player.mods = m; G.player.recalc(true);
+}
+function unlock(key){ const d = new Set(store.get('dex', ['worm'])); if (!d.has(key)){ d.add(key); store.set('dex', [...d]); } }
+
+/* ---------- AI ---------- */
+function aiThink(c){
+  const sp = c.sp; c.think = rand(.2, .35);
+  if (c.state === 'lure' && c.lure) return;
+  if (c.fear > 0 && c.fearFrom && !c.fearFrom.dead){ c.state = 'flee'; c.target = c.fearFrom; return; }
+  let threat = null, tD = 1e9, prey = null, pS = 0;
+  const hunter = sp.temper === 'aggro' && sp.diet !== 'herb' && c.full <= 0;
+  for (const o of G.crs){
+    if (o === c || o.dead || o.gone || o.alpha < .3 || o.fx.burrow > 0) continue;
+    const dx = o.x - c.x, dy = o.y - c.y, lim = c.sense + o.len; if (dx > lim || dx < -lim || dy > lim || dy < -lim) continue;
+    const d = hyp(dx, dy); if (d > c.sense * (o.isPlayer ? o.mods.camo : 1) + o.len * .5) continue;
+    const r = o.power / c.power;
+    const hostile = o.isPlayer || (o.sp.temper === 'aggro' && o.sp.diet !== 'herb') || o.target === c;
+    if (hostile && r > (sp.temper === 'timid' ? .75 : 1.35) && d < tD){ threat = o; tD = d; }
+    if (hunter && !o.sp.boss){
+      const ok = o.isPlayer ? G.time > 12 && r < .9 && r > .03 && d < Math.min(c.sense * .8, Math.max(G.view.hw, G.view.hh)) : c.near && r < .55 && r > .03 && o.key !== c.key;
+      if (ok){ const s = (o.isPlayer ? 1.6 : 1) / (d + 40); if (s > pS){ pS = s; prey = o; } }
+    }
+  }
+  const pv = c.provoker;
+  if (c.provokeT > 0 && pv && !pv.dead && !pv.gone && !(pv.fx.burrow > 0)){
+    if (sp.temper !== 'timid' && pv.power / c.power < 2.4){ c.state = 'attack'; c.target = pv; return; }
+    if (!threat){ threat = pv; tD = hyp(pv.x - c.x, pv.y - c.y); }
+  }
+  if (threat && (!prey || tD < hyp(prey.x - c.x, prey.y - c.y))){ c.state = 'flee'; c.target = threat; return; }
+  if (prey){ if (c.target !== prey) c.chaseT = 0; c.state = 'attack'; c.target = prey; return; }
+  if (c.state !== 'wander'){ c.state = 'wander'; c.target = null; c.wang = c.head; }
+}
+function npcAbility(c, o, d){
+  const k = ATK_AB[c.sp.ability]; if (!k || c.abCd > 0 || c.stun > 0) return;
+  const facing = Math.abs(angN(c.want - c.head)) < .3;
+  if (k === 'gap' && facing && d > c.len * .6 && d < c.len * 2.3 + o.hwMax) useAbility(c);
+  else if (k === 'range' && facing && d > c.len * .9 && d < c.len * 4.5) useAbility(c);
+  else if (k === 'melee' && d < c.len * .8 + o.hwMax) useAbility(c);
+}
+function aiSteer(c, dt){
+  const sp = c.sp; c.full -= dt;
+  if ((c.think -= dt) <= 0) aiThink(c);
+  let want = c.want, go = 0; const o = c.target;
+  if (c.state === 'lure' && c.lure){
+    const L = c.lure; L.t -= dt; want = Math.atan2(L.y - c.y, L.x - c.x); go = hyp(L.x - c.x, L.y - c.y) > c.len * .5 ? 1 : 0;
+    if (L.t <= 0){ c.lure = null; c.state = 'wander'; c.target = null; c.think = 0; }
+  } else if (c.state === 'attack' && o && !o.dead && !o.gone && !(o.fx.burrow > 0)){
+    const tp = o.j[Math.floor(o.n * .25)], d = hyp(tp.x - c.x, tp.y - c.y);
+    want = Math.atan2(tp.y - c.y, tp.x - c.x); go = o.isPlayer && sp.tier > G.tier ? .62 : 1;
+    c.chaseT = (c.chaseT || 0) + dt;
+    if (d > c.sense * 1.8 + o.len || (c.chaseT > (o.isPlayer ? 5 : 7) && c.provokeT <= 0)){ c.state = 'wander'; c.target = null; c.full = 5; c.chaseT = 0; }
+    else npcAbility(c, o, d);
+  } else if (c.state === 'flee' && o && !o.dead && !o.gone){
+    const d = hyp(o.x - c.x, o.y - c.y); want = Math.atan2(c.y - o.y, c.x - o.x); go = c.lastHit < 1 ? 1 : .88;
+    if (d > c.sense * 1.6 + o.len && c.fear <= 0){ c.state = 'wander'; c.target = null; }
+    else if (c.abCd <= 0 && DEF_AB.has(sp.ability) && (c.lastHit < .6 || c.hp < c.hpMax * .35)) useAbility(c);
+  } else {
+    if (c.state !== 'wander'){ c.state = 'wander'; c.target = null; }
+    if (c.idle > 0){ c.idle -= dt; go = 0; }
+    else { c.wang += (Math.random() - .5) * dt * 2.5; want = c.wang; go = sp.temper === 'aggro' ? .45 : .32; if (Math.random() < dt * .12) c.idle = rand(1, 3.5); }
+  }
+  const look = c.len * .8 + 30, px = c.x + Math.cos(want) * look, py = c.y + Math.sin(want) * look;
+  if (coastDist(px, py) < 100){ want = Math.atan2(-c.y, -c.x) + (c.id % 2 ? .6 : -.6); c.wang = want; }
+  else if (!sp.fly){
+    if (inLava(px, py, c.hwMax + 10)){ want = Math.atan2(c.y - W.vol.y, c.x - W.vol.x) + (c.id % 2 ? .9 : -.9); c.wang = want; }
+    else if (c.state === 'wander' && !sp.swim && inWater(px, py)){ c.wang += PI * .5 * (c.id % 2 ? 1 : -1); want = c.wang; }
+  }
+  c.want = want; c.go = go;
+}
+
+/* ---------- boss ---------- */
+function summonBoss(){
+  G.bossPending = false;
+  const b = new Cr('boss', W.vol.x, W.vol.y, 1 + G.bossLv * .15, rand(0, TAU));
+  b.alpha = 1; b.pop = 0; b.state = 'attack'; b.target = G.player; b.bt = 3.5; b.cast = null;
+  G.crs.push(b); G.boss = b;
+  puff(b.x, b.y, 40, '#ff8a3a', b.len * 2, b.len * .03, 1.2, true);
+  toast(G.bossLv ? `熔岩暴君 ×${G.bossLv + 1}` : '熔岩暴君苏醒了！', '它从火山口爬出来了 —— 打败它就能称霸恐龙岛', true);
+  sfx('roar'); G.shake = .7;
+}
+function spawnMeteors(b){
+  const P = G.player, n = 6 + G.bossLv * 2, r = Math.max(P.len * .5, 55);
+  for (let i = 0; i < n; i++){
+    let x, y;
+    if (i === 0){ x = P.x + Math.cos(P.head) * P.spd * 1.5; y = P.y + Math.sin(P.head) * P.spd * 1.5; }
+    else { const a = rand(0, TAU), d = rand(.3, 1) * P.len * 2.6 + r; x = P.x + Math.cos(a) * d; y = P.y + Math.sin(a) * d; }
+    G.tele.push({ x, y, r: r * rand(.85, 1.2), t: 0, T: 1.5 + i * .14, dmg: b.bite * .9, owner: b });
+  }
+}
+function bossAI(b, dt){
+  const P = G.player;
+  if (!P || P.dead || G.mode !== 'play'){ b.go = .25; b.want += dt * .2; b.cast = null; return; }
+  b.target = P; b.state = 'attack'; b.fear = 0; b.lure = null;
+  const dx = P.x - b.x, dy = P.y - b.y, d = hyp(dx, dy);
+  if (b.cast){
+    b.cast.t -= dt; b.go = 0; if (b.cast.k !== 'charge') b.want = Math.atan2(dy, dx);
+    if (b.cast.t <= 0){
+      const k = b.cast.k; b.cast = null;
+      if (k === 'quake'){ const m = b.mid(); G.rings.push({ x: m.x, y: m.y, r: 0, R: b.len * 1.7, t: 0, T: .9, w: b.len * .07, dmg: b.bite * 1.3, owner: b, hit: new Set() }); G.shake = Math.max(G.shake, .6); sfx('boom'); }
+      if (k === 'charge'){ b.fx.dash = { t: 1.2, mul: 2.5, hit: 'charge', m: 1.6, stun: .5, hitSet: new Set() }; sfx('roar'); }
+    }
+    return;
+  }
+  b.want = Math.atan2(dy, dx); b.go = 1;
+  b.bt -= dt * (b.hp < b.hpMax * .5 ? 1.5 : 1);
+  if (b.bt <= 0 && b.stun <= 0 && !b.fx.dash){
+    b.bt = rand(4.5, 7);
+    const k = pick(d > b.len * 1.2 ? ['meteor', 'charge', 'meteor'] : ['quake', 'meteor', 'quake', 'charge']);
+    b.cast = { k, t: k === 'quake' ? 1 : k === 'charge' ? .9 : .5 }; b.cast.T = b.cast.t;
+    if (k === 'meteor'){ spawnMeteors(b); sfx('roar'); } else sfx('warn');
+  }
+}
+function bossDefeated(b){
+  G.boss = null; G.bossLv++; const bonus = 50000 * G.bossLv; G.score += bonus; G.dna = 0; G.mutDone = false; G.kills++;
+  const m = b.mid(); puff(m.x, m.y, 60, '#ff9a3a', b.len * 2, b.len * .03, 1.4, true); ringFx(m.x, m.y, b.len * 2, 'rgba(255,200,120,.9)', 1, .04);
+  toast('熔岩暴君倒下了！', `+${fmt(bonus)} 分`); sfx('win'); G.shake = .8;
+  applyGrowth(true);
+  if (!G.won){ G.won = true; G.winT = 2.6; }
+}
+
+/* ---------- spawning ---------- */
+function focusPt(){ return G.player && G.mode !== 'menu' ? G.player : G.focus; }
+function focusTier(){ return G.player && G.mode !== 'menu' ? G.tier : 3; }
+function spawnOne(F, tier, r0, r1){
+  for (let tries = 0; tries < 6; tries++){
+    const a = rand(0, TAU), d = rand(r0, r1), x = F.x + Math.cos(a) * d, y = F.y + Math.sin(a) * d;
+    if (coastDist(x, y) < 130 || inLava(x, y, 80)) continue;
+    const b = biomeAt(x, y); if (b === B.SEA || b === B.LAVA) continue;
+    const bn = BNAME[b], tab = [];
+    for (let t = Math.max(0, tier - 2); t <= Math.min(5, tier + 2); t++){
+      const dd = t - tier, w = dd === -2 ? .5 : dd === -1 ? 2 : dd === 0 ? 3 : dd === 1 ? (tier === 0 ? .55 : .6) : tier >= 2 ? .15 : 0;
+      if (!w) continue;
+      for (const k of NPCS[t]){ const sp = SP[k]; let h = sp.hab[bn] || (b === B.LAKE ? 0 : .15); if (b === B.LAKE && !sp.swim && !sp.fly) h = 0; if (h > 0) tab.push([k, w * h / NPCS[t].length]); }
+    }
+    if (!tab.length) continue;
+    const key = wpick(Math.random, tab), sp = SP[key], sz = sp.tier > tier ? rand(.75, 1) : rand(.75, 1.25);
+    if (sp.tier > tier && d < G.view.R * .95) continue;
+    const cnt = sp.pack ? rint(sp.pack[0], sp.pack[1]) : 1;
+    for (let i = 0; i < cnt; i++){
+      const c = new Cr(key, x + rand(-1, 1) * sp.len * 1.5 * sz, y + rand(-1, 1) * sp.len * 1.5 * sz, sz * rand(.92, 1.08));
+      c.alpha = 0; G.crs.push(c);
+    }
+    return true;
+  }
+  return false;
+}
+function spawnTick(dt){
+  if ((G.spawnT -= dt) > 0) return; G.spawnT = .3;
+  const F = focusPt(), R = G.view.R, t = focusTier(), P = G.player;
+  let n = 0;
+  for (const c of G.crs){
+    if (c.isPlayer || c.sp.boss || c.gone) continue;
+    const d = hyp(c.x - F.x, c.y - F.y);
+    if (d > R * 2.4 + c.len || (P && !c.vis && c.len < P.len * .05)) c.gone = true; else n++;
+  }
+  const want = 18 + t * 2;
+  for (let k = 0; k < 2 && n < want; k++) if (spawnOne(F, t, R * 1.08, R * 1.6)) n++;
+}
+const PLANT = { [B.GRASS]: 'berry', [B.JUNGLE]: 'fruit', [B.SWAMP]: 'shroom', [B.BEACH]: 'coco' };
+function spawnPlant(F, r0, r1){
+  const a = rand(0, TAU), d = rand(r0, r1), x = F.x + Math.cos(a) * d, y = F.y + Math.sin(a) * d, k = PLANT[biomeAt(x, y)];
+  if (!k || coastDist(x, y) < 40 || inWater(x, y, 10) || inLava(x, y, 30)) return false;
+  G.items.push({ k, x, y, r: G.player.len * .09 + 1.6, dna: TIERS[G.tier].dna * .45, t: 0, life: 120, a: rand(0, TAU), v: rint(0, 2) });
+  return true;
+}
+function itemTick(dt){
+  if ((G.itemT -= dt) > 0) return; G.itemT = .4;
+  const F = focusPt(), R = G.view.R; let n = 0;
+  for (const it of G.items){ if (it.gone) continue; if (hyp(it.x - F.x, it.y - F.y) > R * 2.3 || it.t > it.life) it.gone = true; else if (it.k !== 'meat') n++; }
+  G.items = G.items.filter(i => !i.gone);
+  if (!G.player || G.mode === 'menu') return;
+  for (let k = 0; k < 2 && n < 18; k++) if (spawnPlant(F, R * 1.05, R * 1.5)) n++;
+}
+function populate(){
+  const F = focusPt(), R = G.view.R, t = focusTier();
+  for (let i = 0; i < 18 + t * 2; i++) spawnOne(F, t, R * .45, R * 1.5);
+  for (const c of G.crs) if (!c.isPlayer) c.alpha = 1;
+  if (G.player) for (let i = 0; i < 16; i++) spawnPlant(F, R * .2, R * 1.3);
+}
+
+/* ---------- per-frame world update ---------- */
+function control(P){
+  let dx = 0, dy = 0, go = 0;
+  const kx = (K.r ? 1 : 0) - (K.l ? 1 : 0), ky = (K.d ? 1 : 0) - (K.u ? 1 : 0);
+  if (joy.on){ dx = joy.dx; dy = joy.dy; go = clamp((hyp(dx, dy) - 6) / 44, 0, 1); }
+  else if (kx || ky){ dx = kx; dy = ky; go = 1; }
+  else if (mouse.on){ const s = w2s(P.j[0].x, P.j[0].y); dx = mouse.x - s.x; dy = mouse.y - s.y; const bp = P.len * cam.z; go = clamp((hyp(dx, dy) - bp * .15 - 6) / (bp * .7 + 50), 0, 1); }
+  if (go > .02) P.want = Math.atan2(dy, dx);
+  P.go = go;
+}
+function pickups(P, dt){
+  const m = P.mouth(), mag = P.mods.magnet, reach = P.mouthR() * .8 + P.len * .05 + 2;
+  for (const it of G.items){
+    if (it.gone) continue;
+    const dx = m.x - it.x, dy = m.y - it.y, d = hyp(dx, dy);
+    if (mag > 0 && d < P.len * 2.5 * mag + 40 && d > 1){ const v = Math.min(d, (P.len * 2 + 60) * dt); it.x += dx / d * v; it.y += dy / d * v; }
+    if (d < it.r + reach){
+      it.gone = true;
+      gainDNA(it.dna * DIET[P.sp.diet][it.k === 'meat' ? 'meat' : 'plant'], it.x, it.y); P.heal(P.hpMax * (it.k === 'meat' ? .08 : .05));
+      puff(it.x, it.y, 7, it.k === 'meat' ? '#c4282e' : '#b8f07a', it.r * 6 + 20, it.r * .35 + .8, .4); P.biteAnim = 1; sfx('eat');
+    }
+  }
+}
+function bodyPush(P){
+  const h = P.j[0], hr = P.hwMax * .5;
+  if (P.fx.burrow > 0 || P.fx.leap) return;
+  for (const o of G.crs){
+    if (o === P || o.dead || !o.near || !!o.sp.fly !== !!P.sp.fly || o.fx.burrow > 0) continue;
+    const r = o.len / P.len; if (r < .45 || r > 2.5) continue;
+    if (Math.abs(o.x - h.x) > o.len + P.len || Math.abs(o.y - h.y) > o.len + P.len) continue;
+    for (let i = 1; i < o.n; i++){
+      const dx = h.x - o.j[i].x, dy = h.y - o.j[i].y, mm = effR(o, i) + hr, d2 = dx * dx + dy * dy;
+      if (d2 < mm * mm && d2 > 1e-6){ const d = Math.sqrt(d2), k = (mm - d) * .5; h.x += dx / d * k; h.y += dy / d * k; }
+    }
+  }
+}
+function updateFx(dt){
+  for (const p of G.projs){
+    p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    if (Math.random() < .6) G.parts.push({ k: 'dot', x: p.x, y: p.y, vx: 0, vy: 0, r: p.r * .6, col: 'rgba(160,235,70,.7)', t: 0, life: .3 });
+    for (const o of G.crs){
+      if (!isFoe(p.owner, o) || o.fx.burrow > 0) continue;
+      if (Math.abs(o.x - p.x) > o.len + p.r || Math.abs(o.y - p.y) > o.len + p.r) continue;
+      if (touches(p, o, p.r)){ hitWith(p.owner, o, 1, { poison: .4, slow: .55, kb: .15, kind: 'spit', at: { x: p.x, y: p.y } }); p.t = 1e9; puff(p.x, p.y, 8, '#a6e36b', p.r * 8, p.r * .5, .4); break; }
+    }
+  }
+  G.projs = G.projs.filter(p => p.t < p.life);
+  for (const m of G.tele){
+    m.t += dt;
+    if (m.t >= m.T && !m.done){
+      m.done = true;
+      for (const o of G.crs){ if (o.dead || o.sp.boss || o.fx.burrow > 0 || o.air > 0) continue; if (hyp(o.x - m.x, o.y - m.y) < m.r + o.hwMax * .6){ o.hurt(m.dmg * (o.isPlayer ? 1 : .6), m.owner, 'meteor'); const a = Math.atan2(o.y - m.y, o.x - m.x); o.kx += Math.cos(a) * m.r * 3; o.ky += Math.sin(a) * m.r * 3; } }
+      puff(m.x, m.y, 18, '#ff8a2a', m.r * 3, m.r * .14, .6, true); puff(m.x, m.y, 12, 'rgba(70,50,40,.6)', m.r * 2, m.r * .2, 1.1);
+      ringFx(m.x, m.y, m.r * 1.3, 'rgba(255,180,90,.9)', .45, .08); decal('scorch', m.x, m.y, m.r * .9, 0, 20);
+      const P = G.player; if (P && hyp(P.x - m.x, P.y - m.y) < G.view.R){ G.shake = Math.max(G.shake, .35); sfx('boom'); }
+    }
+  }
+  G.tele = G.tele.filter(m => !m.done);
+  for (const r of G.rings){
+    r.t += dt; r.r = r.R * Math.min(1, r.t / r.T);
+    for (const o of G.crs){
+      if (o === r.owner || o.dead || r.hit.has(o.id) || o.fx.burrow > 0 || o.air > 0 || o.sp.fly) continue;
+      const d = hyp(o.x - r.x, o.y - r.y); if (Math.abs(d - r.r) < r.w + o.hwMax){ r.hit.add(o.id); o.hurt(r.dmg * (o.isPlayer ? 1 : .5), r.owner, 'shock'); const a = Math.atan2(o.y - r.y, o.x - r.x); o.kx += Math.cos(a) * r.R; o.ky += Math.sin(a) * r.R; }
+    }
+  }
+  G.rings = G.rings.filter(r => r.t < r.T);
+  for (const d of G.decoys) d.t += dt; G.decoys = G.decoys.filter(d => d.t < d.life);
+  for (const it of G.items) it.t += dt;
+  for (const p of G.parts){ p.t += dt; if (p.k === 'dot'){ const f = Math.exp(-dt * 3); p.vx *= f; p.vy *= f; p.x += p.vx * dt; p.y += p.vy * dt; } }
+  G.parts = G.parts.filter(p => p.t < p.life);
+  for (const f of G.floats) f.t += dt; G.floats = G.floats.filter(f => f.t < f.life);
+  for (const d of G.decals) d.t += dt; G.decals = G.decals.filter(d => d.t < d.life);
+  G.shake = Math.max(0, G.shake - dt * 1.6);
+}
+function updateWorld(dt){
+  const P = G.player, play = G.mode === 'play';
+  G.clock += dt; if (play) G.time += dt;
+  const hw = G.view.hw, hh = G.view.hh;
+  for (const c of G.crs){
+    const m = c.len + 40, dx = Math.abs(c.x - cam.x), dy = Math.abs(c.y - cam.y);
+    c.vis = dx < hw + m && dy < hh + m; c.near = dx < hw * 1.8 + m && dy < hh * 1.8 + m;
+  }
+  if (P && play && !P.dead) control(P);
+  for (const c of G.crs){
+    if (c.gone) continue;
+    if (c.dead){ if (c.isPlayer) c.alpha = Math.max(.3, c.alpha - dt); continue; }
+    if (!c.isPlayer){ if (c.alpha < 1) c.alpha = Math.min(1, c.alpha + dt * 2); if (c.sp.boss) bossAI(c, dt); else aiSteer(c, dt); }
+    c.update(dt);
+    if (c.dead) continue;
+    const rg = (c.sp.regen || 0) + c.mods.regen + (c.lastHit > 5 ? .01 : 0); if (rg > 0) c.heal(c.hpMax * rg * dt);
+    if (c.fx.dash){ if (c.fx.dash.hit) dashHits(c); if (c.vis && Math.random() < .5){ const t = c.j[c.n - 1]; puff(t.x, t.y, 1, 'rgba(170,140,100,.5)', c.len * .4, c.len * .05 + 1, .5); } }
+    if (c.biteCd <= 0 && c.stun <= 0 && !(c.fx.burrow > 0) && !c.fx.leap) tryBite(c);
+  }
+  if (P && play && !P.dead){ pickups(P, dt); bodyPush(P); }
+  if (P && play && P.dead){ G.deadT += dt; if (G.deadT > 1.8){ if (G.lives > 0) respawn(); else gameOver(false); } }
+  updateFx(dt);
+  G.crs = G.crs.filter(c => !c.gone);
+  spawnTick(dt); itemTick(dt);
+  if (play && G.bossPending && (G.bossT -= dt) <= 0) summonBoss();
+  if (play && G.winT > 0 && (G.winT -= dt) <= 0) gameOver(true);
+}
+
+/* ================= camera & render ================= */
+let DPR = 1, VW = 800, VH = 600, seaPat = null;
+function resize(){ DPR = Math.min(2, window.devicePixelRatio || 1); VW = innerWidth; VH = innerHeight; cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR); }
+function w2s(x, y){ return { x: (x - cam.x) * cam.z + VW / 2, y: (y - cam.y) * cam.z + VH / 2 }; }
+function makeSea(){
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), R = mulberry32(5);
+  g.lineCap = 'round';
+  for (let i = 0; i < 70; i++){
+    const x = R() * 256, y = R() * 256, L = 8 + R() * 18; g.strokeStyle = `rgba(220,245,255,${.05 + R() * .08})`; g.lineWidth = 1.2 + R();
+    for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]){ g.beginPath(); g.moveTo(x + ox - L, y + oy); g.quadraticCurveTo(x + ox, y + oy - 4, x + ox + L, y + oy); g.stroke(); }
+  }
+  seaPat = ctx.createPattern(c, 'repeat');
+}
+function camUpdate(dt){
+  const P = G.player, menu = G.mode === 'menu' || !P;
+  let tx, ty, span;
+  if (menu){
+    G.focus.a += dt * .02; const r = W.R * .42;
+    G.focus.x = Math.cos(G.focus.a) * r; G.focus.y = Math.sin(G.focus.a * 1.3) * r * .8; tx = G.focus.x; ty = G.focus.y; span = 1150;
+  } else {
+    const h = P.j[0], lead = P.dead ? 0 : .3; tx = h.x + Math.cos(P.head) * P.spd * lead; ty = h.y + Math.sin(P.head) * P.spd * lead;
+    span = (70 + P.len * (10.5 - G.tier * .9)) * P.mods.view;
+    const b = G.boss; if (b && !b.dead){ const d = hyp(b.x - P.x, b.y - P.y); if (d < b.len * 3.5) span = Math.max(span, Math.min(d * 1.25 + b.len, span * 1.7)); }
+  }
+  const tz = Math.min(VW, VH) / span;
+  if (!cam.init){ cam.init = true; cam.x = tx; cam.y = ty; cam.z = tz; }
+  cam.z *= Math.pow(tz / cam.z, 1 - Math.exp(-dt * 2));
+  const kp = 1 - Math.exp(-dt * (menu ? 1.5 : 5)); cam.x += (tx - cam.x) * kp; cam.y += (ty - cam.y) * kp;
+  const s = G.shake * G.shake * Math.min(VW, VH) * .035 / cam.z;
+  cam.sx = cam.x + (Math.random() - .5) * s; cam.sy = cam.y + (Math.random() - .5) * s;
+  G.view.hw = VW / 2 / cam.z; G.view.hh = VH / 2 / cam.z; G.view.R = hyp(G.view.hw, G.view.hh);
+}
+const inV = (x, y, r, V) => x + r > V.x0 && x - r < V.x1 && y + r > V.y0 && y - r < V.y1;
+function circ(g, x, y, r){ g.beginPath(); g.arc(x, y, Math.max(0, r), 0, TAU); }
+function drawSea(g, V, T){
+  const z = cam.z;
+  g.save(); const s = 3, ox = Math.sin(T * .25) * 30, oy = (T * 5) % (256 * s); g.translate(ox, oy); g.scale(s, s);
+  g.fillStyle = seaPat; g.fillRect((V.x0 - ox) / s - 1, (V.y0 - oy) / s - 1, (V.x1 - V.x0) / s + 2, (V.y1 - V.y0) / s + 2); g.restore();
+  if (V.x0 < -W.R * .55 || V.x1 > W.R * .55 || V.y0 < -W.R * .55 || V.y1 > W.R * .55){
+    g.lineJoin = 'round'; g.beginPath(); coastPath(g);
+    g.strokeStyle = 'rgba(70,175,195,.35)'; g.lineWidth = 540; g.stroke();
+    g.strokeStyle = 'rgba(100,200,210,.4)'; g.lineWidth = 280; g.stroke();
+    g.strokeStyle = 'rgba(150,225,220,.45)'; g.lineWidth = 120; g.stroke();
+    const f = .5 + .5 * Math.sin(T * 1.3);
+    g.strokeStyle = `rgba(235,250,245,${.3 + .2 * f})`; g.lineWidth = 36 + 18 * f; g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = Math.max(8, 2 / z); g.stroke();
+  }
+}
+function drawLand(g, V, T){
+  const z = cam.z;
+  g.save(); g.beginPath(); coastPath(g); g.clip();
+  const s0x = clamp(Math.floor((V.x0 + GS) / GC) - 1, 0, GR), s0y = clamp(Math.floor((V.y0 + GS) / GC) - 1, 0, GR);
+  const s1x = clamp(Math.ceil((V.x1 + GS) / GC) + 1, 0, GR), s1y = clamp(Math.ceil((V.y1 + GS) / GC) + 1, 0, GR);
+  g.imageSmoothingEnabled = true;
+  if (s1x > s0x && s1y > s0y) g.drawImage(W.ground, s0x, s0y, s1x - s0x, s1y - s0y, -GS + s0x * GC, -GS + s0y * GC, (s1x - s0x) * GC, (s1y - s0y) * GC);
+  const nf = Math.log2(1.4 / z), n0 = Math.floor(nf), fr = nf - n0;
+  for (const [n, a] of [[n0, 1 - fr], [n0 + 1, fr]]){
+    if (a < .02) continue; const s = 2 ** n;
+    g.save(); g.globalAlpha = a; g.scale(s, s); g.fillStyle = detailPat; g.fillRect(V.x0 / s, V.y0 / s, (V.x1 - V.x0) / s, (V.y1 - V.y0) / s); g.restore();
+  }
+  for (const l of W.lakes){
+    if (!inV(l.x, l.y, l.rmax * 1.1, V)) continue;
+    const sw = l.swamp;
+    g.fillStyle = sw ? '#5d6a3c' : '#c6b07a'; g.beginPath(); blobPath(g, l, 1.05); g.fill();
+    g.fillStyle = sw ? '#4b7d64' : '#47a6c6'; g.beginPath(); blobPath(g, l); g.fill();
+    g.fillStyle = sw ? '#3e6c55' : '#338fb6'; g.beginPath(); blobPath(g, l, .74); g.fill();
+    g.fillStyle = sw ? '#345e4b' : '#2878a2'; g.beginPath(); blobPath(g, l, .44); g.fill();
+    g.strokeStyle = 'rgba(235,250,255,.5)'; g.lineWidth = Math.max(3, 1.6 / z); g.beginPath(); blobPath(g, l, .97); g.stroke();
+    for (let k = 0; k < 2; k++){ const u = (T * .18 + k * .5 + l.r * .01) % 1; g.strokeStyle = `rgba(230,250,255,${.22 * (1 - u)})`; g.beginPath(); blobPath(g, l, .3 + u * .62); g.stroke(); }
+  }
+  if (inV(W.vol.x, W.vol.y, 1300, V)){
+    const pulse = .5 + .5 * Math.sin(T * 2);
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    for (const s of W.streams){
+      for (const [ex, col] of [[26, '#2a1612'], [10, '#b8341a'], [0, '#ff6a24'], [-1, null]]){
+        for (let k = 1; k < s.pts.length; k++){
+          const w = streamW(k); g.lineWidth = ex < 0 ? w * .42 : w + ex; g.strokeStyle = col || `rgba(255,214,90,${.5 + .35 * pulse})`;
+          g.beginPath(); g.moveTo(s.pts[k - 1].x, s.pts[k - 1].y); g.lineTo(s.pts[k].x, s.pts[k].y); g.stroke();
+        }
+      }
+    }
+    const C = W.crater;
+    g.fillStyle = '#2a1612'; g.beginPath(); blobPath(g, C, 1.13); g.fill();
+    const gr = g.createRadialGradient(C.x, C.y, 0, C.x, C.y, C.r * 1.1); gr.addColorStop(0, '#ffe68a'); gr.addColorStop(.45, '#ff9a3a'); gr.addColorStop(1, '#d4401a');
+    g.fillStyle = gr; g.beginPath(); blobPath(g, C); g.fill();
+    g.fillStyle = 'rgba(70,24,12,.55)';
+    for (let k = 0; k < 8; k++){ const a = k * .9 + T * .04 * (k % 2 ? 1 : -1), rr = C.r * (.25 + ((k * 37) % 10) / 16); g.beginPath(); g.ellipse(C.x + Math.cos(a) * rr, C.y + Math.sin(a) * rr, C.r * .13, C.r * .08, a, 0, TAU); g.fill(); }
+    for (let k = 0; k < 5; k++){ const u = (T * .7 + k * .37) % 1, a = k * 2.3 + Math.floor(T * .7 + k * .37) * 1.7, rr = C.r * .6 * ((k * 13) % 7) / 7; g.strokeStyle = `rgba(255,240,170,${.7 * (1 - u)})`; g.lineWidth = C.r * .015; circ(g, C.x + Math.cos(a) * rr, C.y + Math.sin(a) * rr, C.r * .06 * u); g.stroke(); }
+  }
+  g.restore();
+}
+function drawDecals(g, V){
+  for (const d of G.decals){
+    if (!inV(d.x, d.y, d.r * 2, V)) continue; const a = 1 - d.t / d.life;
+    if (d.k === 'foot'){ g.globalAlpha = a * .25; g.fillStyle = '#2a1e10'; g.beginPath(); g.ellipse(d.x, d.y, d.r * 1.25, d.r * .85, d.a, 0, TAU); g.fill(); }
+    else if (d.k === 'blood'){ g.globalAlpha = a * .45; g.fillStyle = d.col; circ(g, d.x, d.y, d.r); g.fill(); circ(g, d.x + d.r * .9, d.y - d.r * .4, d.r * .45); g.fill(); }
+    else if (d.k === 'scorch'){ g.globalAlpha = a * .6; g.fillStyle = '#1c0f0a'; circ(g, d.x, d.y, d.r); g.fill(); }
+  }
+  g.globalAlpha = 1;
+}
+function blit(g, img, x, y, s, r, f){
+  if (r || f < 0){ g.save(); g.translate(x, y); if (r) g.rotate(r); if (f < 0) g.scale(-1, 1); g.drawImage(img, -s / 2, -s / 2, s, s); g.restore(); }
+  else g.drawImage(img, x - s / 2, y - s / 2, s, s);
+}
+function drawDeco(g, V){
+  const tops = [], z = cam.z, P = G.mode === 'menu' ? null : G.player, big = P ? P.len * .9 : 0;
+  for (const L of LAYERS){
+    const al = L.id === 2 ? 1 : sstep(L.z0, L.z1, z);
+    if (al < .02) continue;
+    const pad = L.id === 2 ? 240 : L.id === 1 ? 70 : 14;
+    const ix0 = Math.floor((V.x0 - pad) / L.cell), ix1 = Math.floor((V.x1 + pad) / L.cell), iy0 = Math.floor((V.y0 - pad) / L.cell), iy1 = Math.floor((V.y1 + pad) / L.cell);
+    if ((ix1 - ix0 + 1) * (iy1 - iy0 + 1) > 2500) continue;
+    const list = [];
+    for (let iy = iy0; iy <= iy1; iy++) for (let ix = ix0; ix <= ix1; ix++) for (const it of cellItems(L, ix, iy)) if (inV(it.x, it.y, it.s, V)) list.push(it);
+    if (L.id === 2) for (const m of W.marks) if (inV(m.x, m.y, m.s, V)) list.push(m);
+    g.globalAlpha = al * .22;
+    for (const it of list){ const D = DECO[it.t]; if (!D.h) continue; const o = D.h * it.s; blit(g, D.sh[it.v], it.x + o * .55, it.y + o * .8, it.s, it.r, it.f); }
+    g.globalAlpha = al;
+    for (const it of list){
+      const D = DECO[it.t];
+      if (D.pass === 'top' && it.s > big){ g.fillStyle = it.t === 'deadtree' ? '#5a4a3c' : '#5a3e26'; circ(g, it.x, it.y, D.trunk * it.s); g.fill(); tops.push(it); }
+      else blit(g, D.spr[it.v], it.x, it.y, it.s, it.r, it.f);
+    }
+  }
+  g.globalAlpha = 1; return tops;
+}
+function drawCanopies(g, tops){
+  const P = G.mode === 'menu' ? null : G.player;
+  for (const it of tops){
+    let a = 1;
+    if (P && !P.sp.fly){ const m = P.mid(); if (hyp(m.x - it.x, m.y - it.y) < it.s * .42 + P.len * .25) a = .38; }
+    g.globalAlpha = a; blit(g, DECO[it.t].spr[it.v], it.x, it.y, it.s, it.r, it.f);
+  }
+  g.globalAlpha = 1;
+}
+function drawItems(g, V, T){
+  for (const it of G.items){
+    if (!inV(it.x, it.y, it.r * 3, V)) continue;
+    const r = it.r, fade = clamp(Math.min(it.t * 3, (it.life - it.t) / 2), 0, 1), bob = 1 + .07 * Math.sin(T * 4 + it.a * 3);
+    g.globalAlpha = fade * .22; g.fillStyle = '#fff6c0'; circ(g, it.x, it.y, r * 1.9 * bob); g.fill();
+    g.globalAlpha = fade; g.save(); g.translate(it.x, it.y); g.rotate(it.a); g.scale(bob, bob);
+    switch (it.k){
+      case 'berry':
+        g.fillStyle = '#3f8a34'; for (let i = 0; i < 3; i++){ const a = i * 2.1; g.beginPath(); g.ellipse(Math.cos(a) * r * .7, Math.sin(a) * r * .7, r * .6, r * .28, a, 0, TAU); g.fill(); }
+        g.fillStyle = ['#d8344a', '#7a3ad0', '#2f5ad8'][it.v];
+        for (const [x, y] of [[-.3, -.2], [.35, -.15], [0, .35], [.05, -.05]]){ circ(g, x * r, y * r, r * .36); g.fill(); }
+        g.fillStyle = 'rgba(255,255,255,.5)'; circ(g, -.4 * r, -.32 * r, r * .1); g.fill(); break;
+      case 'fruit':
+        g.fillStyle = '#3f8a34'; g.beginPath(); g.ellipse(r * .7, -r * .5, r * .55, r * .25, -.6, 0, TAU); g.fill();
+        g.fillStyle = ['#ff8a2a', '#ffd23f', '#e8424f'][it.v]; circ(g, 0, 0, r * .8); g.fill();
+        g.fillStyle = 'rgba(255,255,255,.4)'; circ(g, -r * .28, -r * .28, r * .25); g.fill(); break;
+      case 'shroom':
+        g.fillStyle = it.v ? '#c8382e' : '#b07a4a'; circ(g, 0, 0, r * .85); g.fill();
+        g.fillStyle = '#fff4e8'; for (const [x, y] of [[-.3, -.2], [.3, .1], [0, .4], [.1, -.45]]){ circ(g, x * r, y * r, r * .13); g.fill(); } break;
+      case 'coco':
+        g.fillStyle = '#7a5230'; circ(g, 0, 0, r * .8); g.fill(); g.fillStyle = '#3a2614'; for (const a of [0, 2.1, 4.2]){ circ(g, Math.cos(a) * r * .25, Math.sin(a) * r * .25, r * .12); g.fill(); } break;
+      case 'meat':
+        g.strokeStyle = '#f2e6cc'; g.lineCap = 'round'; g.lineWidth = r * .32; g.beginPath(); g.moveTo(-r * .2, 0); g.lineTo(-r * 1.1, 0); g.stroke();
+        g.fillStyle = '#f2e6cc'; circ(g, -r * 1.15, -r * .14, r * .2); g.fill(); circ(g, -r * 1.15, r * .14, r * .2); g.fill();
+        g.fillStyle = '#b8352e'; g.beginPath(); g.ellipse(r * .2, 0, r * .75, r * .58, 0, 0, TAU); g.fill();
+        g.fillStyle = 'rgba(255,170,150,.45)'; g.beginPath(); g.ellipse(0, -r * .18, r * .35, r * .2, 0, 0, TAU); g.fill(); break;
+    }
+    g.restore();
+  }
+  g.globalAlpha = 1;
+}
+function drawGroundFx(g, T){
+  for (const m of G.tele){
+    const u = m.t / m.T;
+    g.fillStyle = `rgba(255,60,30,${.16 + .24 * u})`; circ(g, m.x, m.y, m.r); g.fill();
+    g.strokeStyle = `rgba(255,${120 + 80 * Math.sin(T * 14) | 0},70,.95)`; g.lineWidth = m.r * .07; circ(g, m.x, m.y, m.r); g.stroke();
+    g.strokeStyle = 'rgba(255,220,150,.7)'; g.lineWidth = m.r * .03; circ(g, m.x, m.y, m.r * u); g.stroke();
+  }
+  const b = G.boss;
+  if (b && b.cast){
+    const u = 1 - b.cast.t / b.cast.T;
+    if (b.cast.k === 'quake'){ const m = b.mid(); g.fillStyle = `rgba(255,80,30,${.12 + .18 * u})`; circ(g, m.x, m.y, b.len * 1.7 * u); g.fill(); }
+    if (b.cast.k === 'charge'){ const L = b.baseSpeed * 2.5 * 1.2, a = b.head; g.strokeStyle = `rgba(255,60,40,${.15 + .25 * u})`; g.lineCap = 'butt'; g.lineWidth = b.hwMax * 1.6; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x + Math.cos(a) * L, b.y + Math.sin(a) * L); g.stroke(); }
+  }
+  for (const r of G.rings){
+    const u = r.t / r.T; g.strokeStyle = `rgba(255,120,40,${.85 * (1 - u * .5)})`; g.lineWidth = r.w * 2; circ(g, r.x, r.y, r.r); g.stroke();
+    g.strokeStyle = `rgba(255,230,160,${.8 * (1 - u)})`; g.lineWidth = r.w * .6; g.stroke();
+  }
+  for (const d of G.decoys){
+    const k = 1 - d.t / d.life, L = d.L, w = Math.sin(T * 22) * .5;
+    g.globalAlpha = Math.min(1, k * 3); g.strokeStyle = d.col.body; g.lineCap = 'round'; g.lineWidth = L * .22;
+    g.beginPath(); g.moveTo(d.x, d.y); g.quadraticCurveTo(d.x - Math.cos(d.a + w) * L * .5, d.y - Math.sin(d.a + w) * L * .5, d.x - Math.cos(d.a - w) * L, d.y - Math.sin(d.a - w) * L); g.stroke();
+    g.globalAlpha = 1;
+  }
+}
+function drawParts(g, add){
+  const z = cam.z;
+  if (add) g.globalCompositeOperation = 'lighter';
+  for (const p of G.parts){
+    if (!!p.add !== add) continue;
+    const u = p.t / p.life;
+    if (p.k === 'dot'){ g.globalAlpha = 1 - u; g.fillStyle = p.col; circ(g, p.x, p.y, p.r * (1 - u * .5)); g.fill(); }
+    else if (p.k === 'ring'){ const e = 1 - (1 - u) * (1 - u); g.globalAlpha = (1 - u) * .9; g.strokeStyle = p.col; g.lineWidth = p.R * p.w * (1 - u) + 1 / z; circ(g, p.x, p.y, p.R * e); g.stroke(); }
+    else if (p.k === 'arc'){ g.globalAlpha = 1 - u; g.strokeStyle = p.col; g.lineWidth = p.R * .14 * (1 - u * .6); g.lineCap = 'round'; const a = p.a0 + u * TAU; g.beginPath(); g.arc(p.x, p.y, p.R, a - 1.7, a); g.stroke(); }
+  }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  if (add) return;
+  for (const p of G.projs){ g.fillStyle = '#9be15d'; circ(g, p.x, p.y, p.r); g.fill(); g.fillStyle = 'rgba(240,255,200,.8)'; circ(g, p.x - p.r * .3, p.y - p.r * .3, p.r * .35); g.fill(); }
+}
+function drawMeteors(g){
+  g.globalCompositeOperation = 'lighter';
+  for (const m of G.tele){
+    const u = m.t / m.T; if (u < .65) continue;
+    const k = (1 - u) / .35, x = m.x - m.r * 4 * k, y = m.y - m.r * 6 * k, r = m.r * .32;
+    const gr = g.createRadialGradient(x, y, 0, x, y, r * 2.6); gr.addColorStop(0, 'rgba(255,240,180,.95)'); gr.addColorStop(.35, 'rgba(255,140,40,.8)'); gr.addColorStop(1, 'rgba(255,60,20,0)');
+    g.fillStyle = gr; circ(g, x, y, r * 2.6); g.fill();
+    g.strokeStyle = 'rgba(255,150,60,.5)'; g.lineWidth = r * 1.2; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x - m.r * 1.2, y - m.r * 1.8); g.stroke();
+  }
+  g.globalCompositeOperation = 'source-over';
+  for (const m of G.tele){ const u = m.t / m.T; if (u < .65) continue; const k = (1 - u) / .35, x = m.x - m.r * 4 * k, y = m.y - m.r * 6 * k; g.fillStyle = '#3a2520'; circ(g, x, y, m.r * .22); g.fill(); }
+}
+function drawNight(g){
+  if (G.mode === 'menu') return;
+  const n = sstep(.55, .95, .5 - .5 * Math.cos(G.clock / 300 * TAU)); if (n < .01) return;
+  const P = G.player, s = P ? w2s(P.mid().x, P.mid().y) : { x: VW / 2, y: VH / 2 };
+  const gr = g.createRadialGradient(s.x, s.y, Math.min(VW, VH) * .16, s.x, s.y, Math.max(VW, VH) * .75);
+  gr.addColorStop(0, `rgba(10,18,52,${n * .16})`); gr.addColorStop(1, `rgba(6,12,40,${n * .55})`);
+  g.fillStyle = gr; g.fillRect(0, 0, VW, VH);
+}
+function pill(g, x, y, w, h){ const r = h / 2; g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function drawLabels(g){
+  const P = G.player; if (!P || G.mode === 'menu') return;
+  g.font = '700 11px Fredoka, "PingFang SC", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const c of G.crs){
+    if (c.isPlayer || !c.vis || c.dead || c.alpha < .5 || c.fx.burrow > 0 || c.sp.boss) continue;
+    if (c.len * cam.z < 16) continue;
+    const r = c.power / P.power, col = r < .6 ? '#a6e36b' : r < 1.25 ? '#ffcf5a' : '#ff6b5f';
+    const m = c.mid(), s = w2s(m.x, m.y), y = s.y - c.hwMax * cam.z * 1.5 - 16, txt = 'Lv' + c.lvl, w = g.measureText(txt).width + 12;
+    if (y < -20 || y > VH + 20) continue;
+    g.fillStyle = 'rgba(10,24,14,.62)'; pill(g, s.x - w / 2, y - 8, w, 16); g.fill();
+    g.fillStyle = col; g.fillText(txt, s.x, y + .5);
+    if (c.hp < c.hpMax){ g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(s.x - 16, y + 10, 32, 3); g.fillStyle = col; g.fillRect(s.x - 16, y + 10, 32 * clamp(c.hp / c.hpMax, 0, 1), 3); }
+  }
+}
+function drawFloats(g){
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  for (const f of G.floats){
+    const s = w2s(f.x, f.y), u = f.t / f.life, y = s.y - 18 - u * 36;
+    g.globalAlpha = u < .7 ? 1 : (1 - u) / .3; g.font = `700 ${f.big ? 19 : 14}px Fredoka, "PingFang SC", sans-serif`;
+    g.strokeStyle = 'rgba(10,20,10,.75)'; g.lineWidth = 3.5; g.strokeText(f.txt, s.x, y); g.fillStyle = f.col; g.fillText(f.txt, s.x, y);
+  }
+  g.globalAlpha = 1;
+}
+function edgeArrow(g, s, col, size){
+  const m = 30, cx = VW / 2, cy = VH / 2, a = Math.atan2(s.y - cy, s.x - cx), k = Math.min((VW / 2 - m) / Math.abs(Math.cos(a) || 1e-6), (VH / 2 - m) / Math.abs(Math.sin(a) || 1e-6));
+  const x = cx + Math.cos(a) * k, y = cy + Math.sin(a) * k;
+  g.save(); g.translate(x, y); g.rotate(a); g.scale(size, size); g.fillStyle = col; g.beginPath(); g.moveTo(12, 0); g.lineTo(-6, -9); g.lineTo(-2, 0); g.lineTo(-6, 9); g.closePath(); g.fill(); g.restore();
+}
+function drawArrows(g){
+  const P = G.player; if (!P || G.mode === 'menu') return;
+  const pa = .6 + .3 * Math.sin(performance.now() / 120);
+  for (const c of G.crs){
+    if (c.isPlayer || c.dead || c.sp.boss || c.target !== P || c.state !== 'attack') continue;
+    const s = w2s(c.x, c.y); if (s.x > -10 && s.x < VW + 10 && s.y > -10 && s.y < VH + 10) continue;
+    edgeArrow(g, s, `rgba(255,90,70,${pa})`, .9);
+  }
+  const b = G.boss; if (!b || b.dead) return;
+  const s = w2s(b.x, b.y), m = 46; if (s.x > -20 && s.x < VW + 20 && s.y > -20 && s.y < VH + 20) return;
+  const cx = VW / 2, cy = VH / 2, a = Math.atan2(s.y - cy, s.x - cx), k = Math.min((VW / 2 - m) / Math.abs(Math.cos(a) || 1e-6), (VH / 2 - m) / Math.abs(Math.sin(a) || 1e-6));
+  const x = cx + Math.cos(a) * k, y = cy + Math.sin(a) * k, p = .75 + .25 * Math.sin(performance.now() / 150);
+  g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = `rgba(255,80,60,${p})`; g.beginPath(); g.moveTo(18, 0); g.lineTo(-8, -12); g.lineTo(-3, 0); g.lineTo(-8, 12); g.closePath(); g.fill(); g.restore();
+  g.font = '700 12px "PingFang SC", sans-serif'; g.fillStyle = '#ffb38a'; g.textAlign = 'center'; g.fillText('熔岩暴君', x - Math.cos(a) * 30, y - Math.sin(a) * 26);
+}
+function drawJoy(g){
+  if (!joy.on) return;
+  g.globalAlpha = .5; g.fillStyle = 'rgba(14,32,22,.5)'; g.strokeStyle = 'rgba(226,255,206,.4)'; g.lineWidth = 2;
+  circ(g, joy.ox, joy.oy, 52); g.fill(); g.stroke();
+  g.globalAlpha = .85; g.fillStyle = 'rgba(255,247,230,.85)'; circ(g, joy.ox + joy.dx, joy.oy + joy.dy, 22); g.fill(); g.globalAlpha = 1;
+}
+function render(T){
+  const g = ctx, z = cam.z; RZ = z;
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.fillStyle = '#17617f'; g.fillRect(0, 0, VW, VH);
+  const cx = cam.sx, cy = cam.sy, hw = VW / 2 / z, hh = VH / 2 / z, V = { x0: cx - hw, y0: cy - hh, x1: cx + hw, y1: cy + hh };
+  g.setTransform(DPR * z, 0, 0, DPR * z, DPR * (VW / 2 - cx * z), DPR * (VH / 2 - cy * z));
+  drawSea(g, V, T); drawLand(g, V, T); drawDecals(g, V);
+  const tops = drawDeco(g, V);
+  drawItems(g, V, T); drawGroundFx(g, T);
+  const ground = [], air = [];
+  for (const c of G.crs){ if (!c.vis || c.alpha <= .01) continue; (c.sp.fly || c.air > 0 ? air : ground).push(c); }
+  ground.sort((a, b) => a.len - b.len); for (const c of ground) drawCr(g, c, T);
+  drawParts(g, false);
+  drawCanopies(g, tops);
+  air.sort((a, b) => a.len - b.len); for (const c of air) drawCr(g, c, T);
+  drawMeteors(g); drawParts(g, true);
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawNight(g); drawLabels(g); drawFloats(g); drawArrows(g); drawJoy(g);
+}
+
+/* ================= HUD & menus ================= */
+const EGG = '<svg viewBox="0 0 15 19"><path d="M7.5 1C3.8 1 1 7 1 11.5 1 15.4 3.9 18 7.5 18S14 15.4 14 11.5C14 7 11.2 1 7.5 1z" fill="#fff3d6" stroke="#c8a96a" stroke-width="1.2"/><circle cx="5" cy="9" r="1.4" fill="#8fd14f"/><circle cx="9.6" cy="12.6" r="1.1" fill="#8fd14f"/><circle cx="6.4" cy="14.6" r=".8" fill="#8fd14f"/></svg>';
+const SND_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+const SND_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
+const H = {}; for (const id of ['score', 'bestHud', 'formName', 'lvTxt', 'evoNext', 'hpTxt', 'tick', 'skIc', 'skRing', 'skRing2', 'skillBtn', 'bossBar', 'bossHp', 'bossFill', 'lives']) H[id] = $(id);
+H.dna = $('dnaBar').firstElementChild; H.hp = $('hpBar').firstElementChild; H.hpBar = $('hpBar');
+const mm = $('minimap'), mmg = mm.getContext('2d');
+const lastTxt = {};
+function setT(el, k, v){ if (lastTxt[k] !== v){ lastTxt[k] = v; el.textContent = v; } }
+let mmT = 0;
+function updateHUD(dt){
+  const P = G.player; if (!P || G.mode === 'menu') return;
+  setT(H.score, 'score', fmt(G.score)); setT(H.bestHud, 'best', fmt(Math.max(G.best, G.score)));
+  setT(H.formName, 'form', P.sp.name); setT(H.lvTxt, 'lv', 'Lv ' + P.lvl);
+  setT(H.evoNext, 'next', G.tier < 5 ? `下一阶段：${TIERS[G.tier + 1].stage}` : G.boss ? '击败熔岩暴君！' : G.bossPending ? '它来了……' : '集满召唤熔岩暴君');
+  H.dna.style.width = (prog() * 100).toFixed(1) + '%'; H.tick.classList.toggle('done', G.mutDone);
+  const hr = clamp(P.hp / P.hpMax, 0, 1); H.hp.style.width = (hr * 100).toFixed(1) + '%'; H.hpBar.classList.toggle('low', hr < .3);
+  setT(H.hpTxt, 'hp', `${fmt(Math.max(0, P.hp))}/${fmt(P.hpMax)}`);
+  const f = P.abCd > 0 ? clamp(P.abCd / (P.abMax || 1), 0, 1) : 0;
+  H.skRing.style.strokeDashoffset = (131.95 * f).toFixed(1); H.skRing2.style.strokeDashoffset = (251.3 * f).toFixed(1);
+  H.skIc.classList.toggle('cd', f > 0); H.skillBtn.classList.toggle('cd', f > 0);
+  const b = G.boss; H.bossBar.hidden = !b;
+  if (b){ H.bossFill.style.width = (clamp(b.hp / b.hpMax, 0, 1) * 100).toFixed(1) + '%'; setT(H.bossHp, 'bhp', `${fmt(Math.max(0, b.hp))} / ${fmt(b.hpMax)}`); }
+  if ((mmT -= dt) <= 0){ mmT = .2; drawMinimap(); }
+}
+function drawMinimap(){
+  const g = mmg, k = 256 / (ME * 2), P = G.player;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(W.mini, 0, 0);
+  g.setTransform(k, 0, 0, k, 128, 128);
+  g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2 / k; g.strokeRect(cam.x - G.view.hw, cam.y - G.view.hh, G.view.hw * 2, G.view.hh * 2);
+  if (G.boss){ g.fillStyle = '#ff3b3b'; circ(g, G.boss.x, G.boss.y, 9 / k); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2 / k; g.stroke(); }
+  if (P){ g.save(); g.translate(P.x, P.y); g.rotate(P.head); g.fillStyle = '#fff7e6'; g.beginPath(); g.moveTo(12 / k, 0); g.lineTo(-7 / k, -7 / k); g.lineTo(-3 / k, 0); g.lineTo(-7 / k, 7 / k); g.closePath(); g.fill(); g.restore(); }
+}
+function renderLives(){
+  let h = ''; const tot = Math.max(G.eggsMax, G.lives);
+  for (let i = 0; i < tot; i++) h += i < G.lives ? EGG : EGG.replace('<svg', '<svg class="lost"');
+  H.lives.innerHTML = h; H.lives.hidden = tot === 0;
+}
+function updateSkillUI(){
+  const P = G.player, A = AB[P.sp.ability]; if (!A) return;
+  $('skGlyph').textContent = A.glyph; $('skGlyph2').textContent = A.glyph; $('skName').textContent = A.name; $('skName2').textContent = A.name;
+}
+let toastTimer = 0;
+function toast(a, b, warn){
+  $('toastT1').textContent = a; $('toastT2').textContent = b || '';
+  const el = $('toast'); el.className = 'show' + (warn ? ' warn' : '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.className = warn ? 'warn' : ''; }, 2600);
+}
+function pathHTML(){ return G.path.map(k => `<b>${SP[k].name}</b>`).join('<i>→</i>'); }
+function genesHTML(){
+  const e = Object.entries(G.genes);
+  return e.length ? e.map(([id, n]) => `<span class="chip"><b>${TRAIT[id].glyph}</b>${TRAIT[id].name}${n > 1 ? ' ×' + n : ''}</span>`).join('') : '<span class="muted">还没有突变基因</span>';
+}
+
+/* ---------- creature previews ---------- */
+function previewCr(key, ang = 0){ const c = new Cr(key, 0, 0, 1, ang); c.alpha = 1; c.pop = 1; c.vis = true; c.go = 0; for (let i = 0; i < 3; i++) c.update(1 / 60, true); return c; }
+function crBox(c){
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  const add = (x, y, r) => { x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r); y0 = Math.min(y0, y - r); y1 = Math.max(y1, y + r); };
+  for (let i = 0; i < c.n; i++) add(c.j[i].x, c.j[i].y, c.hw[i] * (i ? 1 : c.sp.snout || 1) + 1);
+  for (const g of c.legs) add(g.foot.x, g.foot.y, c.len * .04);
+  const m = c.mid(), L = c.len, F = c.sp.feat.map(f => f.k);
+  if (F.includes('pteroWings')){ add(m.x, m.y - L * .62, 0); add(m.x, m.y + L * .62, 0); }
+  if (F.includes('wings4')){ add(m.x, m.y - L * .45, 0); add(m.x, m.y + L * .45, 0); }
+  if (F.includes('antennae') || F.includes('pincers')) add(c.j[0].x, c.j[0].y, L * .3);
+  if (F.includes('frill') || F.includes('horns')) add(c.j[0].x, c.j[0].y, L * .16);
+  return { x0, y0, x1, y1 };
+}
+function drawPreview(cvs, c, T, locked, fixed){
+  const g = cvs.getContext('2d'), w = cvs.width, h = cvs.height;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
+  let sc, cx, cy;
+  if (fixed){ const b = crBox(c); sc = Math.min(w * .9 / (b.x1 - b.x0), h * .86 / (b.y1 - b.y0)); cx = (b.x0 + b.x1) / 2; cy = (b.y0 + b.y1) / 2; }
+  else { const p = spt(c, .45), F = c.sp.feat.map(f => f.k), ext = F.includes('pteroWings') ? 1.75 : F.includes('wings4') ? 1.3 : c.sp.style === 'seg' ? 1.5 : 1.12; sc = Math.min(w, h) * .86 / (c.len * ext); cx = p.x; cy = p.y; }
+  const rz = RZ; RZ = sc;
+  g.setTransform(sc, 0, 0, sc, w / 2 - cx * sc, h / 2 - cy * sc); drawCr(g, c, T);
+  RZ = rz;
+  if (locked){ g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(8,22,12,.9)'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; }
+}
+function buildTree(){
+  const tree = $('tree'), dex = new Set(store.get('dex', ['worm'])); tree.innerHTML = '';
+  FORMS.forEach((row, t) => {
+    const l = document.createElement('div'); l.className = 'tl'; l.innerHTML = `${TIERS[t].stage.replace('期', '')}<small>第 ${t + 1} 阶</small>`; tree.appendChild(l);
+    for (const key of row){
+      const d = document.createElement('div'), lk = !dex.has(key); d.className = 'tc' + (row.length === 1 ? ' span3' : '') + (lk ? ' locked' : '');
+      const c = document.createElement('canvas'); c.width = row.length === 1 ? 720 : 240; c.height = 120; d.appendChild(c);
+      const s = document.createElement('span'); s.textContent = lk ? '？？？' : SP[key].name; d.appendChild(s);
+      d.title = lk ? '还没进化过' : `${SP[key].name}：${SP[key].tag}`;
+      tree.appendChild(d); drawPreview(c, previewCr(key), 0, lk, true);
+    }
+  });
+  $('dexCount').textContent = `已解锁 ${ALL_FORMS.filter(k => dex.has(k)).length} / ${ALL_FORMS.length}`;
+}
+
+/* ---------- choose overlay ---------- */
+let CH = null;
+function openChoose(kind){
+  G.mode = 'choose'; K.u = K.d = K.l = K.r = 0; joy.on = false;
+  clearTimeout(toastTimer); $('toast').className = '';
+  $('chHint').textContent = document.body.classList.contains('touch') ? '点一张卡片来选择' : '点击卡片，或按 1 / 2 / 3 选择';
+  const box = $('cards'); box.innerHTML = ''; const title = $('chTitle');
+  let opts;
+  if (kind === 'evo'){
+    const t = G.tier + 1; opts = FORMS[t];
+    $('chEyebrow').textContent = `第 ${t + 1} 阶段 · ${TIERS[t].stage}`; title.textContent = '进化！'; title.className = 'ch-title';
+    $('chSub').textContent = 'DNA 集满了，选一条进化路线（之后不能反悔）';
+  } else {
+    const pool = TRAITS.filter(T => (G.genes[T.id] || 0) < T.max);
+    opts = []; while (opts.length < 3 && pool.length) opts.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    $('chEyebrow').textContent = '基因突变'; title.textContent = '突变！'; title.className = 'ch-title mut';
+    $('chSub').textContent = '挑一个新基因 —— 它会一直跟着你，进化后也保留';
+  }
+  CH = { kind, opts, cards: [], open: performance.now() };
+  const mx = k => Math.max(...opts.map(o => typeof o === 'string' ? (SP[o][k] || 1) : 1));
+  opts.forEach((o, i) => {
+    const b = document.createElement('button'); b.type = 'button';
+    if (kind === 'evo'){
+      const sp = SP[o], A = AB[sp.ability];
+      b.className = 'card';
+      const bar = k => (30 + 70 * (sp[k] || 1) / mx(k)).toFixed(0);
+      b.innerHTML = `<span class="kk">${i + 1}</span><canvas class="cv" width="320" height="200"></canvas><h3>${sp.name}</h3><div class="tag">${sp.tag}</div>
+        <div class="st"><span>生命</span><i style="width:${bar('hpM')}%"></i><span>攻击</span><i style="width:${bar('biteM')}%"></i><span>速度</span><i style="width:${bar('spdM')}%"></i></div>
+        <div class="ab"><b>技能·${A.name}</b>：${A.desc}<br><em>特性</em>：${sp.passive}</div>`;
+      const cr = previewCr(o, -PI / 2); cr.go = .5;
+      CH.cards.push({ el: b, cv: b.querySelector('canvas'), cr });
+    } else {
+      const n = G.genes[o.id] || 0; b.className = 'card trait';
+      b.innerHTML = `<span class="kk">${i + 1}</span><div class="ic">${o.glyph}</div><h3>${o.name}</h3><div class="tag">${o.desc}</div><div class="lv">${n ? `等级 ${n} → ${n + 1}` : '新基因'} · 最多 ${o.max} 级</div>`;
+    }
+    b.addEventListener('click', () => choosePick(i));
+    box.appendChild(b);
+  });
+  $('choose').hidden = false; sfx(kind === 'evo' ? 'evolve' : 'mut');
+  setTimeout(() => { const f = box.querySelector('.card'); if (f && G.mode === 'choose') f.focus({ preventScroll: true }); }, 50);
+}
+function choosePick(i){
+  if (!CH || G.mode !== 'choose' || performance.now() - CH.open < 350) return;
+  const o = CH.opts[i]; if (o === undefined) return;
+  const kind = CH.kind; CH = null; $('choose').hidden = true; G.mode = 'play';
+  if (kind === 'evo') evolveTo(o); else addGene(o.id);
+  focusGame();
+}
+function animCards(dt, T){
+  if (!CH) return;
+  for (const c of CH.cards){ c.cr.want += dt * .8; c.cr.update(dt, true); drawPreview(c.cv, c.cr, T, false, false); }
+}
+
+/* ---------- screens ---------- */
+function showOnly(id){ for (const k of ['menu', 'choose', 'pause', 'over']) $(k).hidden = k !== id; $('hud').hidden = id === 'menu'; }
+function focusGame(){ try { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); window.focus(); } catch (e) {} }
+function startGame(){
+  ac();
+  if (!G.fresh) genWorld((Math.random() * 1e9) | 0);
+  G.fresh = false;
+  Object.assign(G, { crs: [], items: [], projs: [], parts: [], floats: [], decals: [], tele: [], rings: [], decoys: [], boss: null, bossLv: 0, bossPending: false,
+    score: 0, dna: 0, tier: 0, kills: 0, time: 0, lives: 2, eggsMax: 2, path: ['worm'], genes: {}, mutDone: false, pend: [], won: false, winT: 0, deadT: 0, clock: 0, shake: 0 });
+  const P = new Cr('worm', W.start.x, W.start.y, .8, rand(0, TAU), Object.assign({}, BASE_MODS));
+  P.isPlayer = true; P.alpha = 1; P.pop = 0; P.vis = true; G.player = P; G.crs.push(P);
+  rebuildMods(); applyGrowth(true); P.hp = P.hpMax;
+  G.mode = 'play'; cam.init = false; camUpdate(0); populate();
+  showOnly(null); renderLives(); updateSkillUI(); for (const k in lastTxt) delete lastTxt[k];
+  toast('破土而出！', '吃掉绿色等级的小虫和果子攒 DNA，红色的快躲开'); sfx('hatch');
+  focusGame();
+}
+function toMenu(){
+  G.mode = 'menu'; G.player = null; G.boss = null;
+  genWorld((Math.random() * 1e9) | 0); G.fresh = true;
+  Object.assign(G, { crs: [], items: [], projs: [], parts: [], floats: [], decals: [], tele: [], rings: [], decoys: [], pend: [], shake: 0 });
+  G.focus.a = rand(0, TAU); cam.init = false; camUpdate(0); populate();
+  showOnly('menu'); buildTree(); $('bestMenu').textContent = fmt(G.best);
+  setTimeout(() => $('btnStart').focus({ preventScroll: true }), 30);
+}
+function openPause(){
+  if (G.mode !== 'play') return;
+  G.mode = 'pause'; $('pPath').innerHTML = pathHTML(); $('pGenes').innerHTML = genesHTML(); showOnly('pause');
+  setTimeout(() => $('btnResume').focus({ preventScroll: true }), 30);
+}
+function resume(){ if (G.mode !== 'pause') return; G.mode = 'play'; showOnly(null); focusGame(); }
+function fmtTime(s){ s = Math.floor(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+function gameOver(win){
+  const P = G.player, s = Math.floor(G.score), nb = s > G.best;
+  if (nb) G.best = s;
+  window.lbReport('dino-island', s, 'di:best');
+  G.mode = 'over'; G.winT = 0;
+  const t = $('overTitle'); t.textContent = win ? '称霸恐龙岛！' : '灭绝了'; t.className = win ? 'win' : '';
+  $('cause').textContent = win ? `从一条小虫进化成${P.sp.name}，打败了熔岩暴君` : `${P.sp.name}${G.cause}`;
+  $('oPath').innerHTML = pathHTML(); $('oScore').textContent = fmt(s); $('oBest').textContent = fmt(G.best);
+  $('oKills').textContent = fmt(G.kills); $('oTime').textContent = fmtTime(G.time); $('newBest').hidden = !nb;
+  $('btnCont').hidden = !win; $('btnAgain').className = win ? 'btn ghost' : 'btn primary';
+  showOnly('over'); $('hud').hidden = false;
+  setTimeout(() => (win ? $('btnCont') : $('btnAgain')).focus({ preventScroll: true }), 30);
+  if (win) sfx('win');
+}
+
+/* ================= audio ================= */
+const AU = { c: null, m: null, on: store.get('snd', true), last: {} };
+let NB = null;
+function ac(){
+  if (!AU.c){ try { AU.c = new (window.AudioContext || window.webkitAudioContext)(); AU.m = AU.c.createGain(); AU.m.gain.value = .5; AU.m.connect(AU.c.destination); } catch (e) { return null; } }
+  if (AU.c.state === 'suspended') AU.c.resume(); return AU.c;
+}
+function osc(type, f0, f1, dur, vol, delay = 0){
+  const c = AU.c, t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g); g.connect(AU.m); o.start(t); o.stop(t + dur + .05);
+}
+function nz(dur, vol, f0, f1, q = 1, type = 'bandpass', delay = 0){
+  const c = AU.c, t = c.currentTime + delay;
+  if (!NB){ NB = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = NB; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(AU.m); s.start(t, Math.random() * .4); s.stop(t + dur + .05);
+}
+function sfx(k, a){
+  if (!AU.on || !AU.c || AU.c.state !== 'running') return;
+  const now = performance.now(), gap = { bite: 70, eat: 60, hurt: 130, step: 160, boom: 90 }[k] || 40;
+  if (now - (AU.last[k] || 0) < gap) return; AU.last[k] = now;
+  const P = G.player, sz = P ? clamp(Math.log2(P.len / 13) / 5, 0, 1) : .5;
+  try {
+    switch (k){
+      case 'bite': nz(.09, .3, 2600 - sz * 2000, 500, 1.2); osc('square', 230 - sz * 160, 70, .08, .07 * Math.min(2, a || 1)); break;
+      case 'eat': osc('sine', 540 - sz * 220, 1000 - sz * 320, .12, .13); osc('triangle', 800, 1300, .08, .05, .05); break;
+      case 'hurt': osc('sawtooth', 210, 80, .2, .12); nz(.12, .18, 900, 300, .8); break;
+      case 'ability': nz(.25, .22, 400, 2400, .7); osc('triangle', 300, 620, .18, .07); break;
+      case 'roar': nz(1, .45, 340 - sz * 120, 110, .9, 'lowpass'); osc('sawtooth', 120 - sz * 40, 55, .9, .15); osc('sawtooth', 170 - sz * 50, 70, .8, .08, .05); break;
+      case 'boom': nz(.7, .55, 600, 60, .7, 'lowpass'); osc('sine', 90, 35, .6, .3); break;
+      case 'step': osc('sine', 75, 40, .18, .18 * (a || 1)); break;
+      case 'evolve': [523, 659, 784, 1047, 1319].forEach((f, i) => osc('triangle', f, f * 1.01, .35, .1, i * .08)); nz(.6, .08, 3000, 8000, .5, 'highpass'); break;
+      case 'mut': [440, 554, 659].forEach((f, i) => osc('sine', f, f, .3, .09, i * .07)); break;
+      case 'death': osc('sawtooth', 300, 50, .9, .14); nz(.6, .18, 800, 100, .6); break;
+      case 'deny': osc('square', 160, 140, .07, .04); break;
+      case 'hatch': nz(.15, .25, 3000, 1500, 2); osc('sine', 600, 900, .15, .09, .05); break;
+      case 'win': [392, 523, 659, 784, 1047].forEach((f, i) => osc('triangle', f, f, .5, .11, i * .12)); break;
+      case 'warn': osc('square', 220, 220, .22, .06); osc('square', 220, 220, .22, .06, .32); break;
+    }
+  } catch (e) {}
+}
+function setSoundIcon(){ $('btnSound').innerHTML = AU.on ? SND_ON : SND_OFF; $('btnSound').setAttribute('aria-label', AU.on ? '关闭声音' : '打开声音'); }
+
+/* ================= input ================= */
+const K = { u: 0, d: 0, l: 0, r: 0 };
+const mouse = { x: 0, y: 0, on: false };
+const joy = { on: false, id: -1, ox: 0, oy: 0, dx: 0, dy: 0 };
+const KEYMAP = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
+function playerAbility(){
+  const P = G.player; if (G.mode !== 'play' || !P || P.dead) return;
+  if (!useAbility(P)) sfx('deny');
+}
+addEventListener('keydown', e => {
+  const k = KEYMAP[e.code];
+  if (k){ K[k] = 1; if (G.mode === 'play') e.preventDefault(); }
+  if (G.mode === 'choose'){ const m = /^(Digit|Numpad)([1-3])$/.exec(e.code); if (m){ e.preventDefault(); choosePick(+m[2] - 1); } return; }
+  if (e.code === 'Space' && G.mode === 'play'){ e.preventDefault(); if (!e.repeat) playerAbility(); }
+  if (e.code === 'KeyP' || e.code === 'Escape'){ if (G.mode === 'play') openPause(); else if (G.mode === 'pause') resume(); }
+});
+addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) K[k] = 0; });
+addEventListener('blur', () => { K.u = K.d = K.l = K.r = 0; });
+cv.addEventListener('pointerdown', e => {
+  ac();
+  if (e.pointerType === 'mouse'){ mouse.on = true; mouse.x = e.clientX; mouse.y = e.clientY; if (e.button === 0) playerAbility(); return; }
+  document.body.classList.add('touch'); mouse.on = false;
+  if (!joy.on && G.mode === 'play'){ joy.on = true; joy.id = e.pointerId; joy.ox = e.clientX; joy.oy = e.clientY; joy.dx = joy.dy = 0; }
+});
+addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse'){ mouse.on = true; mouse.x = e.clientX; mouse.y = e.clientY; return; }
+  if (joy.on && e.pointerId === joy.id){
+    let dx = e.clientX - joy.ox, dy = e.clientY - joy.oy; const d = hyp(dx, dy), M = 58;
+    if (d > M){ joy.ox += dx / d * (d - M); joy.oy += dy / d * (d - M); dx = e.clientX - joy.ox; dy = e.clientY - joy.oy; }
+    joy.dx = dx; joy.dy = dy;
+  }
+});
+const endJoy = e => { if (e.pointerId === joy.id){ joy.on = false; joy.id = -1; } };
+addEventListener('pointerup', endJoy); addEventListener('pointercancel', endJoy);
+cv.addEventListener('contextmenu', e => e.preventDefault());
+$('skillBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ac(); playerAbility(); });
+const onBtn = (id, f) => $(id).addEventListener('click', e => { e.currentTarget.blur(); f(); });
+onBtn('btnStart', startGame); onBtn('btnAgain', startGame); onBtn('btnMenu', toMenu); onBtn('btnQuit', toMenu);
+onBtn('btnPause', openPause); onBtn('btnResume', resume);
+onBtn('btnCont', () => { if (G.mode !== 'over' || !G.player || G.player.dead) return; G.mode = 'play'; showOnly(null); focusGame(); });
+onBtn('btnSound', () => { AU.on = !AU.on; store.set('snd', AU.on); setSoundIcon(); if (AU.on){ ac(); sfx('eat'); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && G.mode === 'play') openPause(); });
+addEventListener('resize', resize);
+
+/* ================= loop ================= */
+let lastT = performance.now();
+function frame(now){
+  requestAnimationFrame(frame);
+  let dt = (now - lastT) / 1000; lastT = now; if (!(dt > 0)) dt = 0; dt = Math.min(dt, .05);
+  const T = now / 1000;
+  try {
+    if (G.mode === 'play' && G.pend.length && G.player && !G.player.dead) openChoose(G.pend.shift());
+    else if (G.mode === 'play' || G.mode === 'menu' || G.mode === 'over') updateWorld(dt);
+  } catch (e) { if (!frame.err){ frame.err = 1; console.error(e); } }
+  if (G.mode === 'choose') animCards(dt, T);
+  camUpdate(dt); render(T); updateHUD(dt);
+}
+function init(){
+  resize(); buildSprites(); makeDetail(); makeSea(); setSoundIcon();
+  if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+  toMenu();
+  requestAnimationFrame(t => { lastT = t; frame(t); });
+}
+init();
+</script>
+</body>
+</html>
