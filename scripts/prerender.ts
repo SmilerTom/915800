@@ -15,7 +15,7 @@ import pt from '../src/i18n/locales/pt.ts'
 import fr from '../src/i18n/locales/fr.ts'
 import de from '../src/i18n/locales/de.ts'
 import ru from '../src/i18n/locales/ru.ts'
-import { newsBar, type NewsFile } from '../src/news-markup.ts'
+import { barRows, newsBar, type NewsFile } from '../src/news-markup.ts'
 
 const SITE = 'https://915800.xyz'
 const DIST = join(import.meta.dirname, '..', 'dist')
@@ -187,14 +187,14 @@ const base = template
   .replace(/<link rel="canonical"[^>]*>\s*/, '')
   .replace(/<meta property="og:[^>]*>\s*/g, '')
 
-// 顶部热点新闻跑马灯：scripts/news.ts 抓好的 public/news.json（vite 构建时复制进 dist）。
+// 顶部两行跑马灯：scripts/news.ts 抓好的 public/news.json（vite 构建时复制进 dist）。
 // 写在 #app 外面，Vue 接管页面时不会动它；前后加注释标记，search-ping.ts 对比页面时会去掉这一段
 const NEWS = join(DIST, 'news.json')
 const news: NewsFile | null = existsSync(NEWS) ? JSON.parse(readFileSync(NEWS, 'utf8')) : null
 function ticker(l: Lang) {
-  const items = news?.items[l.code === 'zh-CN' ? 'zh' : l.code] ?? []
-  const label = (l.dict as Record<string, string>)['news.label'] ?? zh['news.label']
-  return `<!--news-->${items.length ? newsBar(items, label, l.code, news!.updated) : ''}<!--/news-->`
+  const rows = news?.rows?.[l.code === 'zh-CN' ? 'zh' : l.code] ?? []
+  const t = (k: 'news.label' | 'news.hot') => (l.dict as Record<string, string>)[k] ?? zh[k]
+  return `<!--news-->${rows.length ? newsBar(barRows(rows, t), l.code, news!.updated) : ''}<!--/news-->`
 }
 
 function render(head: string, content: string, l: Lang) {

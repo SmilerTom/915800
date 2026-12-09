@@ -1,20 +1,25 @@
-/* 顶部热点新闻跑马灯（结构见 news-markup.ts，逻辑见 news.ts） */
-:root { --news-h: 0px; }
-:root:has(#news) { --news-h: 34px; }
+/* 顶部两行跑马灯（结构见 news-markup.ts，逻辑见 news.ts） */
+:root { --news-h: 0px; --news-row: 30px; }
+:root:has(#news) { --news-h: calc(var(--news-row) + 1px); }
+:root:has(#news .news__row + .news__row) { --news-h: calc(var(--news-row) * 2 + 1px); }
 /* 锚点跳转、scrollIntoView 时别把标题藏在跑马灯下面 */
 html { scroll-padding-top: var(--news-h); }
 
 .news {
   position: fixed; top: 0; left: 0; right: 0; z-index: 42;
-  height: var(--news-h); display: flex; align-items: center; gap: 10px; padding: 0 0 0 10px;
+  height: var(--news-h);
+  /* 两行共用一套列：标签一样宽，滚动区对齐 */
+  display: grid; grid-template-columns: max-content minmax(0, 1fr); grid-auto-rows: var(--news-row);
+  align-items: center; column-gap: 10px; padding-left: 10px;
   background: rgba(10, 8, 22, .74);
   border-bottom: 1px solid var(--line);
   backdrop-filter: blur(14px) saturate(140%);
   -webkit-backdrop-filter: blur(14px) saturate(140%);
   font-size: 13.5px; line-height: 1;
 }
+.news__row { display: contents; }
 .news__label {
-  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   height: 22px; padding: 0 10px; border-radius: 999px; white-space: nowrap;
   background: linear-gradient(120deg, #5227ff, #ff9ffc); color: #fff; font-size: 12px; font-weight: 900; letter-spacing: .04em;
 }
@@ -38,18 +43,29 @@ html { scroll-padding-top: var(--news-h); }
 .news__list li { flex: none; display: flex; align-items: center; }
 .news__list li::after { content: '✦'; margin: 0 18px; color: var(--accent); opacity: .55; font-size: 10px; }
 .news__list a {
-  display: inline-flex; align-items: center; gap: 8px; height: var(--news-h);
+  display: inline-flex; align-items: center; gap: 8px; height: var(--news-row);
   color: #ddd8f5; text-decoration: none; white-space: nowrap; transition: color .2s;
 }
 .news__list a:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
 .news__list b { color: var(--accent-2); font-size: 12px; font-weight: 700; }
 
+/* 第一行橙红标签，第二行用网站的紫粉色 */
+.news__row:first-child .news__label { background: linear-gradient(120deg, #ff4d4d, #ff9a3d); }
+.news__row:first-child .news__label::before { background: #fff3b0; box-shadow: 0 0 0 3px rgba(255, 243, 176, .25); }
+/* 热榜：前面是名次，前三名高亮 */
+.news__list .news__rank {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 6px;
+  background: rgba(255, 255, 255, .1); color: #cfc9ea; font-size: 11px; font-family: 'Space Grotesk', sans-serif;
+}
+.news__list li:nth-child(-n + 3) .news__rank { background: linear-gradient(135deg, #ff4d4d, #ff9a3d); color: #fff; }
+
 @keyframes news-scroll { to { transform: translateX(-50%); } }
 @keyframes news-pulse { 50% { box-shadow: 0 0 0 6px rgba(92, 255, 157, 0); } }
 
 @media (max-width: 520px) {
-  :root:has(#news) { --news-h: 32px; }
-  .news { font-size: 13px; padding-left: 8px; gap: 8px; }
+  :root { --news-row: 28px; }
+  .news { font-size: 13px; }
+  .news { padding-left: 8px; column-gap: 8px; }
   .news__label { padding: 0 8px; }
 }
 @media (prefers-reduced-motion: reduce) {

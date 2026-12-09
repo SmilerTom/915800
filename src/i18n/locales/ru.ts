@@ -6,6 +6,7 @@ const ru: Messages = {
   'site.name': 'Playground',
   'lang.label': 'Язык',
   'news.label': 'Главное',
+  'news.hot': 'В тренде',
 
   'nav.home': 'Главная',
   'nav.fav': 'Избранное',

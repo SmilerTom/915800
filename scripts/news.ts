@@ -1,43 +1,46 @@
-// 抓各语言的最新热点新闻，写进 public/news.json —— 网站顶部的新闻跑马灯就用它。
+// 抓网站顶部两行跑马灯的内容，写进 public/news.json。每种语言两行，每行 10 条：
+//   简体中文  第一行今日头条热榜，第二行抖音热榜
+//   其他语言  第一行当地热搜（Google 趋势），第二行当地媒体要闻（RSS）
+// 每行配几个来源按顺序试，第一个抓到的就用（比如头条抓不到换百度热搜）；全都抓不到就沿用线上那一行，跑马灯不会空。
 //
 //   node scripts/news.ts      （或 npm run news）
 //
 // GitHub Actions 每 10 分钟跑一次（.github/workflows/deploy.yml）。之后构建时 prerender.ts
-// 把新闻写进每个静态页（搜索引擎不运行 JS 也能看到）；浏览器里 src/news.ts 每 10 分钟
+// 把内容写进每个静态页（搜索引擎不运行 JS 也能看到）；浏览器里 src/news.ts 每 10 分钟
 // 再拉一次 /news.json，页面一直开着也会换成最新的。
 //
-// * 每种语言配几个新闻网站公开的 RSS（要闻 / 头条 / 热门榜），只取标题和链接，点了跳到原文
-// * 某个源抓不到不影响别的源；一种语言整体不够 10 条时，用线上 news.json 里的旧新闻补上，跑马灯不会空
-// * 在 GitHub Actions 里给后面的步骤输出两个值：
-//     deploy  要不要构建部署。定时任务里新闻和线上一样、代码也没变时是 false，整个流程直接跳过
-//     code    代码变没变（要不要和线上逐页对比、通知搜索引擎）。定时任务只换了新闻时是 false
+// 只取标题和链接，点了跳到原网站。在 GitHub Actions 里给后面的步骤输出两个值：
+//   deploy  要不要构建部署。定时任务里内容和线上一样、代码也没变时是 false，整个流程直接跳过
+//   code    代码变没变（要不要和线上逐页对比、通知搜索引擎）。定时任务只换了新闻时是 false
 //
 // 需要 Node 22.18+（原生支持 TypeScript）
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import type { NewsFile, NewsItem } from '../src/news-markup.ts'
+import type { NewsFile, NewsItem, NewsList } from '../src/news-markup.ts'
 
 const SITE = 'https://915800.xyz'
 const OUT = join(import.meta.dirname, '..', 'public', 'news.json')
 
-/** 每种语言显示几条 */
-const PER_LANG = 10
-/** 比这更旧的不要（源坏了很久时，旧新闻最多留这么久） */
+/** 每行显示几条 */
+const PER_ROW = 10
+/** 比这更旧的新闻不要（源坏了很久时，旧新闻最多留这么久） */
 const MAX_AGE = 3 * 86_400_000
 const TIMEOUT = 15_000
 const UA = 'Mozilla/5.0 (compatible; NewsTicker/1.0; RSS reader)'
 
-interface Source {
+// ---------------------------------------------------------------- 来源
+
+interface Feed {
   name: string
   url: string
   /** 只要链接匹配的条目 */
   only?: RegExp
 }
 
-// 新闻来源。键是网站的语言代码（同 src/i18n），换源、加源只改这里。
-// 选源标准：综合要闻 / 头条 / 热门榜、更新勤、RSS 带发布时间、当地读者打得开。
-// 简体中文用中新网（国内都能打开）；同一个网站的几个频道 name 写一样，跑马灯上只显示网站名。
-const SOURCES: Record<string, Source[]> = {
+// 要闻 RSS（其他语言的第二行；简体中文只在头条、抖音、百度都抓不到时才用）。
+// 选源标准：综合要闻 / 头条、更新勤、RSS 带发布时间、当地读者打得开。
+// 同一个网站的几个频道 name 写一样，跑马灯上只显示网站名。
+const FEEDS: Record<string, Feed[]> = {
   zh: [
     { name: '中新网', url: 'https://www.chinanews.com.cn/rss/importnews.xml' }, // 要闻
     { name: '中新网', url: 'https://www.chinanews.com.cn/rss/world.xml' }, // 国际
@@ -87,6 +90,37 @@ const SOURCES: Record<string, Source[]> = {
     { name: 'ТАСС', url: 'https://tass.ru/rss/v2.xml' },
     { name: 'Lenta.ru', url: 'https://lenta.ru/rss' },
   ],
+}
+
+/** 一个来源：kind=hot 是热榜（按热度排，显示名次），news 是新闻（按时间排，显示网站名） */
+interface Provider {
+  kind: NewsList['kind']
+  name: string
+  get: (lang: string, live: NewsItem[]) => Promise<NewsItem[]>
+}
+
+const toutiao: Provider = { kind: 'hot', name: '今日头条', get: () => toutiaoHot() }
+const douyin: Provider = { kind: 'hot', name: '抖音', get: () => douyinHot() }
+const baidu: Provider = { kind: 'hot', name: '百度热搜', get: () => baiduHot() }
+const trends = (geo: string): Provider => ({ kind: 'hot', name: 'Google', get: () => googleTrends(geo) })
+const rss: Provider = { kind: 'news', name: 'RSS', get: (lang, live) => rssNews(lang, live) }
+
+// 每种语言的两行，每行按顺序试，第一个抓到的就用；同一种语言里一个来源只用一次（免得两行一模一样）。
+// 换源、调顺序只改这里。
+const ROWS: Record<string, Provider[][]> = {
+  zh: [
+    [toutiao, baidu, rss],
+    [douyin, baidu, rss],
+  ],
+  'zh-TW': [[trends('TW')], [rss]],
+  en: [[trends('US')], [rss]],
+  ja: [[trends('JP')], [rss]],
+  ko: [[trends('KR')], [rss]],
+  es: [[trends('ES')], [rss]],
+  pt: [[trends('BR')], [rss]],
+  fr: [[trends('FR')], [rss]],
+  de: [[trends('DE')], [rss]],
+  ru: [[trends('RU')], [rss]],
 }
 
 // ---------------------------------------------------------------- 解析 RSS / Atom
@@ -150,14 +184,15 @@ function linkOf(block: string): string {
 }
 
 const cut = (s: string, n = 100) => ([...s].length > n ? [...s].slice(0, n - 1).join('').trimEnd() + '…' : s)
+const isUrl = (u: string) => /^https?:\/\/[^\s"<>]+$/i.test(u)
 
-function parseFeed(xml: string, src: Source, now: number): NewsItem[] {
+function parseFeed(xml: string, src: Feed, now: number): NewsItem[] {
   const out: NewsItem[] = []
   for (const m of xml.matchAll(/<(item|entry)\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
     const block = m[2]
     const title = text(field(block, ['title']))
     const url = linkOf(block)
-    if (!title || !/^https?:\/\/[^\s"<>]+$/i.test(url)) continue
+    if (!title || !isUrl(url)) continue
     if (src.only && !src.only.test(url)) continue
     const ts = Date.parse(text(field(block, ['pubDate', 'dc:date', 'published', 'updated'])))
     const item: NewsItem = { title: cut(title), url, source: src.name }
@@ -181,35 +216,90 @@ function decodeBytes(buf: Uint8Array, contentType: string | null): string {
   }
 }
 
-async function fetchFeed(src: Source, now: number): Promise<NewsItem[]> {
-  const res = await fetch(src.url, {
-    headers: { 'user-agent': UA, accept: 'application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5' },
+async function get(url: string): Promise<Response> {
+  const res = await fetch(url, {
+    headers: { 'user-agent': UA, accept: 'application/rss+xml, application/atom+xml, application/xml;q=0.9, application/json;q=0.9, */*;q=0.5' },
     signal: AbortSignal.timeout(TIMEOUT),
   })
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
-  const xml = decodeBytes(new Uint8Array(await res.arrayBuffer()), res.headers.get('content-type'))
-  const items = parseFeed(xml, src, now)
+  return res
+}
+
+async function fetchFeed(src: Feed, now: number): Promise<NewsItem[]> {
+  const res = await get(src.url)
+  const items = parseFeed(decodeBytes(new Uint8Array(await res.arrayBuffer()), res.headers.get('content-type')), src, now)
   if (!items.length) throw new Error('没有解析出条目')
   return items
 }
 
-/** 线上正在用的 news.json（带时间戳绕过 CDN 缓存） */
-async function fetchLive(now: number): Promise<NewsFile | null> {
-  try {
-    const res = await fetch(`${SITE}/news.json?t=${now}`, { signal: AbortSignal.timeout(TIMEOUT) })
-    if (!res.ok) return null
-    const json = (await res.json()) as NewsFile
-    return json && typeof json.items === 'object' ? json : null
-  } catch {
-    return null
-  }
+// ---------------------------------------------------------------- 热榜
+
+/** 今日头条热榜（不含置顶那条，置顶在 fixed_top_data 里）。ClusterId 超出 JS 整数精度，用字符串版 */
+async function toutiaoHot(): Promise<NewsItem[]> {
+  const json = await (await get('https://www.toutiao.com/hot-event/hot-board/?origin=toutiao_pc')).json()
+  const list: { Title?: string; ClusterIdStr?: string; Url?: string }[] = json?.data ?? []
+  return list.flatMap(i => {
+    const id = i.ClusterIdStr ?? i.Url?.match(/\/trending\/(\d+)/)?.[1]
+    const title = i.Title?.trim()
+    return title && id ? [{ title: cut(title, 40), url: `https://www.toutiao.com/trending/${id}/`, source: '今日头条' }] : []
+  })
 }
 
-// ---------------------------------------------------------------- 选出每种语言的 10 条
+/** 抖音热榜（抖音网页“热榜”用的公开接口），链接到抖音里搜这个词 */
+async function douyinHot(): Promise<NewsItem[]> {
+  const json = await (await get('https://www.iesdouyin.com/web/api/v2/hotsearch/billboard/word/')).json()
+  const list: { word?: string }[] = json?.word_list ?? []
+  return list.flatMap(i => {
+    const word = i.word?.trim()
+    return word ? [{ title: cut(word, 40), url: `https://www.douyin.com/search/${encodeURIComponent(word)}`, source: '抖音' }] : []
+  })
+}
+
+/** 百度热搜实时榜（去掉置顶那条，只要真正在涨的） */
+async function baiduHot(): Promise<NewsItem[]> {
+  const json = await (await get('https://top.baidu.com/api/board?platform=wise&tab=realtime')).json()
+  const card = json?.data?.cards?.[0]?.content ?? []
+  const list: { word?: string; isTop?: boolean }[] = card[0]?.content ?? card
+  return list.flatMap(i => {
+    const word = i.word?.trim()
+    return word && !i.isTop ? [{ title: cut(word, 40), url: `https://www.baidu.com/s?wd=${encodeURIComponent(word)}`, source: '百度热搜' }] : []
+  })
+}
+
+/** “2000+” “5万+” “1.5K+” → 数字，用来把搜索量大的排前面 */
+function traffic(s: string): number {
+  const m = s.replace(/,/g, '').match(/([\d.]+)\s*([KkMm万]?)/)
+  if (!m) return 0
+  return parseFloat(m[1]) * ({ k: 1e3, m: 1e6, 万: 1e4 }[m[2].toLowerCase()] ?? 1)
+}
+
+/** Google 趋势：当地最近的热门搜索词，按搜索量排；链接直接到第一篇相关报道（原网站），报道标题放进悬停提示 */
+async function googleTrends(geo: string): Promise<NewsItem[]> {
+  const res = await get(`https://trends.google.com/trending/rss?geo=${geo}`)
+  const xml = decodeBytes(new Uint8Array(await res.arrayBuffer()), res.headers.get('content-type'))
+  return [...xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)]
+    .map(m => {
+      const b = m[1]
+      const term = text(field(b, ['title']))
+      const news = text(field(b, ['ht:news_item_url']))
+      const item: NewsItem = {
+        title: cut(term, 40),
+        url: isUrl(news) ? news : `https://www.google.com/search?q=${encodeURIComponent(term)}`,
+        source: 'Google',
+      }
+      const desc = text(field(b, ['ht:news_item_title']))
+      if (desc) item.desc = cut(desc, 120)
+      return { item, n: traffic(text(field(b, ['ht:approx_traffic']))) }
+    })
+    .filter(x => x.item.title)
+    .sort((a, b) => b.n - a.n)
+    .map(x => x.item)
+}
+
+// ---------------------------------------------------------------- 要闻 RSS
 
 /** 每条新闻来自哪个 RSS（同一网站的几个频道各算各的配额） */
 const feedOf = new WeakMap<NewsItem, string>()
-
 const newestFirst = (a: NewsItem, b: NewsItem) => (b.time ?? '').localeCompare(a.time ?? '')
 
 /** 去重、去掉太旧的、按时间排；每个 RSS 最多占几条，免得一个更新特别勤的源把别的挤掉 */
@@ -225,23 +315,86 @@ function pick(items: NewsItem[], now: number): NewsItem[] {
       return true
     })
   const feed = (i: NewsItem) => feedOf.get(i) ?? i.source
-  const cap = Math.ceil(PER_LANG / Math.max(1, new Set(pool.map(feed)).size)) + 1
+  const cap = Math.ceil(PER_ROW / Math.max(1, new Set(pool.map(feed)).size)) + 1
   const out: NewsItem[] = []
   const count = new Map<string, number>()
   for (const i of pool) {
-    if (out.length >= PER_LANG) break
+    if (out.length >= PER_ROW) break
     const c = count.get(feed(i)) ?? 0
     if (c < cap) out.push(i), count.set(feed(i), c + 1)
   }
   // 某个源条目不够时，用别的源补满
   for (const i of pool) {
-    if (out.length >= PER_LANG) break
+    if (out.length >= PER_ROW) break
     if (!out.includes(i)) out.push(i)
   }
   return out.sort(newestFirst)
 }
 
+/** 一种语言的几个要闻 RSS 合在一起选 10 条；不够 10 条时拿线上那一行的旧新闻补 */
+async function rssNews(lang: string, live: NewsItem[]): Promise<NewsItem[]> {
+  const now = Date.now()
+  const results = await Promise.all(
+    (FEEDS[lang] ?? []).map(f => fetchFeed(f, now).then(items => ({ f, items, err: '' }), (e: Error) => ({ f, items: [] as NewsItem[], err: why(e) }))),
+  )
+  const failed = results.filter(r => r.err).map(r => `${r.f.name} ✗ ${r.err}`)
+  if (failed.length) console.log(`      ${lang} 要闻源：${failed.join(' · ')}`)
+  const got = results.flatMap(r => r.items)
+  const items = pick(got, now)
+  return items.length < PER_ROW && got.length ? pick([...got, ...live], now) : items
+}
+
 // ---------------------------------------------------------------- 主流程
+
+const why = (e: unknown) => ((e as Error).name === 'TimeoutError' ? '超时' : (e as Error).message)
+
+/** 线上正在用的 news.json（带时间戳绕过 CDN 缓存） */
+async function fetchLive(now: number): Promise<NewsFile | null> {
+  try {
+    const res = await fetch(`${SITE}/news.json?t=${now}`, { signal: AbortSignal.timeout(TIMEOUT) })
+    if (!res.ok) return null
+    const json = (await res.json()) as NewsFile
+    return json && typeof json === 'object' ? json : null
+  } catch {
+    return null
+  }
+}
+
+/** 一种语言的几行：每行按顺序试来源，都不行就沿用线上同一位置、同一类的那一行 */
+async function buildRows(lang: string, liveRows: NewsList[]): Promise<{ rows: NewsList[]; fresh: number; log: string[] }> {
+  const used = new Set<string>()
+  const rows: NewsList[] = []
+  const log: string[] = []
+  let fresh = 0
+  for (const [i, providers] of ROWS[lang].entries()) {
+    const tried: string[] = []
+    let row: NewsList | null = null
+    for (const p of providers) {
+      if (used.has(p.name)) continue
+      const old = liveRows[i]?.kind === p.kind ? liveRows[i].items : []
+      try {
+        const items = (await p.get(lang, old)).slice(0, PER_ROW)
+        if (items.length) {
+          row = { kind: p.kind, source: p.name, items }
+          used.add(p.name)
+          fresh += items.length
+          tried.push(`${p.name} ${items.length}`)
+          break
+        }
+        tried.push(`${p.name} ✗ 空`)
+      } catch (e) {
+        tried.push(`${p.name} ✗ ${why(e)}`)
+      }
+    }
+    if (!row && liveRows[i]?.items.length) {
+      row = liveRows[i]
+      tried.push('沿用线上')
+    }
+    if (row) rows.push(row)
+    log.push(`第${i + 1}行 ${row ? `${row.items.length} 条` : '没有'}：${tried.join(' → ')}`)
+  }
+  return { rows, fresh, log }
+}
 
 function output(values: Record<string, boolean>) {
   const line = Object.entries(values).map(([k, v]) => `${k}=${v}`).join('\n') + '\n'
@@ -253,42 +406,32 @@ async function main() {
   const now = Date.now()
   const event = process.env.GITHUB_EVENT_NAME ?? 'local'
   const rev = process.env.GITHUB_SHA ?? 'local'
-  const langs = Object.keys(SOURCES)
+  const langs = Object.keys(ROWS)
 
-  const [live, results] = await Promise.all([
-    fetchLive(now),
-    Promise.all(langs.map(l => Promise.all(SOURCES[l].map(s => fetchFeed(s, now).then(
-      items => ({ src: s, items, error: '' }),
-      (e: Error) => ({ src: s, items: [] as NewsItem[], error: e.name === 'TimeoutError' ? '超时' : e.message }),
-    ))))),
-  ])
+  const live = await fetchLive(now)
   console.log(`线上 news.json：${live ? `${live.updated}（${live.rev}）` : '没有'}`)
+  const built = await Promise.all(langs.map(l => buildRows(l, live?.rows?.[l] ?? [])))
 
-  const file: NewsFile = { updated: new Date(now).toISOString(), rev, items: {} }
+  const file: NewsFile = { updated: new Date(now).toISOString(), rev, rows: {} }
   let fresh = 0
   langs.forEach((l, i) => {
-    const got = results[i].flatMap(r => r.items)
-    let items = pick(got, now)
-    const usedLive = items.length < PER_LANG && !!live?.items[l]?.length
-    if (usedLive) items = pick([...got, ...live!.items[l]], now)
-    fresh += got.length
-    file.items[l] = items
-    const detail = results[i].map(r => `${r.src.name} ${r.error ? `✗ ${r.error}` : r.items.length}`).join(' · ')
-    console.log(`${l.padEnd(5)} ${String(items.length).padStart(2)} 条${usedLive ? '（含线上旧新闻）' : ''}  ${detail}`)
+    file.rows[l] = built[i].rows
+    fresh += built[i].fresh
+    built[i].log.forEach((s, j) => console.log(`${(j ? '' : l).padEnd(6)}${s}`))
   })
 
   mkdirSync(dirname(OUT), { recursive: true })
   writeFileSync(OUT, JSON.stringify(file))
   console.log(`写入 ${OUT}`)
 
-  const sameItems = !!live && JSON.stringify(live.items) === JSON.stringify(file.items)
+  const same = !!live && JSON.stringify(live.rows) === JSON.stringify(file.rows)
   const code = event !== 'schedule' || live?.rev !== rev
-  // 定时任务：新闻没变或者一条都没抓到（网络坏了），代码也没变 → 不用部署
-  output({ deploy: code || (!sameItems && fresh > 0), code })
+  // 定时任务：内容没变或者一条都没抓到（网络坏了），代码也没变 → 不用部署
+  output({ deploy: code || (!same && fresh > 0), code })
 }
 
 main().catch(e => {
-  // 抓新闻出任何问题都不能挡住正常部署：输出 deploy=true，构建时没有 news.json 就不显示跑马灯
+  // 抓取出任何问题都不能挡住正常部署：输出 deploy=true，构建时没有 news.json 就不显示跑马灯
   console.error('news 出错：', e)
   output({ deploy: process.env.GITHUB_EVENT_NAME !== 'schedule', code: true })
 })

@@ -5,7 +5,8 @@ const zhTW: Messages = {
   'site.desc': '915800 遊樂場：免安裝、打開就玩的原創網頁小遊戲合集，手機電腦都能玩。',
   'site.name': '遊樂場',
   'lang.label': '語言',
-  'news.label': '熱點',
+  'news.label': '新聞',
+  'news.hot': '熱搜',
 
   'nav.home': '首頁',
   'nav.fav': '收藏',

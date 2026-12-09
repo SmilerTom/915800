@@ -6,6 +6,7 @@ const pt: Messages = {
   'site.name': 'Playground',
   'lang.label': 'Idioma',
   'news.label': 'Destaques',
+  'news.hot': 'Em alta',
 
   'nav.home': 'Início',
   'nav.fav': 'Favoritos',

@@ -4,7 +4,8 @@ const zh = {
   'site.desc': '915800 游乐场：免安装、打开就玩的原创网页小游戏合集，手机电脑都能玩。',
   'site.name': '游乐场',
   'lang.label': '语言',
-  'news.label': '热点',
+  'news.label': '新闻',
+  'news.hot': '热搜',
 
   'nav.home': '首页',
   'nav.fav': '收藏',

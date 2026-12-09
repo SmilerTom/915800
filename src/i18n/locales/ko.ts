@@ -6,6 +6,7 @@ const ko: Messages = {
   'site.name': '놀이터',
   'lang.label': '언어',
   'news.label': '주요 뉴스',
+  'news.hot': '급상승',
 
   'nav.home': '홈',
   'nav.fav': '즐겨찾기',

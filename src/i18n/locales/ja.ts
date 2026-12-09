@@ -6,6 +6,7 @@ const ja: Messages = {
   'site.name': 'プレイグラウンド',
   'lang.label': '言語',
   'news.label': '注目ニュース',
+  'news.hot': '急上昇',
 
   'nav.home': 'ホーム',
   'nav.fav': 'お気に入り',
