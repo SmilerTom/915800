@@ -13,7 +13,7 @@
   --num:"DIN Alternate","Bahnschrift","Arial Narrow",system-ui,sans-serif;
   color-scheme:dark;
 }
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0}
 body{background:#071009;color:var(--fg);font-family:var(--body);overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
@@ -32,10 +32,10 @@ body{background:#071009;color:var(--fg);font-family:var(--body);overflow:hidden;
 /* 进球：屏幕中间一条紧凑横幅；其他小事件：比分牌下方的小标签。不用大模糊阴影（手机浏览器会画成灰色大块） */
 .toast{position:fixed;left:50%;top:30%;transform:translateX(-50%);pointer-events:none;visibility:hidden}
 .toast.on{visibility:visible}
-.toast .box{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 26px 12px;border-radius:16px;background:rgba(6,14,10,.78);border:1px solid rgba(255,211,77,.45);white-space:nowrap;animation:pop .35s cubic-bezier(.2,1.5,.4,1)}
-.toast .big{font-weight:900;font-size:clamp(34px,10vw,64px);line-height:1.05;letter-spacing:.06em}
-.toast .sub{font-size:14px;font-weight:700;color:#d9e6dc}
-.chip{position:fixed;left:50%;top:calc(84px + env(safe-area-inset-top,0px));transform:translateX(-50%);pointer-events:none;padding:5px 14px;border-radius:999px;background:rgba(6,14,10,.8);font-size:14px;font-weight:800;white-space:nowrap;visibility:hidden}
+.toast .box{display:flex;flex-direction:column;align-items:center;gap:2px;white-space:nowrap;background:none;animation:pop .35s cubic-bezier(.2,1.5,.4,1)}
+.toast .big{font-weight:900;font-size:clamp(34px,10vw,64px);line-height:1.05;letter-spacing:.06em;-webkit-text-stroke:2px rgba(0,0,0,.6);paint-order:stroke fill;text-shadow:0 3px 0 rgba(0,0,0,.45)}
+.toast .sub{font-size:15px;font-weight:800;color:#fff;text-shadow:0 1px 0 #000,0 -1px 0 #000,1px 0 0 #000,-1px 0 0 #000}
+.chip{position:fixed;left:50%;top:calc(84px + env(safe-area-inset-top,0px));transform:translateX(-50%);pointer-events:none;font-size:15px;font-weight:800;white-space:nowrap;visibility:hidden;background:none;text-shadow:0 1px 0 #000,0 -1px 0 #000,1px 0 0 #000,-1px 0 0 #000}
 .chip.on{visibility:visible;animation:chipPop .25s ease-out}
 @keyframes chipPop{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
 @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -166,6 +166,9 @@ function resize() {
   camera.aspect = w / h; camera.fov = w < h ? 62 : 46; camera.updateProjectionMatrix();
 }
 addEventListener("resize", resize);
+// 长按射门键时不要弹系统菜单、放大镜或选中文字
+addEventListener("contextmenu", e => e.preventDefault());
+addEventListener("selectstart", e => e.preventDefault());
 
 scene.add(new THREE.HemisphereLight(0xe4f0ff, 0x2a4a2a, 1.1));
 const sun = new THREE.DirectionalLight(0xfff4e0, 2.0);
@@ -439,8 +442,8 @@ const S = {
 function setDiff() {
   const L = S.level;
   S.diff = [
-    { speed: 1.0, tackle: 0.5, gkReact: 0.16, gkSpeed: 6.8, err: 0.6, shoot: 0.45, reach: 1.7 },
-    { speed: Math.min(1.06, 0.88 + L * 0.025), tackle: Math.min(0.55, 0.22 + L * 0.035), gkReact: Math.max(0.12, 0.42 - L * 0.022), gkSpeed: Math.min(7.5, 4.0 + L * 0.28), err: Math.max(0.4, 1.6 - L * 0.08), shoot: Math.min(0.55, 0.22 + L * 0.03), reach: Math.min(1.7, 1.2 + L * 0.05) },
+    { speed: 1.0, tackle: 0.55, gkReact: 0.12, gkSpeed: 7.2, err: 0.6, shoot: 0.45, reach: 1.9 },
+    { speed: Math.min(1.02, 0.74 + L * 0.03), tackle: Math.min(0.45, 0.08 + L * 0.03), gkReact: Math.max(0.14, 0.5 - L * 0.025), gkSpeed: Math.min(7.2, 3.6 + L * 0.28), err: Math.max(0.45, 1.8 - L * 0.09), shoot: Math.min(0.5, 0.15 + L * 0.03), reach: Math.min(1.6, 1.0 + L * 0.05) },
   ];
 }
 setDiff();
@@ -524,14 +527,15 @@ function shoot(p, power, side) {
     const k = gkOf(1 - p.team), ks = Math.sign(k.pos.x - ball.pos.x * .3);
     ax = (Math.abs(k.pos.x) > .15 ? -ks : Math.abs(p.pos.x) > 1.5 ? -Math.sign(p.pos.x) : (Math.random() < .5 ? -1 : 1)) * (GW - .75);
   }
-  const err = p.team === 0 && p === S.ctrl ? .35 : S.diff[p.team].err;
+  const me = p.team === 0 && p === S.ctrl;
+  const err = me ? .2 : S.diff[p.team].err;
   ax += gauss() * (err + Math.max(0, power - .88) * 6);
   const from = ball.pos.clone(); from.y = BR;
   const h = new V3(ax - from.x, 0, gz - from.z); const dist = h.length(); h.normalize();
   const sp = 13 + power * 17;
   const t = dist / sp;
   // 想让球在门前的高度：力量越大越高，太大就飞了
-  let wantH = .25 + power * 1.7 + Math.max(0, power - .9) * 6 + gauss() * .15;
+  let wantH = .25 + power * 1.5 + Math.max(0, power - .92) * (me ? 3 : 6) + gauss() * (me ? .08 : .15);
   let vy = (wantH - BR + 4.9 * t * t) / t; vy = clamp(vy, 0, 10);
   release(p);
   ball.vel.set(h.x * sp, vy, h.z * sp);
@@ -614,7 +618,7 @@ function aiField(p, dt) {
     const o = ball.owner;
     if (o && o.team !== p.team && d < 1.05 && p.tackleCD <= 0) {
       p.tackleCD = .7 + Math.random() * .6;
-      let chance = o.protect > 0 ? 0 : D.tackle; if (o === S.ctrl) chance *= input.sprint ? .7 : .85;
+      let chance = o.protect > 0 ? 0 : D.tackle; if (o === S.ctrl) chance *= input.sprint ? .6 : .75;
       if (Math.random() < chance) steal(o, p, Math.random() < .55);
     }
     return;
@@ -791,7 +795,8 @@ function possession() {
   }
   if (!best) return;
   if (best.role === "gk") {
-    const catchP = sp < 14 ? 1 : sp < 20 ? .7 : .45;
+    let catchP = sp < 14 ? 1 : sp < 20 ? .7 : .45;
+    if (best.team === 1) catchP *= Math.min(1, .55 + S.level * .05);
     if (Math.random() < catchP) { ball.owner = best; ball.last = best.team; best.hold = 0; sfx.tackle(); if (S.shotTeam === 1 - best.team && S.shotClock < 2) chip(best.team === 0 ? "门将好扑！" : "被门将没收", best.team === 0 ? "#5CF08A" : "#8fe3ff"); }
     else { const sg = Math.sign(ownZ(best.team)); ball.vel.set(Math.sign(ball.pos.x - best.pos.x || 1) * rand(3, 6), rand(2, 4), -sg * Math.abs(ball.vel.z) * .3); best.cd = .5; ball.last = best.team; sfx.tackle(); chip("扑救！", "#8fe3ff") }
     S.shotClock = 9; return;
@@ -854,9 +859,9 @@ function update(dt) {
   for (const p of players) {
     if (S.state === "goal") { p.want.set(0, 0, 0); continue }
     if (p === S.ctrl) {
-      let sp = 6.5;
+      let sp = 6.8;
       const moving = Math.hypot(input.x, input.z) > .1;
-      if (input.sprint && moving && S.stamina > .02) { sp = 8.6; S.stamina = Math.max(0, S.stamina - dt * .24) } else S.stamina = Math.min(1, S.stamina + dt * .18);
+      if (input.sprint && moving && S.stamina > .02) { sp = 8.8; S.stamina = Math.max(0, S.stamina - dt * .24) } else S.stamina = Math.min(1, S.stamina + dt * .18);
       if (hasBall(p)) sp *= .93;
       if (S.charging) sp *= .85;
       p.want.set(input.x * sp, 0, input.z * sp);
