@@ -29,6 +29,8 @@ export interface Game {
   cover?: Component
   /** 排行榜按什么排：比如 { label: '累计捏爆', unit: '个' } */
   board?: { label: string; unit: string }
+  /** 全屏画布游戏：播放器铺满整个窗口，不限制在 960px 宽 */
+  wide?: boolean
   /** 图标的渐变色 */
   colors: [string, string]
   tags: Tag[]

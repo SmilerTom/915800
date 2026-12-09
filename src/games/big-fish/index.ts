@@ -11,6 +11,7 @@ const meta: GameMeta = {
   colors: ['#3ee0cf', '#1b4f80'],
   board: { label: '最高分', unit: '' },
   tags: ['action'],
+  wide: true,
   status: 'ready',
   load: () => import('./BigFish.vue'),
   plays: 0,

@@ -31,7 +31,7 @@ watch(playable, on => (document.documentElement.style.overflow = on ? 'hidden' :
 <template>
   <Transition name="modal">
     <!-- 可玩：全屏游戏 -->
-    <div v-if="game && playable" class="player" role="dialog" aria-modal="true" :aria-label="game.title">
+    <div v-if="game && playable" class="player" :class="{ 'player--wide': game.wide }" role="dialog" aria-modal="true" :aria-label="game.title">
       <header class="player__bar">
         <button type="button" class="player__btn" :aria-label="t('player.back')" @click="close"><ArrowLeft :size="18" /><span class="player__label">{{ t('player.back') }}</span></button>
         <span class="player__title"><GameIcon :game="game" :size="30" /> <span class="player__name">{{ game.title }}</span></span>
@@ -107,6 +107,7 @@ watch(playable, on => (document.documentElement.style.overflow = on ? 'hidden' :
 .player__btn { white-space: nowrap; flex: none; }
 @media (max-width: 480px) { .player__label { display: none; } }
 .player__stage { position: relative; flex: 1; min-height: 0; width: min(960px, 100%); margin: 0 auto; }
+.player--wide .player__bar, .player--wide .player__stage { width: 100%; }
 
 /* ---------- 开发中卡片 ---------- */
 .modal {
