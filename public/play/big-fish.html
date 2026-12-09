@@ -162,7 +162,7 @@ button{font:inherit;color:inherit}
       <h1 class="title">大鱼吃小鱼<span>从鱼苗长成海洋之王</span></h1>
       <p class="lede">你是一尾刚孵化的斗鱼。吞掉比你小的鱼就会长大，长大了就能去吃更大的猎物。小心那些比你大的家伙，还有漂在水里的水母。</p>
       <div class="keys">
-        <span class="key"><b>鼠标 / 手指</b> 引导游动</span>
+        <span class="key"><b>鼠标 / 拖动手指</b> 控制方向</span>
         <span class="key"><b>按住左键 / 空格</b> 冲刺</span>
         <span class="key"><b>P / Esc</b> 暂停</span>
       </div>
@@ -232,7 +232,7 @@ const SPECIES = {
   barracuda:{ name:'梭鱼',     min:70, max:170, speed:2.15, h:9.5, tail:'fork', tailSize:1.9, colors:['#4d6474','#a6bac7','#eef3f6'], counter:true, pattern:'bars', scale:2.3, iris:'#e6e2c0', fin:'#6e8596', pointy:true, predator:true, value:1.5, depth:[.15,.7] },
   sword:    { name:'旗鱼',     min:110,max:240, speed:2.3,  h:13, tail:'crescent', tailSize:2.1, colors:['#0f2d5c','#3a6db0','#dfe9f2'], counter:true, pattern:'sail', smooth:true, fin:'#2c5a9a', dorsal:'sail', pointy:true, bill:true, predator:true, value:1.6, depth:[.05,.55] },
   shark:    { name:'大白鲨',   min:150,max:380, speed:1.95, h:15, tail:'shark', tailSize:1.5, colors:['#4b6072','#7a8fa0','#f1f4f6'], counter:true, fin:'#55697b', dorsal:'shark', pect:'shark', pointy:true, smooth:true, eye:'dark', gills:true, predator:true, value:1.8, depth:[.1,.8] },
-  whale:    { name:'鲸鲨',     min:270,max:560, speed:1.25, h:16, tail:'shark', tailSize:1.5, colors:['#283c5a','#3d5980','#dde6ee'], counter:true, pattern:'whale', smooth:true, fin:'#32496b', dorsal:'shark', pect:'shark', eye:'dark', gills:true, predator:true, value:2, depth:[.15,.75] },
+  whale:    { name:'鲸鲨',     min:270,max:560, speed:1.25, h:16, tail:'shark', tailSize:1.5, colors:['#283c5a','#3d5980','#dde6ee'], counter:true, pattern:'whale', smooth:true, fin:'#32496b', dorsal:'shark', pect:'shark', eye:'dark', gills:true, value:2, depth:[.15,.75] },
   jelly:    { name:'水母',     min:30, max:84,  speed:.45,  special:'jelly', hazard:true, value:1.2, depth:[.1,.8] },
 };
 const PLAYER_SP = { key:'player', name:'你', special:'player', h:19, colors:['#ff7a3d','#ffad4d','#ffe6ad'] };
@@ -244,6 +244,11 @@ const STAGES = [
   { s:28,  n:'鱼苗' }, { s:40, n:'小鱼' }, { s:62, n:'少年鱼' }, { s:95, n:'礁石猎手' },
   { s:150, n:'远洋掠食者' }, { s:240, n:'深海霸主' }, { s:380, n:'海洋之王' },
 ];
+// difficulty rules: eat anything a bit smaller, only clearly bigger fish can bite
+const EAT_RATIO = 1.05, BITE_RATIO = 1.15, JELLY_RATIO = 1.6;
+const canEatFish = (P, f) => P.size >= f.size * (f.sp.hazard ? JELLY_RATIO : EAT_RATIO);
+const isThreat = (P, f) => !f.sp.hazard && f.size >= P.size * BITE_RATIO;
+let playT = 0; // seconds into the current run; threats ease in over the first minute and a half
 const cm = s => s * 0.45; // 1px of game length ≈ 0.45cm
 const fmtLen = s => { const c = cm(s); return c >= 100 ? (c / 100).toFixed(2) + ' 米' : c.toFixed(1) + ' 厘米'; };
 
@@ -800,7 +805,8 @@ function viewRect(m = 0){ const hw = VW / 2 / cam.z + m, hh = VH / 2 / cam.z + m
 function spawnOne(anywhere){
   const P = player ? player.size : 60;
   let t, r = Math.random();
-  if (r < .58) t = P * rand(.28, .85); else if (r < .8) t = P * rand(.85, 1.25); else t = P * rand(1.3, 2.7);
+  const threatP = player ? lerp(.06, .15, clamp(playT / 90, 0, 1)) : .16;
+  if (r < .85 - threatP) t = P * rand(.3, .9); else if (r < 1 - threatP) t = P * rand(.9, 1.12); else t = P * rand(1.3, 2.6);
   t = Math.max(10, t);
   let key = speciesFor(t);
   const jellies = fishes.filter(f => f.key === 'jelly').length;
@@ -915,7 +921,7 @@ function toast(t1, t2 = '', ms = 1800){ const el = $('toast'); el.querySelector(
 function startGame(){
   SFX.init();
   fishes = []; parts = []; texts = []; bubbles = [];
-  player = newPlayer(); score = 0; eaten = 0; lives = 3; maxSize = 28; combo = 0; comboT = 0; stageIdx = 0; elapsed = 0; hudCache = {};
+  player = newPlayer(); playT = 0; score = 0; eaten = 0; lives = 3; maxSize = 28; combo = 0; comboT = 0; stageIdx = 0; elapsed = 0; hudCache = {};
   cam.x = player.x; cam.y = player.y; cam.z = targetZoom();
   populate(72, true);
   state = 'play'; paused = false;
@@ -945,12 +951,13 @@ function setPause(p){
   paused = p; $('pauseMenu').hidden = !p; document.body.classList.toggle('playing', !p);
   if (SFX.ac){ p ? SFX.ac.suspend() : SFX.ac.resume(); }
 }
-function hurtPlayer(by){
+function hurtPlayer(by, biter){
   const P = player;
   lives--; renderLives(); SFX.hurt(); cam.shake = REDUCED ? 0 : 14;
   burst(P.x, P.y, 26, ['#ffb05c', '#ff7a59', '#ffe2a8', '#fff'], 220, 4);
   if (lives <= 0){ killer = by; P.dead = true; endGame(); return; }
-  P.invuln = 2.6; P.size = Math.max(28, P.size * .9); P.r = P.size * .3;
+  P.invuln = 4; P.size = Math.max(28, P.size * .95); P.r = P.size * .3;
+  for (const f of fishes) if (f === biter || f.mode === 'chase' || Math.hypot(f.x - P.x, f.y - P.y) < 1000){ f.rest = rand(7, 10); f.modeT = 0; }
   toast(`被${by}咬了一口`, `还剩 ${lives} 条命`, 1600);
 }
 // Eating is animated: the eater lunges with its mouth wide open, the prey is sucked into the mouth while it
@@ -993,7 +1000,7 @@ function creditEat(f){
   const mult = 1 + Math.min(combo - 1, 8) * .25;
   const pts = Math.max(1, Math.round(f.size * (sp.value || 1) * mult));
   score += pts;
-  P.size = Math.sqrt(P.size * P.size + f.size * f.size * .2); P.r = P.size * .3; maxSize = Math.max(maxSize, P.size);
+  P.size = Math.sqrt(P.size * P.size + f.size * f.size * .28); P.r = P.size * .3; maxSize = Math.max(maxSize, P.size);
   SFX.eat(f.size);
   if (f.size > P.size * .45 && !REDUCED) cam.shake = Math.max(cam.shake, 4);
   const [mx, my] = mouthPos(P);
@@ -1053,16 +1060,18 @@ function updateFish(f, dt){
   let spd = base * .55, mode = 'wander';
   f.modeT -= dt;
   if (P){
-    const dx = P.x - f.x, dy = P.y - f.y, d = Math.hypot(dx, dy), sense = 240 + f.size * 1.3;
-    const bigger = f.size >= P.size * 1.12, smaller = P.size >= f.size * 1.12;
+    const dx = P.x - f.x, dy = P.y - f.y, d = Math.hypot(dx, dy), playerSpd = 150 + P.size * .55;
+    const hunter = sp.predator && isThreat(P, f), prey = canEatFish(P, f);
     if (f.rest > 0) f.rest -= dt;
-    if (bigger && P.invuln <= 0 && f.rest <= 0 && d < sense * (sp.predator ? 1.25 : .7)){
-      if (f.mode !== 'chase') f.modeT = rand(3.5, 5.5);
+    if (hunter && P.invuln <= 0 && f.rest <= 0 && playT > 6 && d < 170 + f.size * .7 + P.size * .5){
+      if (f.mode !== 'chase') f.modeT = rand(2, 3);
       mode = 'chase';
-      if (f.modeT <= 0){ mode = 'wander'; f.rest = rand(2, 3.5); }
-    } else if (smaller && d < sense * .85){ mode = 'flee'; }
-    if (mode === 'chase'){ spd = base * 1.28; steer(f, dx + P.vx * .35, dy + P.vy * .35, spd, dt, 2.4); }
-    else if (mode === 'flee'){ spd = base * 1.4; steer(f, -dx, -dy * 1.2, spd, dt, 3.5); }
+      if (f.modeT <= 0){ mode = 'wander'; f.rest = rand(3.5, 5.5); }
+    } else if (prey && d < 110 + P.size * 1.1){ mode = 'flee'; }
+    if (mode !== 'flee') f.fleeT = Math.max(0, (f.fleeT || 0) - dt * .5);
+    // chasers never outswim you; fleeing prey tires and stays slower than you
+    if (mode === 'chase'){ spd = Math.min(base * 1.2, playerSpd * .74); steer(f, dx + P.vx * .2, dy + P.vy * .2, spd, dt, 2); }
+    else if (mode === 'flee'){ f.fleeT = (f.fleeT || 0) + dt; spd = Math.min(base * (1.25 - Math.min(.5, f.fleeT * .18)), playerSpd * .72); steer(f, -dx, -dy * 1.2, spd, dt, 2.6); }
   }
   if (mode === 'wander' && sp.predator){
     f.preyT -= dt;
@@ -1116,16 +1125,17 @@ function updatePlayer(dt){
   const P = player;
   P.invuln = Math.max(0, P.invuln - dt); P.stun = Math.max(0, P.stun - dt); 
   const wantDash = (input.dash || input.touchDash) && P.stun <= 0;
-  if (wantDash && P.energy > .04){ if (!P.dashing){ P.dashing = true; SFX.dash(); } P.energy = Math.max(0, P.energy - dt * .55); }
-  else { P.dashing = false; P.energy = Math.min(1, P.energy + dt * .2); }
+  if (wantDash && P.energy > .04){ if (!P.dashing){ P.dashing = true; SFX.dash(); } P.energy = Math.max(0, P.energy - dt * .42); }
+  else { P.dashing = false; P.energy = Math.min(1, P.energy + dt * .3); }
   const maxSpd = (150 + P.size * .55) * (P.dashing ? 1.8 : 1) * (P.stun > 0 ? .35 : 1);
   let dx = 0, dy = 0, mag = 0;
   const k = input.keys;
   const kx = (k.ArrowRight || k.KeyD ? 1 : 0) - (k.ArrowLeft || k.KeyA ? 1 : 0), ky = (k.ArrowDown || k.KeyS ? 1 : 0) - (k.ArrowUp || k.KeyW ? 1 : 0);
   if (kx || ky){ input.mode = 'keys'; dx = kx; dy = ky; mag = 1; }
+  else if (input.joy){ const j = input.joy; dx = j.x - j.ox; dy = j.y - j.oy; mag = clamp((Math.hypot(dx, dy) - 6) / 48, 0, 1); }
   else if (input.mode === 'pointer' && input.has){
     const wx = (input.sx - VW / 2) / cam.z + cam.x, wy = (input.sy - VH / 2) / cam.z + cam.y;
-    dx = wx - P.x; dy = wy - P.y; const d = Math.hypot(dx, dy); mag = clamp((d - P.size * .15) / (110 / cam.z * .6 + 40), 0, 1);
+    dx = wx - P.x; dy = wy - P.y; const d = Math.hypot(dx, dy); mag = clamp((d - P.size * .08) / (18 + P.size * .35), 0, 1);
   }
   const d = Math.hypot(dx, dy) || 1;
   const tvx = dx / d * maxSpd * mag, tvy = dy / d * maxSpd * mag, kk = Math.min(1, dt * (P.dashing ? 6 : 4.2));
@@ -1139,7 +1149,7 @@ function updatePlayer(dt){
   let open = 0;
   for (const f of fishes){
     if (f.dead || f.eatenBy) continue;
-    if (f.sp.hazard ? P.size < f.size * 2.2 : P.size < f.size * 1.12) continue;
+    if (!canEatFish(P, f)) continue;
     const dx = f.x - P.x, dy = f.y - P.y, R = P.size * 1.4 + f.size;
     if (Math.abs(dx) > R || Math.abs(dy) > R || dx * (P.face >= 0 ? 1 : -1) < -P.size * .1) continue;
     open = Math.max(open, clamp(1.35 - Math.hypot(dx, dy) / R, 0, 1));
@@ -1147,20 +1157,29 @@ function updatePlayer(dt){
   P.mouthT = Math.min(1, open * 1.3);
   mouthUpdate(P, dt);
   // interactions
+  const [pmx, pmy] = mouthPos(P);
   for (const f of fishes){
     if (f.dead || f.eatenBy || f.alpha < .6) continue;
     const dd = Math.hypot(f.x - P.x, f.y - P.y);
-    const [pmx, pmy] = mouthPos(P), canEat = f.sp.hazard ? P.size >= f.size * 2.2 : P.size >= f.size * 1.12;
-    const inMouth = canEat && Math.hypot(f.x - pmx, f.y - pmy) < f.r + P.size * .3;
+    if (dd > P.size + f.size) continue;
+    if (isThreat(P, f)){
+      // only the jaws bite: brushing a big fish's body or tail is safe
+      const [fmx, fmy] = mouthPos(f);
+      if (P.invuln <= 0 && Math.hypot(P.x - fmx, P.y - fmy) < P.r * .9 + f.size * .14){
+        f.vx *= .3; f.mouth = .1; f.chomp = 1; f.gulp = .7; hurtPlayer(f.sp.name, f); if (P.dead) return;
+      }
+      continue;
+    }
+    const edible = canEatFish(P, f);
+    const inMouth = edible && Math.hypot(f.x - pmx, f.y - pmy) < f.r + P.size * .32;
     if (!inMouth && dd > (P.r + f.r) * 1.05) continue;
     if (f.sp.hazard){
-      if (P.size >= f.size * 2.2){ startEat(P, f); }
+      if (edible){ startEat(P, f); }
       else if (P.invuln <= 0){
-        P.stun = 1; P.invuln = 1.4; P.size = Math.max(26, P.size * .94); P.r = P.size * .3; SFX.sting(); cam.shake = REDUCED ? 0 : 6;
-        burst(P.x, P.y, 14, ['#ffc8f0', '#d9b8ff'], 120, 2.5); toast('被水母蜇了', '晕了一下，体型变小了', 1400);
+        P.stun = .6; P.invuln = 1.6; P.size = Math.max(26, P.size * .97); P.r = P.size * .3; SFX.sting(); cam.shake = REDUCED ? 0 : 5;
+        burst(P.x, P.y, 14, ['#ffc8f0', '#d9b8ff'], 120, 2.5); toast('被水母蜇了', `长到 ${fmtLen(f.size * JELLY_RATIO)} 就能吃掉水母`, 1600);
       }
-    } else if (P.size >= f.size * 1.12){ startEat(P, f); }
-    else if (f.size >= P.size * 1.12){ if (P.invuln <= 0 && dd < (P.r + f.r) * .8){ f.vx *= .3; f.mouth = .1; f.chomp = 1; f.gulp = .7; hurtPlayer(f.sp.name); if (P.dead) return; } }
+    } else if (edible){ startEat(P, f); }
     else { const nx = (P.x - f.x) / (dd || 1), ny = (P.y - f.y) / (dd || 1); P.vx += nx * 60; P.vy += ny * 60; f.vx -= nx * 50; f.vy -= ny * 50; }
   }
   comboT = Math.max(0, comboT - dt); if (comboT === 0 && combo) combo = 0;
@@ -1181,7 +1200,7 @@ function updateCamera(dt){
 }
 let spawnT = 0, lastCam = null;
 function update(dt){
-  if (state === 'play' && player && !player.dead) updatePlayer(dt);
+  if (state === 'play' && player && !player.dead){ playT += dt; updatePlayer(dt); }
   for (const f of fishes) if (!f.dead) f.eatenBy ? updateEaten(f, dt) : updateFish(f, dt);
   // cull & respawn
   spawnT -= dt;
@@ -1399,7 +1418,7 @@ function drawEntities(t){
   for (const f of vis){
     if (f.eatenBy === P && P) continue;
     ctx.globalAlpha = f.alpha * eatAlpha(f);
-    if (P && !P.dead && !f.eatenBy && !f.sp.hazard && f.size >= P.size * 1.12){
+    if (P && !P.dead && !f.eatenBy && isThreat(P, f)){
       const rg = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.size * .62);
       rg.addColorStop(0, 'rgba(255,60,90,.22)'); rg.addColorStop(1, 'rgba(255,60,90,0)');
       ctx.fillStyle = rg; circle(ctx, f.x, f.y, f.size * .62);
@@ -1477,6 +1496,12 @@ function drawOverlayFX(t){
     ctx.globalAlpha = 1;
   }
   if (vignette){ ctx.fillStyle = vignette; ctx.fillRect(0, 0, VW, VH); }
+  if (input.joy && state === 'play'){
+    const j = input.joy, dx = j.x - j.ox, dy = j.y - j.oy, L = Math.hypot(dx, dy), k = L > 64 ? 64 / L : 1;
+    ctx.fillStyle = 'rgba(234,252,255,.1)'; ctx.strokeStyle = 'rgba(234,252,255,.35)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(j.ox, j.oy, 64, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(234,252,255,.45)'; circle(ctx, j.ox + dx * k, j.oy + dy * k, 24);
+  }
   if (player && player.stun > 0){ ctx.fillStyle = `rgba(220,120,255,${player.stun * .12})`; ctx.fillRect(0, 0, VW, VH); }
 }
 let lastT = performance.now(), clock = 0;
@@ -1538,13 +1563,22 @@ function setupAmbient(){
 }
 
 // input
-cv.addEventListener('pointermove', e => { input.sx = e.clientX; input.sy = e.clientY; input.has = true; input.mode = 'pointer'; });
+function moveJoy(x, y){ const j = input.joy, R = 64; j.x = x; j.y = y; const dx = x - j.ox, dy = y - j.oy, L = Math.hypot(dx, dy); if (L > R){ j.ox = x - dx / L * R; j.oy = y - dy / L * R; } }
+cv.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse'){ if (input.joy && e.pointerId === input.joy.id) moveJoy(e.clientX, e.clientY); return; }
+  input.sx = e.clientX; input.sy = e.clientY; input.has = true; input.mode = 'pointer';
+});
 cv.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'mouse'){
+    if (!input.joy) input.joy = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY };
+    try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    return;
+  }
   input.sx = e.clientX; input.sy = e.clientY; input.has = true; input.mode = 'pointer';
   if (e.pointerType === 'mouse' && e.button === 0) input.dash = true;
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
 });
-const endPointer = e => { if (e.pointerType === 'mouse') input.dash = false; else if (state === 'play') input.has = false; };
+const endPointer = e => { if (e.pointerType === 'mouse') input.dash = false; else if (input.joy && e.pointerId === input.joy.id) input.joy = null; };
 cv.addEventListener('pointerup', endPointer); cv.addEventListener('pointercancel', endPointer);
 cv.addEventListener('contextmenu', e => e.preventDefault());
 const dashBtn = $('dashBtn');
