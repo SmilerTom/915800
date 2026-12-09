@@ -45,6 +45,12 @@ button{font:inherit;color:inherit}
 #stageNext{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar{height:9px;border-radius:9px;background:rgba(0,20,35,.5);overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
 .bar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,var(--lagoon),#a3f7d9 60%,var(--sun));transition:width .25s}
+.hp-row{display:flex;align-items:center;gap:8px;margin-top:6px}
+.hp-row .lbl{letter-spacing:.1em}
+.hp-row .bar{flex:1;height:7px}
+#hpBar i{background:#7ff5c6}
+#hpTxt{font-family:var(--num);font-size:12px;font-variant-numeric:tabular-nums;min-width:58px;text-align:right}
+#lvTxt{color:var(--sun);font-family:var(--num)}
 .len{margin-top:5px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
 .right{display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:auto}
 .btn-row{display:flex;gap:8px}
@@ -95,6 +101,7 @@ button{font:inherit;color:inherit}
 .dex-card canvas{width:100%;aspect-ratio:5/3;display:block}
 .dex-card .n{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dex-card .s{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+.dex-card .z{color:rgba(160,240,225,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dex-card.hazard{background:linear-gradient(180deg,rgba(255,84,112,.16),rgba(0,30,50,.25))}
 .panel{width:min(420px,100%);padding:26px 26px 22px;display:flex;flex-direction:column;gap:16px;text-align:center;align-items:stretch}
 .panel h2{margin:0;font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.06em}
@@ -137,7 +144,8 @@ button{font:inherit;color:inherit}
     <div class="glass growth">
       <div class="stage-row"><span id="stageName">鱼苗</span><span id="stageNext"></span></div>
       <div class="bar"><i id="growBar"></i></div>
-      <div class="len">体长 <span id="lenTxt">0</span></div>
+      <div class="hp-row"><span class="lbl">血量</span><div class="bar" id="hpBar"><i></i></div><span id="hpTxt">10/10</span></div>
+      <div class="len"><b id="lvTxt">Lv1</b> · 体长 <span id="lenTxt">0</span> · <span id="zoneTxt">珊瑚礁</span></div>
     </div>
     <div class="right">
       <div class="btn-row">
@@ -158,9 +166,9 @@ button{font:inherit;color:inherit}
 <div class="overlay" id="menu">
   <div class="wrap">
     <section class="hero">
-      <div class="eyebrow">915800 游乐场 · 珊瑚海</div>
+      <div class="eyebrow">915800 游乐场 · 三片海域</div>
       <h1 class="title">大鱼吃小鱼<span>从鱼苗长成海洋之王</span></h1>
-      <p class="lede">你是一尾刚孵化的斗鱼。吞掉比你小的鱼就会长大，长大了就能去吃更大的猎物。小心那些比你大的家伙，还有漂在水里的水母。</p>
+      <p class="lede">你是一尾刚孵化的斗鱼。每条鱼头顶都有等级和血量，你咬一口的伤害等于比你高一级的鱼的满血量：同级和高一级的鱼一口吞下，再大的鱼多咬几口也能吃掉。从珊瑚礁出发，游进海藻森林，再闯入远洋深蓝。</p>
       <div class="keys">
         <span class="key"><b>鼠标 / 拖动手指</b> 控制方向</span>
         <span class="key"><b>按住左键 / 空格</b> 冲刺</span>
@@ -206,7 +214,7 @@ button{font:inherit;color:inherit}
 const $ = id => document.getElementById(id);
 const cv = $('game'), ctx = cv.getContext('2d');
 let VW = 0, VH = 0, DPR = 1;
-const W = 4600, H = 2700, SAND = H - 190;
+const W = 7800, H = 2700, SAND = H - 190;
 const TAU = Math.PI * 2;
 const rand = (a, b) => a + Math.random() * (b - a);
 const rint = (a, b) => Math.floor(rand(a, b + 1));
@@ -244,10 +252,35 @@ const STAGES = [
   { s:28,  n:'鱼苗' }, { s:40, n:'小鱼' }, { s:62, n:'少年鱼' }, { s:95, n:'礁石猎手' },
   { s:150, n:'远洋掠食者' }, { s:240, n:'深海霸主' }, { s:380, n:'海洋之王' },
 ];
-// difficulty rules: eat anything a bit smaller, only clearly bigger fish can bite
-const EAT_RATIO = 1.05, BITE_RATIO = 1.15, JELLY_RATIO = 1.6;
-const canEatFish = (P, f) => P.size >= f.size * (f.sp.hazard ? JELLY_RATIO : EAT_RATIO);
-const isThreat = (P, f) => !f.sp.hazard && f.size >= P.size * BITE_RATIO;
+// Levels & HP. Every fish (you included) has a level from its body length and HP from its level.
+// One bite takes away the full HP of a fish ONE LEVEL ABOVE the biter, so anything up to one level
+// above you goes down in a single bite, and bigger fish need several bites.
+const BITE_RATIO = 1.15, MAX_SIZE = 560;
+let GROW = .085; // share of a meal's area that becomes yours
+const lvOf = s => Math.max(1, 1 + Math.floor(Math.log(s / 24) / Math.log(1.4)));
+const HPof = lv => Math.round(10 * Math.pow(1.6, lv - 1));
+const biteDmg = e => HPof(e.lv + 1);
+const canEatFish = (P, f) => biteDmg(P) >= f.hp;            // one bite finishes it
+const isThreat = (P, f) => !f.sp.hazard && (f.angry > 0 || (f.sp.predator && f.size >= P.size * BITE_RATIO));
+// Habitats, left to right. Each species only lives (and spawns) in its own waters.
+const ZONES = [
+  { key:'reef', name:'珊瑚礁',   x0:0,    x1:2600, tint:[1.06, 1.08, 1],   tip:'热带小鱼的家，当心礁石间的狮子鱼' },
+  { key:'kelp', name:'海藻森林', x0:2600, x1:5200, tint:[.84, 1.03, .8],   tip:'沙丁鱼成群，梭鱼和金枪鱼在林间巡游' },
+  { key:'open', name:'远洋深蓝', x0:5200, x1:W,    tint:[.62, .76, 1.08],  tip:'旗鱼、大白鲨和鲸鲨的领地' },
+];
+const HABITAT = { neon:['reef','kelp'], sardine:['kelp','open'], clown:['reef'], butterfly:['reef'], ytang:['reef'], btang:['reef','kelp'], angel:['reef'],
+  puffer:['reef','kelp'], lion:['reef','kelp'], jelly:['kelp','open'], tuna:['kelp','open'], barracuda:['kelp'], sword:['open'], shark:['open'], whale:['open'] };
+for (const k in HABITAT){
+  const zs = ZONES.filter(z => HABITAT[k].includes(z.key)), sp = SPECIES[k];
+  sp.zones = HABITAT[k]; sp.zx0 = Math.min(...zs.map(z => z.x0)); sp.zx1 = Math.max(...zs.map(z => z.x1));
+}
+const zoneAt = x => ZONES.find(z => x < z.x1) || ZONES[ZONES.length - 1];
+function tintAt(x){
+  let c = ZONES[0].tint.slice();
+  for (let i = 1; i < ZONES.length; i++){ const t = clamp((x - ZONES[i].x0 + 350) / 700, 0, 1), e = t * t * (3 - 2 * t); c = c.map((v, j) => lerp(v, ZONES[i].tint[j], e)); }
+  return c;
+}
+let curTint = ZONES[0].tint, curZone = null;
 let playT = 0; // seconds into the current run; threats ease in over the first minute and a half
 const cm = s => s * 0.45; // 1px of game length ≈ 0.45cm
 const fmtLen = s => { const c = cm(s); return c >= 100 ? (c / 100).toFixed(2) + ' 米' : c.toFixed(1) + ' 厘米'; };
@@ -673,7 +706,7 @@ function drawFish(c, f){
 }
 
 /* ================= scenery ================= */
-const scene = { sand: [], reefs: [], kelp: [], grass: [], anem: [], stars: [], vents: [], far: [], mid: [], midKelp: [], fg: [] };
+const scene = { rocks: [], sand: [], reefs: [], kelp: [], grass: [], anem: [], stars: [], vents: [], far: [], mid: [], midKelp: [], fg: [] };
 let causticTile = null, causticPat = null;
 function sandY(x){
   const s = scene.sand, i = clamp(Math.floor((x + 200) / 40), 0, s.length - 2), a = s[i], b = s[i + 1];
@@ -759,13 +792,25 @@ function buildScene(){
   const R = mulberry32(915800);
   scene.sand.length = 0;
   for (let x = -200; x <= W + 240; x += 40) scene.sand.push([x, SAND + Math.sin(x * .0021) * 24 + Math.sin(x * .0067 + 1.3) * 10 + (R() - .5) * 4]);
+  const Z = ZONES, rx = (a, b) => a + R() * (b - a);
+  // coral reef: reefs, anemones, starfish
   let x = 120;
-  while (x < W - 200){ const w = 170 + R() * 300; const r = makeReef(x, w, R); r.y = sandY(x + w / 2) + 18 - r.base; scene.reefs.push(r); x += w * .85 + 160 + R() * 420; }
-  for (let i = 0; i < 34; i++){ const kx = R() * W; scene.kelp.push({ x: kx, len: 300 + R() * 650, ph: R() * 10, hue: [[78, 122, 42], [104, 140, 46], [58, 104, 58], [130, 120, 40]][Math.floor(R() * 4)], w: 6 + R() * 5 }); }
-  for (let i = 0; i < 90; i++){ const gx = R() * W; scene.grass.push({ x: gx, n: 6 + Math.floor(R() * 9), h: 30 + R() * 60, ph: R() * 10, col: R() < .5 ? '#5f9a4a' : '#3f8a6a' }); }
-  for (let i = 0; i < 10; i++){ const ax = 200 + R() * (W - 400); scene.anem.push({ x: ax, r: 22 + R() * 16, ph: R() * 10, col: R() < .5 ? ['#b04a9a', '#ffb3e6'] : ['#3c9a7a', '#c8ffef'] }); }
-  for (let i = 0; i < 26; i++) scene.stars.push({ x: R() * W, rot: R() * 6, s: 6 + R() * 6, col: ['#ff7b54', '#ffb347', '#e05a8a', '#f6d365'][Math.floor(R() * 4)], kind: R() < .7 ? 'star' : 'shell' });
-  for (let i = 0; i < 6; i++) scene.vents.push({ x: 300 + R() * (W - 600), t: 0 });
+  while (x < Z[0].x1 + 300){ const w = 170 + R() * 300; const r = makeReef(x, w, R); r.y = sandY(x + w / 2) + 18 - r.base; scene.reefs.push(r); x += w * .8 + 110 + R() * 300; }
+  for (let i = 0; i < 16; i++) scene.anem.push({ x: rx(150, Z[0].x1), r: 22 + R() * 16, ph: R() * 10, col: R() < .5 ? ['#b04a9a', '#ffb3e6'] : ['#3c9a7a', '#c8ffef'] });
+  for (let i = 0; i < 34; i++) scene.stars.push({ x: i < 26 ? rx(0, Z[0].x1) : rx(Z[1].x0, Z[2].x1), rot: R() * 6, s: 6 + R() * 6, col: ['#ff7b54', '#ffb347', '#e05a8a', '#f6d365'][Math.floor(R() * 4)], kind: i < 26 && R() < .7 ? 'star' : 'shell' });
+  // kelp forest: dense, tall kelp; a few stragglers on the reef
+  for (let i = 0; i < 70; i++){
+    const inForest = i < 58, kx = inForest ? rx(Z[1].x0 - 150, Z[1].x1 + 150) : rx(200, Z[0].x1);
+    scene.kelp.push({ x: kx, len: inForest ? 500 + R() * 900 : 260 + R() * 400, ph: R() * 10, hue: [[78, 122, 42], [104, 140, 46], [58, 104, 58], [130, 120, 40]][Math.floor(R() * 4)], w: inForest ? 8 + R() * 6 : 6 + R() * 4 });
+  }
+  for (let i = 0; i < 140; i++){ const gx = i < 120 ? rx(0, Z[1].x1) : rx(Z[2].x0, W); scene.grass.push({ x: gx, n: 6 + Math.floor(R() * 9), h: 30 + R() * 60, ph: R() * 10, col: gx > Z[2].x0 ? '#3d6a6a' : R() < .5 ? '#5f9a4a' : '#3f8a6a' }); }
+  // boulders in the kelp forest and across the open-ocean floor, vents out in the blue
+  for (let i = 0; i < 28; i++){
+    const open = i >= 9, w = open ? 110 + R() * 240 : 80 + R() * 150, pts = [];
+    for (let k = 0; k <= 8; k++){ const u = -1 + k / 4; pts.push([u, Math.pow(Math.sin(Math.PI * k / 8), .55) * (.75 + R() * .35)]); }
+    scene.rocks.push({ x: open ? rx(Z[2].x0 - 100, W) : rx(Z[1].x0, Z[1].x1), w, h: w * (.35 + R() * .3), pts, c1: open ? '#3a4f68' : '#4f6b5e', c2: open ? '#121d2c' : '#22362c' });
+  }
+  for (let i = 0; i < 10; i++) scene.vents.push({ x: i < 8 ? rx(Z[2].x0, W - 100) : rx(Z[1].x0, Z[1].x1), t: 0 });
   // far ridge (parallax .35), mid ridge (.65)
   for (const [arr, p, amp, step] of [[scene.far, .35, 320, 90], [scene.mid, .65, 230, 70]]){
     const base = SAND * p + 40, ph = R() * 10;
@@ -774,8 +819,8 @@ function buildScene(){
       arr.push([x, y]);
     }
   }
-  for (let i = 0; i < 26; i++) scene.midKelp.push({ x: -1500 + R() * (W * .65 + 3000), len: 200 + R() * 420, ph: R() * 10 });
-  for (let i = 0; i < 11; i++) scene.fg.push({ x: -400 + R() * (W * 1.18 + 800), len: 260 + R() * 420, ph: R() * 10, rock: R() < .35, w: 60 + R() * 140 });
+  for (let i = 0; i < 34; i++){ const k = i < 26; scene.midKelp.push({ x: k ? (ZONES[1].x0 + R() * (ZONES[1].x1 - ZONES[1].x0)) * .65 : -1500 + R() * (ZONES[0].x1 * .65 + 1500), len: (k ? 320 : 200) + R() * 420, ph: R() * 10 }); }
+  for (let i = 0; i < 18; i++){ const fx = -400 + R() * (W * 1.18 + 800), z = zoneAt(fx / 1.18).key; scene.fg.push({ x: fx, len: (z === 'kelp' ? 420 : 260) + R() * 420, ph: R() * 10, rock: z === 'open' || R() < .3, w: 60 + R() * 140 }); }
   makeCaustics();
 }
 
@@ -789,52 +834,55 @@ let elapsed = 0;
 const input = { sx: 0, sy: 0, has: false, dash: false, keys: {}, mode: 'pointer', touchDash: false };
 
 function makeFish(key, size, x, y){
-  const sp = SPECIES[key];
-  return { sp, key, size, x, y, vx: rand(-20, 20), vy: 0, face: Math.random() < .5 ? -1 : 1, tilt: 0, phase: rand(0, TAU), amp: .6,
+  const sp = SPECIES[key], lv = lvOf(size), hp = HPof(lv);
+  return { lv, maxHp: hp, hp, angry: 0, scared: 0, hurtAgo: 99, hurtT: 0, sp, key, size, x, y, vx: rand(-20, 20), vy: 0, face: Math.random() < .5 ? -1 : 1, tilt: 0, phase: rand(0, TAU), amp: .6,
     tx: x, ty: y, wanderT: 0, mode: 'wander', modeT: 0, alpha: 0, dead: false, leader: null, ox: 0, oy: 0,
     hue: rand(0, 1) < .5 ? rand(280, 330) : rand(170, 200), inflate: 0, rest: 0, prey: null, preyT: rand(1, 4), r: size * (sp.special === 'puffer' ? .34 : sp.special === 'jelly' ? .36 : .28) };
 }
-function speciesFor(t){
-  const c = SPAWNABLE.filter(k => { const s = SPECIES[k]; return t >= s.min * .9 && t <= s.max * 1.08; });
+function speciesFor(t, pool = SPAWNABLE){
+  const fish = pool.filter(k => !SPECIES[k].hazard);
+  const c = fish.filter(k => { const s = SPECIES[k]; return t >= s.min * .9 && t <= s.max * 1.08; });
   if (c.length) return c[Math.floor(Math.random() * c.length)];
-  let bestK = 'neon', bd = 1e9;
-  for (const k of SPAWNABLE){ const s = SPECIES[k]; const d = t < s.min ? s.min - t : t > s.max ? t - s.max : 0; if (d < bd){ bd = d; bestK = k; } }
+  let bestK = fish[0], bd = 1e9;
+  for (const k of fish){ const s = SPECIES[k]; const d = t < s.min ? s.min - t : t > s.max ? t - s.max : 0; if (d < bd){ bd = d; bestK = k; } }
   return bestK;
 }
 function viewRect(m = 0){ const hw = VW / 2 / cam.z + m, hh = VH / 2 / cam.z + m; return [cam.x - hw, cam.y - hh, cam.x + hw, cam.y + hh]; }
 function spawnOne(anywhere){
   const P = player ? player.size : 60;
-  let t, r = Math.random();
-  const threatP = player ? lerp(.06, .15, clamp(playT / 90, 0, 1)) : .16;
-  if (r < .85 - threatP) t = P * rand(.3, .9); else if (r < 1 - threatP) t = P * rand(.9, 1.12); else t = P * rand(1.3, 2.6);
-  t = Math.max(10, t);
-  let key = speciesFor(t);
-  const jellies = fishes.filter(f => f.key === 'jelly').length;
-  if (Math.random() < .07 && jellies < 4) key = 'jelly';
-  else if (key === 'jelly' && jellies >= 4) key = speciesFor(t * 1.4);
-  if (SPECIES[key].school && fishes.filter(f => f.sp.school).length > 26){
-    const alt = SPAWNABLE.filter(k => !SPECIES[k].school && !SPECIES[k].hazard);
-    const dist = k => { const sp = SPECIES[k]; return t < sp.min ? sp.min - t : t > sp.max ? t - sp.max : 0; };
-    const bd = Math.min(...alt.map(dist)), near = alt.filter(k => dist(k) <= bd + 10);
-    key = near[Math.floor(Math.random() * near.length)];
-  }
-  const sp = SPECIES[key], size = clamp(t * rand(.9, 1.1), sp.min, sp.max);
   const [x0, y0, x1, y1] = viewRect(60);
-  const yMin = Math.max(40, sp.depth[0] * SAND * .7), yMax = Math.min(SAND - 50, sp.depth[1] * SAND + 120);
   let x, y, ok = false;
   for (let i = 0; i < 30 && !ok; i++){
     if (anywhere){
       if (player && i < 20){ const a = rand(0, TAU), d = rand(260, 1100); x = player.x + Math.cos(a) * d; y = player.y + Math.sin(a) * d * .6; }
-      else { x = rand(60, W - 60); y = rand(sp.depth[0], sp.depth[1]) * (SAND - 60) + 40; }
+      else { x = player ? player.x + rand(-1400, 1400) : rand(60, W - 60); y = rand(.1, .95) * (SAND - 60) + 40; }
     } else if (Math.random() < .7){
       x = Math.random() < .5 ? x0 - rand(40, 520) : x1 + rand(40, 520); y = rand(y0 - 150, y1 + 150);
     } else {
       x = rand(x0, x1); y = Math.random() < .5 ? y0 - rand(40, 380) : y1 + rand(40, 380);
     }
-    x = clamp(x, 60, W - 60); y = clamp(y, yMin, yMax);
+    x = clamp(x, 60, W - 60); y = clamp(y, 40, SAND - 50);
     ok = anywhere ? !(player && Math.hypot(x - player.x, y - player.y) < 240) : (x < x0 || x > x1 || y < y0 || y > y1);
   }
   if (!ok) return;
+  // what lives here decides what can appear
+  const zone = zoneAt(x), pool = SPAWNABLE.filter(k => SPECIES[k].zones.includes(zone.key));
+  let t, r = Math.random();
+  const threatP = player ? lerp(.06, .15, clamp(playT / 90, 0, 1)) : .16;
+  if (r < .85 - threatP) t = P * rand(.3, .9); else if (r < 1 - threatP) t = P * rand(.9, 1.12); else t = P * rand(1.3, 2.6);
+  t = Math.max(10, t);
+  let key = speciesFor(t, pool);
+  const jellies = fishes.filter(f => f.key === 'jelly').length;
+  if (pool.includes('jelly') && Math.random() < .07 && jellies < 4) key = 'jelly';
+  if (SPECIES[key].school && fishes.filter(f => f.sp.school).length > 26){
+    const alt = pool.filter(k => !SPECIES[k].school && !SPECIES[k].hazard);
+    if (!alt.length) return;
+    const dist = k => { const sp = SPECIES[k]; return t < sp.min ? sp.min - t : t > sp.max ? t - sp.max : 0; };
+    const bd = Math.min(...alt.map(dist)), near = alt.filter(k => dist(k) <= bd + 10);
+    key = near[Math.floor(Math.random() * near.length)];
+  }
+  const sp = SPECIES[key], size = clamp(t * rand(.9, 1.1), sp.min, sp.max);
+  y = clamp(y, Math.max(40, sp.depth[0] * SAND * .7), Math.min(SAND - 50, sp.depth[1] * SAND + 120));
   const lead = makeFish(key, size, x, y); fishes.push(lead);
   if (sp.school){
     const n = rint(sp.school[0], sp.school[1]);
@@ -847,7 +895,7 @@ function spawnOne(anywhere){
 function populate(n, anywhere){ let guard = 0; while (fishes.length < n && guard++ < 200) spawnOne(anywhere); }
 
 function newPlayer(){
-  return { sp: PLAYER_SP, key: 'player', size: 28, x: W * .5, y: SAND - 330, vx: 0, vy: 0, face: 1, tilt: 0, phase: 0, amp: .6, chomp: 0, energy: 1, invuln: 2, stun: 0, r: 28 * .3, dashing: false, bubbleT: 0 };
+  return { sp: PLAYER_SP, key: 'player', lv: 1, maxHp: HPof(1), hp: HPof(1), biteCD: 0, hurtAgo: 99, size: 28, x: (ZONES[0].x0 + ZONES[0].x1) / 2, y: SAND - 330, vx: 0, vy: 0, face: 1, tilt: 0, phase: 0, amp: .6, chomp: 0, energy: 1, invuln: 2, stun: 0, r: 28 * .3, dashing: false, bubbleT: 0 };
 }
 
 /* ================= audio ================= */
@@ -905,6 +953,10 @@ function updateHUD(){
   setText('score', score.toLocaleString());
   setText('eatenN', String(eaten));
   setText('lenTxt', fmtLen(player.size));
+  setText('lvTxt', 'Lv' + player.lv); setText('zoneTxt', zoneAt(player.x).name);
+  setText('hpTxt', `${Math.ceil(player.hp)}/${player.maxHp}`);
+  const hf = player.hp / player.maxHp, hw = (hf * 100).toFixed(1) + '%';
+  if (hudCache.hp !== hw){ hudCache.hp = hw; const i = $('hpBar').firstElementChild; i.style.width = hw; i.style.background = hf < .35 ? '#ff5470' : '#7ff5c6'; }
   const st = STAGES[stageIdx], nx = STAGES[stageIdx + 1];
   setText('stageName', st.n);
   setText('stageNext', nx ? `下一阶段 · ${nx.n}` : '已是海洋之王');
@@ -921,7 +973,7 @@ function toast(t1, t2 = '', ms = 1800){ const el = $('toast'); el.querySelector(
 function startGame(){
   SFX.init();
   fishes = []; parts = []; texts = []; bubbles = [];
-  player = newPlayer(); playT = 0; score = 0; eaten = 0; lives = 3; maxSize = 28; combo = 0; comboT = 0; stageIdx = 0; elapsed = 0; hudCache = {};
+  player = newPlayer(); curZone = zoneAt(player.x); playT = 0; score = 0; eaten = 0; lives = 3; maxSize = 28; combo = 0; comboT = 0; stageIdx = 0; elapsed = 0; hudCache = {};
   cam.x = player.x; cam.y = player.y; cam.z = targetZoom();
   populate(72, true);
   state = 'play'; paused = false;
@@ -929,7 +981,7 @@ function startGame(){
   $('dashBtn').hidden = !TOUCH;
   document.body.classList.add('playing');
   renderLives(); renderSoundBtn(); updateHUD();
-  toast('鱼苗', '吃掉比你小的鱼，躲开比你大的鱼', 2400);
+  toast('珊瑚礁', '同级和高一级的鱼一口吞下，更大的鱼要多咬几口', 2600);
 }
 function endGame(){
   state = 'over'; document.body.classList.remove('playing');
@@ -957,8 +1009,33 @@ function hurtPlayer(by, biter){
   burst(P.x, P.y, 26, ['#ffb05c', '#ff7a59', '#ffe2a8', '#fff'], 220, 4);
   if (lives <= 0){ killer = by; P.dead = true; endGame(); return; }
   P.invuln = 4; P.size = Math.max(28, P.size * .95); P.r = P.size * .3;
+  P.lv = lvOf(P.size); P.maxHp = HPof(P.lv); P.hp = P.maxHp; P.hurtAgo = 99;
   for (const f of fishes) if (f === biter || f.mode === 'chase' || Math.hypot(f.x - P.x, f.y - P.y) < 1000){ f.rest = rand(7, 10); f.modeT = 0; }
   toast(`被${by}咬了一口`, `还剩 ${lives} 条命`, 1600);
+}
+// A hit that the HP bar can absorb only costs HP; emptying the bar costs one of the three lives.
+function damagePlayer(dmg, by, biter){
+  const P = player; P.hurtAgo = 0;
+  addText(P.x, P.y - P.size * .45, '-' + dmg, '#ff7a8a', true);
+  if (P.hp - dmg <= 0){ P.hp = 0; hurtPlayer(by, biter); return; }
+  P.hp -= dmg; P.invuln = Math.max(P.invuln, 1.2); SFX.hurt(); cam.shake = REDUCED ? 0 : 8;
+  burst(P.x, P.y, 12, ['#ffb05c', '#ff7a59', '#fff'], 150, 3);
+  if (biter){ biter.rest = rand(3, 5); biter.modeT = 0; biter.angry = 0; }
+}
+// The player's bite on a fish too big to finish in one go: it loses HP, recoils and then fights back or flees.
+function biteFish(P, f){
+  const dmg = biteDmg(P);
+  P.biteCD = .4; P.chomp = 1; P.mouth = .2;
+  f.hp -= dmg; f.hurtAgo = 0; f.hurtT = .3; f.bitten = true;
+  const dx = f.x - P.x, dy = f.y - P.y, d = Math.hypot(dx, dy) || 1, k = clamp(P.size / f.size, .15, 1);
+  f.vx += dx / d * 130 * k; f.vy += dy / d * 130 * k; P.vx -= dx / d * 70; P.vy -= dy / d * 70;
+  const [mx, my] = mouthPos(P), sp = f.sp;
+  burst(mx, my, 9, [sp.colors ? sp.colors[1] : '#ffc8f0', sp.colors ? sp.colors[2] : '#d9b8ff', '#fff'], 90, 1.4 + P.size / 50);
+  addText(mx, my - P.size * .2, '-' + dmg, '#ffd36b');
+  SFX.tone(300, 120, .08, 'square', .05); SFX.tone(170, 90, .12, 'sine', .16);
+  if (!REDUCED) cam.shake = Math.max(cam.shake, 3);
+  if (f.hp <= 0){ f.hp = 0; startEat(P, f); return; }
+  if (sp.predator){ f.angry = 4; f.rest = 0; } else f.scared = 3.5;
 }
 // Eating is animated: the eater lunges with its mouth wide open, the prey is sucked into the mouth while it
 // shrinks and struggles, then the jaw snaps shut and a swallow bulge travels down the eater's belly.
@@ -998,9 +1075,13 @@ function creditEat(f){
   eaten++;
   comboT > 0 ? combo++ : (combo = 1); comboT = 2.4;
   const mult = 1 + Math.min(combo - 1, 8) * .25;
-  const pts = Math.max(1, Math.round(f.size * (sp.value || 1) * mult));
+  const pts = Math.max(1, Math.round(f.size * (sp.value || 1) * mult * (f.bitten ? 1.5 : 1)));
   score += pts;
-  P.size = Math.sqrt(P.size * P.size + f.size * f.size * .28); P.r = P.size * .3; maxSize = Math.max(maxSize, P.size);
+  const eff = Math.min(f.size, P.size); // one huge meal can't triple your size
+  P.size = Math.min(MAX_SIZE, Math.sqrt(P.size * P.size + eff * eff * GROW)); P.r = P.size * .3; maxSize = Math.max(maxSize, P.size);
+  P.hp = Math.min(P.maxHp, P.hp + Math.max(1, P.maxHp * .12));
+  const nl = lvOf(P.size);
+  if (nl > P.lv){ P.lv = nl; P.maxHp = HPof(nl); P.hp = P.maxHp; addText(P.x, P.y - P.size * .6, `Lv${nl} · 满血`, '#7ff5c6', true); SFX.tone(660, 990, .22, 'triangle', .1); }
   SFX.eat(f.size);
   if (f.size > P.size * .45 && !REDUCED) cam.shake = Math.max(cam.shake, 4);
   const [mx, my] = mouthPos(P);
@@ -1046,6 +1127,8 @@ function animFish(f, dt, maxSpd){
 function updateFish(f, dt){
   const sp = f.sp, P = (state === 'play' && player && !player.dead) ? player : null;
   f.alpha = Math.min(1, f.alpha + dt * 1.5);
+  f.hurtAgo += dt; f.hurtT = Math.max(0, f.hurtT - dt); f.angry = Math.max(0, f.angry - dt); f.scared = Math.max(0, f.scared - dt);
+  if (f.hurtAgo > 6 && f.hp < f.maxHp) f.hp = Math.min(f.maxHp, f.hp + f.maxHp * .06 * dt);
   if (sp.special === 'jelly'){
     f.phase += dt * 2.2;
     const pulse = Math.max(0, Math.sin(f.phase));
@@ -1061,13 +1144,13 @@ function updateFish(f, dt){
   f.modeT -= dt;
   if (P){
     const dx = P.x - f.x, dy = P.y - f.y, d = Math.hypot(dx, dy), playerSpd = 150 + P.size * .55;
-    const hunter = sp.predator && isThreat(P, f), prey = canEatFish(P, f);
+    const hunter = isThreat(P, f), prey = canEatFish(P, f), angry = f.angry > 0 && d < 900;
     if (f.rest > 0) f.rest -= dt;
-    if (hunter && P.invuln <= 0 && f.rest <= 0 && playT > 6 && d < 170 + f.size * .7 + P.size * .5){
+    if (hunter && P.invuln <= 0 && (angry || (f.rest <= 0 && playT > 6 && d < 170 + f.size * .7 + P.size * .5))){
       if (f.mode !== 'chase') f.modeT = rand(2, 3);
       mode = 'chase';
-      if (f.modeT <= 0){ mode = 'wander'; f.rest = rand(3.5, 5.5); }
-    } else if (prey && d < 110 + P.size * 1.1){ mode = 'flee'; }
+      if (f.modeT <= 0 && !angry){ mode = 'wander'; f.rest = rand(3.5, 5.5); }
+    } else if ((prey && d < 110 + P.size * 1.1) || (f.scared > 0 && d < 600)){ mode = 'flee'; }
     if (mode !== 'flee') f.fleeT = Math.max(0, (f.fleeT || 0) - dt * .5);
     // chasers never outswim you; fleeing prey tires and stays slower than you
     if (mode === 'chase'){ spd = Math.min(base * 1.2, playerSpd * .74); steer(f, dx + P.vx * .2, dy + P.vy * .2, spd, dt, 2); }
@@ -1101,7 +1184,7 @@ function updateFish(f, dt){
       f.wanderT -= dt;
       if (f.wanderT <= 0 || Math.hypot(f.tx - f.x, f.ty - f.y) < 40){
         f.wanderT = rand(3, 8);
-        f.tx = clamp(f.x + rand(-700, 700), 60, W - 60);
+        f.tx = clamp(f.x + rand(-700, 700), sp.zx0 + 80, sp.zx1 - 80); // stay in home waters
         f.ty = clamp(f.y + rand(-220, 220), sp.depth[0] * SAND + 30, sp.depth[1] * (SAND - 40));
       }
       steer(f, f.tx - f.x, f.ty - f.y, spd, dt, 1.4);
@@ -1123,7 +1206,9 @@ function updateFish(f, dt){
 }
 function updatePlayer(dt){
   const P = player;
-  P.invuln = Math.max(0, P.invuln - dt); P.stun = Math.max(0, P.stun - dt); 
+  P.invuln = Math.max(0, P.invuln - dt); P.stun = Math.max(0, P.stun - dt); P.biteCD = Math.max(0, P.biteCD - dt);
+  P.hurtAgo += dt; if (P.hurtAgo > 3) P.hp = Math.min(P.maxHp, P.hp + P.maxHp * .05 * dt);
+  const zone = zoneAt(P.x); if (zone !== curZone){ if (curZone) toast(zone.name, zone.tip, 2400); curZone = zone; }
   const wantDash = (input.dash || input.touchDash) && P.stun <= 0;
   if (wantDash && P.energy > .04){ if (!P.dashing){ P.dashing = true; SFX.dash(); } P.energy = Math.max(0, P.energy - dt * .42); }
   else { P.dashing = false; P.energy = Math.min(1, P.energy + dt * .3); }
@@ -1149,7 +1234,7 @@ function updatePlayer(dt){
   let open = 0;
   for (const f of fishes){
     if (f.dead || f.eatenBy) continue;
-    if (!canEatFish(P, f)) continue;
+    if (isThreat(P, f) && !canEatFish(P, f)) continue;
     const dx = f.x - P.x, dy = f.y - P.y, R = P.size * 1.4 + f.size;
     if (Math.abs(dx) > R || Math.abs(dy) > R || dx * (P.face >= 0 ? 1 : -1) < -P.size * .1) continue;
     open = Math.max(open, clamp(1.35 - Math.hypot(dx, dy) / R, 0, 1));
@@ -1162,25 +1247,24 @@ function updatePlayer(dt){
     if (f.dead || f.eatenBy || f.alpha < .6) continue;
     const dd = Math.hypot(f.x - P.x, f.y - P.y);
     if (dd > P.size + f.size) continue;
-    if (isThreat(P, f)){
-      // only the jaws bite: brushing a big fish's body or tail is safe
+    const oneBite = canEatFish(P, f), threat = isThreat(P, f), touch = dd < (P.r + f.r) * 1.05;
+    // a hunter's jaws: its bite removes the full HP of the level above it (brushing its body is safe)
+    if (threat && P.invuln <= 0){
       const [fmx, fmy] = mouthPos(f);
-      if (P.invuln <= 0 && Math.hypot(P.x - fmx, P.y - fmy) < P.r * .9 + f.size * .14){
-        f.vx *= .3; f.mouth = .1; f.chomp = 1; f.gulp = .7; hurtPlayer(f.sp.name, f); if (P.dead) return;
+      if (Math.hypot(P.x - fmx, P.y - fmy) < P.r * .9 + f.size * .14){
+        f.vx *= .3; f.mouth = .1; f.chomp = 1; f.gulp = .7; damagePlayer(biteDmg(f), f.sp.name, f); if (P.dead) return;
+        continue;
       }
-      continue;
     }
-    const edible = canEatFish(P, f);
-    const inMouth = edible && Math.hypot(f.x - pmx, f.y - pmy) < f.r + P.size * .32;
-    if (!inMouth && dd > (P.r + f.r) * 1.05) continue;
-    if (f.sp.hazard){
-      if (edible){ startEat(P, f); }
-      else if (P.invuln <= 0){
-        P.stun = .6; P.invuln = 1.6; P.size = Math.max(26, P.size * .97); P.r = P.size * .3; SFX.sting(); cam.shake = REDUCED ? 0 : 5;
-        burst(P.x, P.y, 14, ['#ffc8f0', '#d9b8ff'], 120, 2.5); toast('被水母蜇了', `长到 ${fmtLen(f.size * JELLY_RATIO)} 就能吃掉水母`, 1600);
-      }
-    } else if (edible){ startEat(P, f); }
-    else { const nx = (P.x - f.x) / (dd || 1), ny = (P.y - f.y) / (dd || 1); P.vx += nx * 60; P.vy += ny * 60; f.vx -= nx * 50; f.vy -= ny * 50; }
+    const inMouth = Math.hypot(f.x - pmx, f.y - pmy) < f.r + P.size * .32;
+    if (oneBite && (inMouth || (!threat && touch))){ startEat(P, f); continue; }
+    if (inMouth && P.biteCD <= 0 && P.stun <= 0){ biteFish(P, f); continue; }
+    if (f.sp.hazard && touch && P.invuln <= 0){
+      P.stun = .6; SFX.sting(); cam.shake = REDUCED ? 0 : 5;
+      burst(P.x, P.y, 14, ['#ffc8f0', '#d9b8ff'], 120, 2.5); toast('被水母蜇了', `长到 Lv${f.lv - 1} 就能一口吃掉它`, 1600);
+      damagePlayer(Math.max(1, Math.round(P.maxHp * .35)), '水母', null); if (P.dead) return;
+      P.invuln = Math.max(P.invuln, 1.6);
+    } else if (!threat && touch){ const nx = (P.x - f.x) / (dd || 1), ny = (P.y - f.y) / (dd || 1); P.vx += nx * 60; P.vy += ny * 60; f.vx -= nx * 50; f.vy -= ny * 50; }
   }
   comboT = Math.max(0, comboT - dt); if (comboT === 0 && combo) combo = 0;
 }
@@ -1196,6 +1280,7 @@ function updateCamera(dt){
   cam.x = hw * 2 >= W ? W / 2 : clamp(cam.x, hw, W - hw);
   cam.y = hh * 2 >= H + 260 ? (H - 260) / 2 : clamp(cam.y, -260 + hh, H - hh);
   cam.shake = Math.max(0, cam.shake - dt * 30);
+  curTint = tintAt(cam.x);
   cam.sx = (Math.random() - .5) * cam.shake; cam.sy = (Math.random() - .5) * cam.shake;
 }
 let spawnT = 0, lastCam = null;
@@ -1232,7 +1317,8 @@ function update(dt){
 
 /* ================= render ================= */
 const WSTOPS = [[-300, [170, 238, 246]], [0, [84, 200, 218]], [500, [36, 146, 186]], [1300, [16, 96, 146]], [2000, [10, 66, 110]], [2700, [7, 44, 80]]];
-function waterAt(y){
+function waterAt(y){ const b = waterBase(y); return [Math.min(255, b[0] * curTint[0]), Math.min(255, b[1] * curTint[1]), Math.min(255, b[2] * curTint[2])]; }
+function waterBase(y){
   if (y <= WSTOPS[0][0]) return WSTOPS[0][1];
   for (let i = 0; i < WSTOPS.length - 1; i++){
     const [y0, c0] = WSTOPS[i], [y1, c1] = WSTOPS[i + 1];
@@ -1350,7 +1436,7 @@ function drawGameScenery(t){
     ctx.lineTo(x1 + 60, H + 100); ctx.closePath(); ctx.fill();
     ctx.save(); ctx.clip();
     // blue haze over sand for depth
-    ctx.fillStyle = 'rgba(30,110,150,.28)'; ctx.fillRect(x0 - 100, SAND - 60, x1 - x0 + 200, H - SAND + 200);
+    ctx.fillStyle = rgb(waterAt(SAND - 1100), .3 + (1 - curTint[0]) * .7); ctx.fillRect(x0 - 100, SAND - 60, x1 - x0 + 200, H - SAND + 200);
     ctx.strokeStyle = 'rgba(255,245,210,.18)'; ctx.lineWidth = 2;
     for (let x = Math.floor(x0 / 90) * 90; x < x1 + 90; x += 90){ for (let r = 0; r < 3; r++){ const yy = sandY(x) + 30 + r * 42 + (x * 7 % 13); ctx.beginPath(); ctx.moveTo(x, yy); ctx.quadraticCurveTo(x + 30, yy - 6, x + 60, yy); ctx.stroke(); } }
     if (causticTile){
@@ -1363,6 +1449,17 @@ function drawGameScenery(t){
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     }
     ctx.restore();
+  }
+  // boulders
+  for (const r of scene.rocks){
+    if (r.x + r.w < x0 || r.x - r.w > x1) continue;
+    const by = sandY(r.x) + 16; if (by - r.h > y1) continue;
+    const g = ctx.createLinearGradient(0, by - r.h, 0, by); g.addColorStop(0, r.c1); g.addColorStop(1, r.c2);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(r.x - r.w / 2, by + 12);
+    for (const [u, v] of r.pts) ctx.lineTo(r.x + u * r.w / 2, by - v * r.h);
+    ctx.lineTo(r.x + r.w / 2, by + 12); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(200,240,255,.12)'; ctx.lineWidth = 3; ctx.beginPath();
+    r.pts.forEach(([u, v], k) => { const px = r.x + u * r.w / 2, py = by - v * r.h; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.stroke();
   }
   // reefs (pre-rendered)
   for (const r of scene.reefs){ if (r.x + r.w < x0 || r.x > x1 || r.y > y1) continue; ctx.drawImage(r.cvs, r.x, r.y, r.w, r.h); }
@@ -1424,6 +1521,11 @@ function drawEntities(t){
       ctx.fillStyle = rg; circle(ctx, f.x, f.y, f.size * .62);
     }
     f.slices = sliceN(f); drawFish(ctx, f);
+    if (f.hurtT > 0){
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = f.hurtT * 2.2;
+      const hg = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.size * .5); hg.addColorStop(0, 'rgba(255,120,120,.55)'); hg.addColorStop(1, 'rgba(255,120,120,0)');
+      ctx.fillStyle = hg; circle(ctx, f.x, f.y, f.size * .5); ctx.globalCompositeOperation = 'source-over';
+    }
   }
   ctx.globalAlpha = 1;
   if (P && !P.dead){
@@ -1471,6 +1573,26 @@ function drawSnow(dt){
 }
 function drawOverlayFX(t){
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  // level + HP bar over every fish; colour says what it means for you
+  if (state === 'play' && player && !player.dead){
+    const P = player;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.font = '600 10px Fredoka, "PingFang SC", sans-serif'; ctx.lineWidth = 3;
+    for (const f of fishes.concat([P])){
+      if (f.dead || f.eatenBy || (f.alpha != null && f.alpha < .5)) continue;
+      const sx = (f.x - cam.x) * cam.z + VW / 2 + cam.sx, top = (f.y - f.size * (f.sp.special === 'jelly' ? .55 : .36) - cam.y) * cam.z + VH / 2 - 7;
+      if (sx < -60 || sx > VW + 60 || top < -30 || top > VH + 30) continue;
+      const w = clamp(f.size * cam.z * .55, 18, 64), x = sx - w / 2, frac = clamp(f.hp / f.maxHp, 0, 1);
+      const col = f === P ? '#7ff5c6' : isThreat(P, f) ? '#ff5470' : canEatFish(P, f) ? '#3ee0cf' : '#ffd36b';
+      ctx.globalAlpha = f.alpha != null ? f.alpha : 1;
+      ctx.fillStyle = 'rgba(2,16,28,.6)'; ctx.fillRect(x - 1, top - 1, w + 2, 6);
+      ctx.fillStyle = col; ctx.fillRect(x, top, w * frac, 4);
+      if (w >= 26){
+        const label = `Lv${f.lv} ${Math.ceil(f.hp)}`;
+        ctx.strokeStyle = 'rgba(2,16,28,.65)'; ctx.strokeText(label, x, top - 3); ctx.fillStyle = '#eafcff'; ctx.fillText(label, x, top - 3);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
   // floating score text
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const tx of texts){
@@ -1548,7 +1670,8 @@ function buildDex(){
     const lo = cm(sp.min), hi = cm(sp.max);
     const fmt = v => v >= 100 ? (v / 100).toFixed(1) + 'm' : Math.round(v) + 'cm';
     card.appendChild(c);
-    card.insertAdjacentHTML('beforeend', `<div class="n">${sp.name}</div><div class="s">${sp.hazard ? '会蜇人' : fmt(lo) + '–' + fmt(hi)}</div>`);
+    const where = sp.zones.map(z => ZONES.find(o => o.key === z).name).join('·');
+    card.insertAdjacentHTML('beforeend', `<div class="n">${sp.name}</div><div class="s">${sp.hazard ? '会蜇人' : fmt(lo) + '–' + fmt(hi)}</div><div class="s z">${where}</div>`);
     grid.appendChild(card);
   }
 }
