@@ -49,8 +49,6 @@ const ru: Messages = {
   // 首页宣传片（PromoVideo.vue）
   'promo.eyebrow': 'Трейлер',
   'promo.title': 'Playground за 30 секунд',
-  'promo.sub': 'Без скачивания и установки — всё работает прямо в браузере',
-  'promo.watch': 'Смотреть трейлер',
   'promo.play': 'Воспроизвести трейлер',
   'promo.unmute': 'Нажмите, чтобы включить звук',
   'promo.replay': 'Смотреть снова',

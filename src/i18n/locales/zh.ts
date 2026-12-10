@@ -48,8 +48,6 @@ const zh = {
   // 首页宣传片（PromoVideo.vue）
   'promo.eyebrow': '宣传片',
   'promo.title': '30 秒逛完游乐场',
-  'promo.sub': '免下载、免安装，打开浏览器就能玩',
-  'promo.watch': '看宣传片',
   'promo.play': '播放宣传片',
   'promo.unmute': '点击听声音',
   'promo.replay': '再看一遍',

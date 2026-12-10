@@ -49,8 +49,6 @@ const fr: Messages = {
   // 首页宣传片（PromoVideo.vue）
   'promo.eyebrow': 'Bande-annonce',
   'promo.title': 'Le Playground en 30 secondes',
-  'promo.sub': 'Sans téléchargement ni installation : tout tourne dans votre navigateur',
-  'promo.watch': 'Voir la bande-annonce',
   'promo.play': 'Lire la bande-annonce',
   'promo.unmute': 'Touchez pour activer le son',
   'promo.replay': 'Revoir',

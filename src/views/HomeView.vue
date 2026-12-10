@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Search, Dices, Flame, Clock, X, Play } from 'lucide-vue-next'
+import { Search, Dices, Flame, Clock, X } from 'lucide-vue-next'
 import SplitText from '../components/vb/SplitText.vue'
 import RotatingText from '../components/vb/RotatingText.vue'
 import ShinyText from '../components/vb/ShinyText.vue'
@@ -19,7 +19,6 @@ import { GAMES, PLAYABLE, TAGS, type Tag } from '../data/games'
 import { favorites, recent, openGame } from '../store'
 import { t, tl, lang } from '../i18n'
 
-const promo = ref<InstanceType<typeof PromoVideo>>()
 const tagIndex = ref(0)
 const tag = computed<'' | Tag>(() => TAGS[tagIndex.value].key)
 const sort = ref<'new' | 'popular'>('new')
@@ -52,10 +51,10 @@ const marquee = computed(() => [
 
 <template>
   <main class="home">
-    <!-- Hero -->
+    <!-- Hero：左边文案和按钮，右边宣传片（窄屏时宣传片插在标题和按钮之间） -->
     <section class="hero wrap">
       <HeroBg />
-      <FadeContent :blur="true" :duration="900" trigger="mount">
+      <FadeContent :blur="true" :duration="900" trigger="mount" class-name="hero__pill">
         <a class="pill glass" href="#games">
           <span class="pill__dot" />
           <ShinyText :key="lang" :text="t('home.pill')" :speed="3" color="#c9c3e6" shine-color="#ffffff" />
@@ -83,6 +82,20 @@ const marquee = computed(() => [
         <span v-if="t('home.sub2')">{{ t('home.sub2') }}</span>
       </div>
 
+      <FadeContent :blur="true" :duration="1100" :delay="0.25" trigger="mount" class-name="hero__media">
+        <PromoVideo />
+        <p class="hero__cap"><span class="hero__cap-eye">{{ t('promo.eyebrow') }}</span>{{ t('promo.title') }}</p>
+      </FadeContent>
+
+      <div class="hero__cta">
+        <Magnet :padding="60" :magnet-strength="3">
+          <StarBorder as="button" color="#FF9FFC" :duration="5" :radius="999" class-name="cta" @click="random">
+            <span class="cta__in"><Dices :size="20" /> {{ t('home.random') }}</span>
+          </StarBorder>
+        </Magnet>
+        <a href="#games" class="cta-ghost">{{ t('home.browse') }}</a>
+      </div>
+
       <div class="hero__stats">
         <div class="stat glass">
           <CountUp :to="PLAYABLE.length" :duration="2" class-name="stat__n num" />
@@ -97,24 +110,11 @@ const marquee = computed(() => [
           <span class="stat__l">{{ t('home.statRestart') }}</span>
         </div>
       </div>
-
-      <div class="hero__cta">
-        <Magnet :padding="60" :magnet-strength="3">
-          <StarBorder as="button" color="#FF9FFC" :duration="5" :radius="999" class-name="cta" @click="random">
-            <span class="cta__in"><Dices :size="20" /> {{ t('home.random') }}</span>
-          </StarBorder>
-        </Magnet>
-        <button type="button" class="cta-ghost cta-video" @click="promo?.start()"><span class="cta-video__ic"><Play :size="12" fill="currentColor" /></span>{{ t('promo.watch') }}</button>
-        <a href="#games" class="cta-ghost">{{ t('home.browse') }}</a>
-      </div>
     </section>
 
     <div class="marquee">
       <ScrollVelocity :key="lang" :texts="marquee" :velocity="40" :num-copies="4" font-size="clamp(28px, 5vw, 56px)" :font-weight="900" color="rgba(255,255,255,.9)" outline-alternate fade-edges :gap="24" />
     </div>
-
-    <!-- 宣传片 -->
-    <PromoVideo ref="promo" />
 
     <!-- 收藏 / 最近 -->
     <section v-if="favGames.length" id="favorites" class="wrap shelf">
@@ -187,14 +187,36 @@ const marquee = computed(() => [
 .home { position: relative; z-index: 1; }
 
 /* ---------- hero ---------- */
+/* 宽屏两栏：左边文案、按钮、数据，右边宣传片；窄屏一栏，宣传片插在标语和按钮之间，手机上第一屏就能看到 */
 .hero {
   position: relative;
-  min-height: min(100svh, 900px);
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  text-align: center; padding: 96px 0 64px; gap: 22px;
+  min-height: min(100svh, 860px);
+  display: grid; align-content: center;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'pill' 'title' 'sub' 'media' 'cta' 'stats';
+  justify-items: center; text-align: center;
+  padding: 92px 0 48px; row-gap: 20px;
+}
+@media (min-width: 960px) {
+  .hero {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    grid-template-areas: 'pill media' 'title media' 'sub media' 'cta media' 'stats media';
+    column-gap: clamp(36px, 4.5vw, 64px); row-gap: 22px;
+    justify-items: start; text-align: left;
+    padding: 104px 0 64px;
+  }
+  /* 加上 .hero 前缀：这些规则写在基础样式前面，要比后面的居中规则优先 */
+  .hero .hero__title { align-items: flex-start; }
+  /* 两栏时文案栏只有四成宽，英文「Playground」要跟着视口缩，别顶到视频 */
+  .hero .hero__title :deep(.hero__num) { font-size: clamp(88px, 8.6vw, 124px); }
+  .hero .hero__title :deep(.hero__grad) { font-size: clamp(44px, 5.4vw, 72px); }
+  .hero .hero__sub, .hero .hero__stats, .hero .hero__cta { justify-content: flex-start; }
+  .hero :deep(.hero__media) { align-self: center; }
 }
 /* 首屏内容压在动画背景上面 */
 .hero > * { position: relative; z-index: 1; }
+.hero :deep(.hero__pill) { grid-area: pill; }
+.hero :deep(.hero__media) { grid-area: media; width: 100%; max-width: 760px; }
 .pill {
   display: inline-flex; align-items: center; gap: 10px;
   padding: 8px 16px; border-radius: 999px; text-decoration: none; font-size: 13.5px;
@@ -202,36 +224,44 @@ const marquee = computed(() => [
 .pill__dot { width: 8px; height: 8px; border-radius: 50%; background: #5cff9d; box-shadow: 0 0 0 4px rgba(92,255,157,.18); animation: pulse 2s infinite; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 8px rgba(92,255,157,0); } }
 .hero__title {
+  grid-area: title;
   margin: 0; line-height: .95; font-weight: 900;
   display: flex; flex-direction: column; align-items: center; gap: 4px;
 }
 .hero__title :deep(.hero__num) {
-  font-size: clamp(72px, 17vw, 200px); letter-spacing: -0.04em; font-weight: 700;
+  font-size: clamp(64px, 15vw, 124px); letter-spacing: -0.04em; font-weight: 700;
   text-shadow: 0 10px 60px rgba(82,39,255,.45);
 }
-.hero__title :deep(.hero__grad) { font-size: clamp(44px, 9vw, 104px); letter-spacing: .06em; }
+.hero__title :deep(.hero__grad) { font-size: clamp(38px, 8vw, 76px); letter-spacing: .06em; }
 /* 英文等有下伸部（g、y、p）的字母别被裁掉 */
 .hero__title :deep(.hero__grad), .hero__title :deep(.hero__grad *) { line-height: 1.15; padding-bottom: .08em; overflow: visible; }
 .hero__sub {
+  grid-area: sub;
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px;
-  font-size: clamp(17px, 2.4vw, 24px); font-weight: 700; color: #ddd8f5;
+  font-size: clamp(16px, 2vw, 21px); font-weight: 700; color: #ddd8f5;
 }
 .hero__sub :deep(.hero__rot) {
   display: inline-flex; overflow: hidden; padding: 4px 14px; border-radius: 14px;
   background: linear-gradient(120deg, #5227FF, #FF9FFC); color: #fff;
   box-shadow: 0 10px 30px -8px rgba(255,159,252,.6);
 }
-.hero__stats { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
-.stat { display: flex; align-items: baseline; gap: 8px; padding: 12px 18px; border-radius: 16px; }
-.stat :deep(.stat__n), .stat__n { font-size: 26px; font-weight: 700; }
-.stat__l { color: var(--muted); font-size: 14px; }
-.hero__cta { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+.hero__cap {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  margin: 14px 0 0; font-size: 13.5px; font-weight: 700; color: var(--muted);
+}
+.hero__cap-eye {
+  padding: 2px 9px; border-radius: 999px; font-size: 11.5px; letter-spacing: .12em; color: #fff;
+  background: linear-gradient(120deg, rgba(82,39,255,.9), rgba(255,159,252,.75));
+}
+.hero__cta { grid-area: cta; display: flex; align-items: center; gap: 22px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
 :deep(.cta) { cursor: pointer; }
 .cta__in { display: inline-flex; align-items: center; gap: 10px; padding: 4px 14px; font-weight: 900; font-size: 17px; }
 .cta-ghost { color: var(--muted); text-decoration: none; font-weight: 700; transition: color .2s; }
 .cta-ghost:hover { color: var(--text); }
-.cta-video { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; cursor: pointer; font-size: inherit; }
-.cta-video__ic { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; padding-left: 2px; color: #fff; background: linear-gradient(135deg, #5227ff, #ff9ffc); box-shadow: 0 6px 18px -6px rgba(255,159,252,.7); }
+.hero__stats { grid-area: stats; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.stat { display: flex; align-items: baseline; gap: 7px; padding: 9px 15px; border-radius: 14px; }
+.stat :deep(.stat__n), .stat__n { font-size: 22px; font-weight: 700; }
+.stat__l { color: var(--muted); font-size: 13.5px; }
 
 .marquee { position: relative; padding: 10px 0 40px; overflow: hidden; }
 
@@ -299,7 +329,19 @@ const marquee = computed(() => [
 .empty { text-align: center; padding: 48px 16px; border-radius: var(--radius); color: var(--muted); }
 
 @media (max-width: 640px) {
-  .hero { padding-top: 72px; }
+  /* 手机：不再整屏居中，从上往下排，标题、宣传片、按钮都落在底部导航条上方 */
+  .hero { min-height: 0; align-content: start; padding: 60px 0 28px; row-gap: 14px; }
+  .hero__title :deep(.hero__num) { font-size: 58px; }
+  .hero__title :deep(.hero__grad) { font-size: 36px; }
+  .hero__stats { gap: 6px; }
+  .pill { font-size: 12.5px; padding: 7px 13px; gap: 8px; }
+  .hero__cta { gap: 10px; }
+  .cta__in { font-size: 16px; padding: 2px 8px; }
+  .cta-ghost { font-size: 14px; }
+  .stat { padding: 7px 10px; gap: 5px; border-radius: 12px; }
+  .stat :deep(.stat__n), .stat__n { font-size: 18px; }
+  .stat__l { font-size: 12px; white-space: nowrap; }
+  .hero__cap { margin-top: 10px; font-size: 12.5px; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .toolbar__right { width: 100%; justify-content: space-between; }
   .search { max-width: none; }

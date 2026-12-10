@@ -49,8 +49,6 @@ const ja: Messages = {
   // 首页宣传片（PromoVideo.vue）
   'promo.eyebrow': 'トレーラー',
   'promo.title': '30秒でわかるプレイグラウンド',
-  'promo.sub': 'ダウンロードもインストールも不要。ブラウザですぐ遊べます',
-  'promo.watch': 'トレーラーを見る',
   'promo.play': 'トレーラーを再生',
   'promo.unmute': 'タップで音声オン',
   'promo.replay': 'もう一度見る',

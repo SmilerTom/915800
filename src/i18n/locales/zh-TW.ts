@@ -49,8 +49,6 @@ const zhTW: Messages = {
   // 首页宣传片（PromoVideo.vue）
   'promo.eyebrow': '宣傳片',
   'promo.title': '30 秒逛完遊樂場',
-  'promo.sub': '免下載、免安裝，打開瀏覽器就能玩',
-  'promo.watch': '看宣傳片',
   'promo.play': '播放宣傳片',
   'promo.unmute': '點擊聽聲音',
   'promo.replay': '再看一遍',

@@ -49,8 +49,6 @@ const pt: Messages = {
   // 首页宣传片（PromoVideo.vue）
   'promo.eyebrow': 'Trailer',
   'promo.title': 'O Playground em 30 segundos',
-  'promo.sub': 'Sem download nem instalação: tudo roda direto no navegador',
-  'promo.watch': 'Ver trailer',
   'promo.play': 'Reproduzir trailer',
   'promo.unmute': 'Toque para ativar o som',
   'promo.replay': 'Ver de novo',

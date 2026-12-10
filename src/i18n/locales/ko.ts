@@ -49,8 +49,6 @@ const ko: Messages = {
   // 首页宣传片（PromoVideo.vue）
   'promo.eyebrow': '트레일러',
   'promo.title': '30초 만에 둘러보는 놀이터',
-  'promo.sub': '다운로드도 설치도 필요 없이 브라우저에서 바로 플레이',
-  'promo.watch': '트레일러 보기',
   'promo.play': '트레일러 재생',
   'promo.unmute': '탭해서 소리 켜기',
   'promo.replay': '다시 보기',
