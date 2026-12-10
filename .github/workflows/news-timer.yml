@@ -6,9 +6,12 @@ name: News ticker timer
 # 定时单独放在这个文件里：之前写在 deploy.yml 里，GitHub 加上后 10 多个小时一次都没触发过（2026-12-09），
 # 换个新文件让 GitHub 重新登记。避开整点：GitHub 整点最忙，定时任务容易被推迟甚至丢掉。
 # GitHub 的定时任务不保证准时，忙的时候会推迟或跳过。
+# 每小时 07 分那条是 2026-12-10 加的：每 10 分钟那条在这个仓库从没触发过，而同账号另一个仓库一天两次的定时能跑，
+# 试试频率低一点 GitHub 会不会执行（运行记录里的 event.schedule 能看出是哪条触发的）
 on:
   schedule:
     - cron: '3,13,23,33,43,53 * * * *'
+    - cron: '7 * * * *'
   workflow_dispatch:
 
 permissions:
