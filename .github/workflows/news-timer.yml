@@ -1,28 +1,62 @@
 name: News ticker timer
 
-# 每 10 分钟启动一次部署流程（deploy.yml，news: true），只更新网站顶部的跑马灯：
+# 每小时启动一次部署流程（deploy.yml，news: true），只更新网站顶部的跑马灯：
 # 抓热点新闻，有变化才重新构建部署，见 scripts/news.ts 开头。
 #
-# 定时单独放在这个文件里：之前写在 deploy.yml 里，GitHub 加上后 10 多个小时一次都没触发过（2026-12-09），
-# 换个新文件让 GitHub 重新登记。避开整点：GitHub 整点最忙，定时任务容易被推迟甚至丢掉。
-# GitHub 的定时任务不保证准时，忙的时候会推迟或跳过。
-# 每小时 07 分那条是 2026-12-10 加的：每 10 分钟那条在这个仓库从没触发过，而同账号另一个仓库一天两次的定时能跑，
-# 试试频率低一点 GitHub 会不会执行（运行记录里的 event.schedule 能看出是哪条触发的）
+# 为什么不用 GitHub 的定时（schedule）：这个仓库里它从来没触发过。2026-12-09～10 试过每 10 分钟、
+# 每小时、换新文件，一次都没跑（同账号另一个私有仓库一天两次的定时倒是能跑，只是常晚好几个小时）。
+#
+# 所以改成自己接力：每次运行先在 news-wait 环境里等 60 分钟，再启动下一棒（自己）和 deploy.yml。
+#   * 等待用的是环境的「等待计时器」（仓库 Settings → Environments → news-wait → Wait timer），
+#     等的时候不占运行机。每一棒都会在这个环境里留一条部署记录，不影响网站
+#   * 接力断了（比如 GitHub 出故障）怎么接上：推送到 main 会启动一棒；也可以在 Actions 页面手动点 Run workflow
+#   * 同时只留一条接力：concurrency 里排队的运行只保留最新的一个，多出来的接力会被顶掉
+#   * 下面的 schedule 留着当保险：要是哪天 GitHub 开始触发它，接力断了也能自己接上；接力正常时它会被顶掉
 on:
+  push:
+    branches: [main]
   schedule:
-    - cron: '3,13,23,33,43,53 * * * *'
     - cron: '7 * * * *'
   workflow_dispatch:
 
 permissions:
-  actions: write # 只用来启动 deploy.yml
+  actions: write # 只用来启动 deploy.yml 和下一棒
+
+concurrency:
+  group: news-timer
+  cancel-in-progress: false
 
 jobs:
   kick:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    environment: news-wait # 60 分钟等待计时器在这里
+    timeout-minutes: 5
     steps:
-      # 用仓库自带的 GITHUB_TOKEN 启动另一个工作流：GitHub 只允许 workflow_dispatch 这样连着触发
-      - run: gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main -f news=true
+      # 保险：要是 news-wait 环境被删了或者等待计时器没设，这里不会等，接力就成了每分钟一次的死循环。
+      # 从这次运行开始算起不到 50 分钟就停下，不接下一棒
+      - name: Check the wait timer worked
+        run: |
+          started=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .run_started_at)
+          waited=$(( ($(date +%s) - $(date -d "$started" +%s)) / 60 ))
+          echo "waited $waited minutes"
+          if [ "$waited" -lt 50 ]; then
+            echo "::error::只等了 $waited 分钟：news-wait 环境没有 60 分钟的等待计时器，接力停在这里"
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+      # 用仓库自带的 GITHUB_TOKEN 启动工作流：GitHub 只允许 workflow_dispatch 这样连着触发。
+      # 先接下一棒，这一步失败接力就断了，所以多试几次
+      - name: Start the next relay run
+        run: |
+          for i in 1 2 3; do
+            gh workflow run news-timer.yml --repo "$GITHUB_REPOSITORY" --ref main && exit 0
+            sleep 20
+          done
+          exit 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Refresh the ticker
+        run: gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main -f news=true
         env:
           GH_TOKEN: ${{ github.token }}

@@ -3,12 +3,12 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
-  # 顶部跑马灯每 10 分钟更新一次：news-timer.yml 定时用 news: true 启动这个流程
+  # 顶部跑马灯每小时更新一次：news-timer.yml 定时用 news: true 启动这个流程
   # （抓热点新闻，有变化才重新构建部署）。也可以在 Actions 页面手动点 Run workflow（不勾 news 就是正常部署）
   workflow_dispatch:
     inputs:
       news:
-        description: '只更新跑马灯（news-timer.yml 每 10 分钟这样调用）'
+        description: '只更新跑马灯（news-timer.yml 每小时这样调用）'
         type: boolean
         default: false
 

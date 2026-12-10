@@ -5,7 +5,7 @@
 //
 //   node scripts/news.ts      （或 npm run news）
 //
-// .github/workflows/news-timer.yml 每 10 分钟启动一次部署流程（deploy.yml）。之后构建时 prerender.ts
+// .github/workflows/news-timer.yml 每小时启动一次部署流程（deploy.yml）。之后构建时 prerender.ts
 // 把内容写进每个静态页（搜索引擎不运行 JS 也能看到）；浏览器里 src/news.ts 每 10 分钟
 // 再拉一次 /news.json，页面一直开着也会换成最新的。
 //
