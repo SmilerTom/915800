@@ -162,7 +162,7 @@
         <button type="button" id="ed-del" disabled title="删除选中的框或文字（Delete）">删除选中</button>
       </div>
       <div class="opts" data-for="crop" hidden>
-        <p class="hint">拖动方框选择要保留的部分：拖框内移动，拖边或角改大小，在框外拖重新画框。选好后点<b>完成裁剪</b>（或按 Enter、双击框内），Esc 放弃这次修改。之后随时可以回来重新调整或还原。</p>
+        <p class="hint">拖动方框选择要保留的部分：拖框内移动，拖边或角改大小，在框外拖重新画框。<b>在框的四个角外侧按住拖动</b>可以任意角度旋转（按住 Shift 每 15° 一档），也可以拖“旋转”滑块或直接输入角度；微调时在角度框里按 ↑↓ 每次 0.1°（Shift 每次 1°），或在图上按 [ ] 键。裁剪后默认带身份证圆角，“圆角”拉到 0 就是直角。选好后点<b>完成裁剪</b>（或按 Enter、双击框内），Esc 放弃这次修改；之后随时可以回来重新调整或还原。</p>
         <label>比例 <select id="cr-ratio">
           <option value="">自由</option>
           <option value="orig">原图比例</option>
@@ -182,8 +182,8 @@
         <button type="button" class="btn ghost" id="cr-flip" title="横版、竖版互换">横竖互换</button>
         <button type="button" class="btn ghost" id="cr-left">↺ 左转 90°</button>
         <button type="button" class="btn ghost" id="cr-right">↻ 右转 90°</button>
-        <label>拉直 <input type="range" id="cr-fine" min="-45" max="45" step="0.5" value="0"><span id="cr-fine-val" class="cr-size">0°</span></label>
-        <label title="导出的 PNG 四角透明">圆角 <input type="range" id="cr-round" min="0" max="25" step="0.1" value="0"></label>
+        <label>旋转 / 拉直 <input type="range" id="cr-rot" min="-180" max="180" step="0.1" value="0"><input type="number" id="cr-rot-n" min="-180" max="180" step="0.1" value="0" aria-label="旋转角度（度）">°</label>
+        <label title="裁剪后默认是身份证圆角，拉到 0 是直角；导出的 PNG 四角透明">圆角 <input type="range" id="cr-round" min="0" max="25" step="0.1" value="0"></label>
         <span id="cr-size" class="cr-size"></span>
         <button type="button" class="btn ghost" id="cr-reset">还原</button>
         <button type="button" class="btn" id="cr-apply">完成裁剪</button>
@@ -446,7 +446,7 @@ sw.canvas.style.cursor = 'move'; sw.canvas.style.touchAction = 'none';
 bindDrop(document.querySelector('[data-input=swap-base]'), async files => {
   $('swap-err').textContent = ''; if (!files[0]) return;
   try { const r = await loadImg(files[0]); URL.revokeObjectURL(r.url); if (r.img.width * r.img.height > MAX_PX) throw new Error('图片过大');
-    sw.orig = sw.base = r.img; sw.crop = cropFull(); sw.rotOff = 0; $('cr-round').value = 0; if (sw.tool === 'crop') cropEnter();
+    sw.orig = sw.base = r.img; sw.crop = cropFull(); sw.rotOff = 0; if (sw.tool === 'crop') cropEnter();
     sw.baseMask = null; sw.region = null; $('swap-region-clear').disabled = true; $('swap-clip').checked = false; $('swap-view').value = 100; edReset();
     if (sw.head) { placeHead(); $('swap-status').textContent = '头像已就位：拖动头像移动，在头像外拖方框限定范围'; } renderSwap(); } catch (e) { $('swap-err').textContent = e.message; }
 });
@@ -544,7 +544,9 @@ let exporting = false;
 // 视图缩放：100% = 适应预览区宽度；只改显示尺寸
 function applyView() {
   if (!sw.base) return;
-  const v = +$('swap-view').value, stage = $('swap-stage'), fitW = Math.min(sw.canvas.width, stage.clientWidth - 18);
+  const v = +$('swap-view').value, stage = $('swap-stage'), c = sw.canvas;
+  let fitW = Math.min(c.width, stage.clientWidth - 18);
+  if (sw.tool === 'crop' && sw.cp) fitW = Math.min(fitW, ((parseFloat(getComputedStyle(stage).maxHeight) || innerHeight * .75) - 18) * c.width / c.height); // 裁剪时整张放进预览区，转动时不用滚动
   sw.canvas.style.maxWidth = 'none'; sw.canvas.style.width = Math.round(fitW * v / 100) + 'px';
   $('swap-view-val').textContent = v === 100 ? '适应' : v + '%';
 }
@@ -630,7 +632,7 @@ sw.canvas.addEventListener('wheel', e => { // 滚轮缩放头像（文字工具�
   const [x, y] = toBase(e); setScale(+$('swap-scale').value * Math.exp(-e.deltaY * .0015), x, y);
 }, { passive: false });
 sw.canvas.addEventListener('dblclick', e => { const [x, y] = toBase(e);
-  if (sw.tool === 'crop') { if (sw.cp && inRect(sw.cp, x, y)) cropDone(); return; }
+  if (sw.tool === 'crop') { if (sw.cp && inRect(sw.cp, ...crPt(e))) cropDone(); return; }
   if (sw.tool === 'text') { if (hitText(x, y) >= 0) { $('tx-text').focus(); $('tx-text').select(); } return; }
   if (sw.tool === 'head' && (sw.region || onHead(x, y))) $('swap-zoom-fit').click(); });
 ['pointerup','pointercancel'].forEach(t => sw.canvas.addEventListener(t, () => {
@@ -1000,7 +1002,7 @@ function edKey(e) { // 画布上的键盘：Esc 取消选中/取色，Delete 删
   if (!mv) return false; e.preventDefault(); moveItem(it, it.x + mv[0], it.y + mv[1]); scheduleRender();
   clearTimeout(keyT); keyT = setTimeout(histCommit, 400); return true;
 }
-// 整个面板的快捷键（焦点不在输入框里时）：⌘/Ctrl+Z 撤销、⇧⌘Z / Ctrl+Y 重做、Delete 删除选中、C/V/S/E/T/W 切换工具；裁剪时 Enter 完成、Esc 放弃
+// 整个面板的快捷键（焦点不在输入框里时）：⌘/Ctrl+Z 撤销、⇧⌘Z / Ctrl+Y 重做、Delete 删除选中、C/V/S/E/T/W 切换工具；裁剪时 Enter 完成、Esc 放弃、[ ] 微调角度
 $('p-swap').addEventListener('keydown', e => {
   if (e.defaultPrevented || e.target.closest('input,textarea,select')) return;
   const k = e.key.toLowerCase();
@@ -1010,6 +1012,9 @@ $('p-swap').addEventListener('keydown', e => {
     if (e.key === 'Enter') { e.preventDefault(); return cropDone(); }
     if (e.key === 'Escape') { e.preventDefault(); return cropCancel(); }
   }
+  const br = e.code === 'BracketLeft' || '[{【'.includes(e.key) ? -1 : e.code === 'BracketRight' || ']}】'.includes(e.key) ? 1 : 0;
+  if (sw.tool === 'crop' && sw.cp && br && e.key.length === 1) { // [ ] 微调角度 0.1°，Shift 1°（中文输入法下的【】也行）
+    e.preventDefault(); return crSetAngle(sw.cp.ang + br * (e.shiftKey ? 1 : .1)); }
   if ((e.key === 'Delete' || e.key === 'Backspace') && sw.sel >= 0) { e.preventDefault(); return delSel(); }
   const t = { c: 'crop', v: 'head', s: 'sharp', e: 'cover', t: 'text', w: 'wm' }[k];
   if (t) { e.preventDefault(); setTool(t); }
@@ -1035,74 +1040,100 @@ $('cv-text').onclick = () => { // 在擦除框里放一段新文字：字号按�
 };
 
 // ---------- 头像替换：底图裁剪、旋转（含证件比例和圆角） ----------
-// sw.orig 是上传的原图；sw.crop = { q（转了几个 90°，0–3）、fine（拉直角度）、x、y、w、h（裁剪框，在旋转后的外接画布上）、k（宽高比，0 为自由）、rv（比例选项）}。
+// sw.orig 是上传的原图；sw.crop = { ang（旋转角度，−180～180，顺时针为正）、x、y、w、h（裁剪框，在转过的图片的外接矩形坐标里）、
+// k（宽高比，0 为自由）、rv（比例选项）、round（圆角，短边的百分比；null = 默认：裁剪过就是身份证圆角，没裁剪是直角）}。
 // sw.base 是按 sw.crop 旋转裁剪后的底图，其余编辑都在它上面。进入裁剪工具时 sw.cp 是正在调整的副本，完成（换工具、Enter、双击框内）时才应用；
 // 应用时把已有的文字、擦除/清晰化框、头像、范围框按新旧裁剪之间的变换搬过去（撤销记录一起搬），先修图后裁剪也不会错位。
-// 圆角不改底图，只在输出时把四角裁成透明，随时可改
-const cpAng = p => p.q * 90 + p.fine;
+// 圆角不改底图，只在输出时把四角裁成透明
+const ID_ROUND = +(318 / 54).toFixed(1); // 身份证圆角 3.18mm ÷ 短边 54mm ≈ 5.9%
+const normAng = a => Math.round(((a % 360 + 540) % 360 - 180) * 10) / 10;
 function rotDims(ang) { const O = sw.orig, t = ang * Math.PI / 180, c = Math.abs(Math.cos(t)), s = Math.abs(Math.sin(t)); return { RW: Math.round(O.width * c + O.height * s), RH: Math.round(O.width * s + O.height * c) }; }
-const cropFull = () => ({ q: 0, fine: 0, x: 0, y: 0, w: sw.orig.width, h: sw.orig.height, k: 0, rv: '' });
-const cornerR = (W, H) => +$('cr-round').value / 100 * Math.min(W, H);
+const cropFull = () => ({ ang: 0, x: 0, y: 0, w: sw.orig.width, h: sw.orig.height, k: 0, rv: '', round: null });
+const isFull = p => !normAng(p.ang) && !Math.round(p.x) && !Math.round(p.y) && Math.round(p.w) === sw.orig.width && Math.round(p.h) === sw.orig.height;
+const effRound = p => p.round ?? (isFull(p) ? 0 : ID_ROUND);
+const cornerR = (W, H, p = sw.crop) => effRound(p) / 100 * Math.min(W, H);
 const CARD_MM = new Set(['85.6x54', '88x60', '125x88']), PHOTO_MM = new Set(['25x35', '35x49']);
-let crDrag = null, crWant = null, crRaf = 0;
+const ROT_CURSOR = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="none" stroke-linecap="round"><path d="M6.5 16A7 7 0 1 0 6 8.5" stroke="#fff" stroke-width="4"/><path d="M6.5 16A7 7 0 1 0 6 8.5" stroke="#000" stroke-width="1.8"/></g><path d="M2.5 4.5 4 11l6-2.5z" fill="#000" stroke="#fff"/></svg>')}") 12 12, alias`;
+let crDrag = null, crWant = null, crRaf = 0, crRotT = 0, crGridT = 0;
 const scheduleCrop = () => { crRaf ||= requestAnimationFrame(() => { crRaf = 0; if (sw.tool === 'crop' && sw.cp) cropDraw(); }); };
-function cropInputs() { const p = sw.cp; $('cr-ratio').value = p.rv; $('cr-fine').value = p.fine; $('cr-fine-val').textContent = p.fine + '°'; }
+function cropInputs(skip) { const p = sw.cp; $('cr-ratio').value = p.rv; if (skip !== 'range') $('cr-rot').value = p.ang; if (skip !== 'num') $('cr-rot-n').value = p.ang; }
 function cropEnter() { crDrag = crWant = null; sw.cropBg = null; sw.cp = sw.orig ? { ...sw.crop } : null; if (sw.cp) cropInputs(); }
 function cropLeave() { if (sw.cp) cropApply(); sw.cp = sw.cropComp = sw.cropBg = crDrag = null; }
 function cropDone() { setTool(sw.prevTool && sw.prevTool !== 'crop' ? sw.prevTool : 'head'); }
 function cropCancel() { crDrag = crWant = null; sw.cp = { ...sw.crop }; sw.cropBg = null; cropInputs(); scheduleCrop(); $('swap-status').textContent = '已放弃这次的裁剪修改'; }
 
-// 裁剪视图：整张旋转后的原图，上面叠当前的合成结果（头像、修图、文字、水印），框外压暗
+// 裁剪视图：整张转过的原图，上面叠当前的合成结果（头像、修图、文字、水印），框外压暗。
+// 画布固定为原图对角线大小的正方形（转到任何角度都放得下），转动时画面不缩放、不跳；大图按比例缩小显示
+function crView() {
+  const O = sw.orig, D = Math.ceil(Math.hypot(O.width, O.height)), R = rotDims(sw.cp.ang);
+  return { D, vs: Math.min(1, 2400 / D), ox: Math.floor((D - R.RW) / 2), oy: Math.floor((D - R.RH) / 2), ...R };
+}
+const crPt = e => { const [x, y, k] = toBase(e), V = crView(); return [x / V.vs - V.ox, y / V.vs - V.oy, k / V.vs]; }; // 指针 → 裁剪框坐标
 function renderCropView() {
   const comp = document.createElement('canvas'); comp.width = sw.base.width; comp.height = sw.base.height;
   composeTo(comp.getContext('2d'), comp.width, comp.height); sw.cropComp = comp; sw.cropBg = null; cropDraw();
 }
 function cropDraw() {
-  const p = sw.cp, O = sw.orig, a = cpAng(p), D = rotDims(a), c = sw.canvas, ctx = c.getContext('2d');
+  const p = sw.cp, O = sw.orig, V = crView(), N = Math.round(V.D * V.vs), c = sw.canvas, ctx = c.getContext('2d');
   if (!sw.cropBg) {
-    const bg = document.createElement('canvas'); bg.width = D.RW; bg.height = D.RH; const bx = bg.getContext('2d'), s = sw.crop, S = rotDims(cpAng(s));
-    bx.imageSmoothingQuality = 'high'; bx.filter = adjFilter('swapall');
-    bx.translate(D.RW / 2, D.RH / 2); bx.rotate(a * Math.PI / 180); bx.drawImage(O, -O.width / 2, -O.height / 2); bx.filter = 'none';
-    bx.resetTransform(); bx.translate(D.RW / 2, D.RH / 2); bx.rotate((a - cpAng(s)) * Math.PI / 180); bx.translate(s.x - S.RW / 2, s.y - S.RH / 2);
+    const bg = document.createElement('canvas'); bg.width = bg.height = N; const bx = bg.getContext('2d'), s = sw.crop, S = rotDims(s.ang);
+    bx.imageSmoothingQuality = 'high'; bx.scale(V.vs, V.vs); bx.translate(V.ox + V.RW / 2, V.oy + V.RH / 2);
+    bx.save(); bx.filter = adjFilter('swapall'); bx.rotate(p.ang * Math.PI / 180); bx.drawImage(O, -O.width / 2, -O.height / 2); bx.restore();
+    bx.rotate((p.ang - s.ang) * Math.PI / 180); bx.translate(s.x - S.RW / 2, s.y - S.RH / 2); // 当前合成结果按新旧角度差放回原位
     if (sw.cropComp) bx.drawImage(sw.cropComp, 0, 0);
     sw.cropBg = bg;
   }
-  c.width = D.RW; c.height = D.RH;
+  c.width = c.height = N;
   if (c.parentNode !== $('swap-stage')) show($('swap-stage'), c);
   applyView(); ctx.drawImage(sw.cropBg, 0, 0);
-  const lw = Math.max(1, c.width / (c.getBoundingClientRect().width || c.width)) * 1.5, rr = cornerR(p.w, p.h);
-  ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.rect(0, 0, D.RW, D.RH); ctx.roundRect(p.x, p.y, p.w, p.h, rr); ctx.fill('evenodd');
-  ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = lw / 2; ctx.beginPath(); // 三分线
-  for (const f of [1 / 3, 2 / 3]) { ctx.moveTo(p.x + p.w * f, p.y); ctx.lineTo(p.x + p.w * f, p.y + p.h); ctx.moveTo(p.x, p.y + p.h * f); ctx.lineTo(p.x + p.w, p.y + p.h * f); }
+  const u = V.D / (c.getBoundingClientRect().width || N), lw = u * 1.5, rr = cornerR(p.w, p.h, p); // u：一个屏幕像素合多少原图像素
+  ctx.setTransform(V.vs, 0, 0, V.vs, V.ox * V.vs, V.oy * V.vs);
+  ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.rect(-V.ox, -V.oy, V.D, V.D); ctx.roundRect(p.x, p.y, p.w, p.h, rr); ctx.fill('evenodd');
+  // 网格：平时是三分线；正在转（拖动、调角度、刚转过 1.5 秒内）时换成细密的方格，方便对齐边线拉直
+  const dense = crDrag?.rot || performance.now() - crRotT < 1500 || ['cr-rot', 'cr-rot-n'].includes(document.activeElement?.id);
+  ctx.strokeStyle = dense ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.45)'; ctx.lineWidth = lw / 2; ctx.beginPath();
+  if (dense) { const g = Math.min(p.w, p.h) / 8;
+    for (let X = p.x + g; X < p.x + p.w - 1; X += g) { ctx.moveTo(X, p.y); ctx.lineTo(X, p.y + p.h); }
+    for (let Y = p.y + g; Y < p.y + p.h - 1; Y += g) { ctx.moveTo(p.x, Y); ctx.lineTo(p.x + p.w, Y); } }
+  else for (const f of [1 / 3, 2 / 3]) { ctx.moveTo(p.x + p.w * f, p.y); ctx.lineTo(p.x + p.w * f, p.y + p.h); ctx.moveTo(p.x, p.y + p.h * f); ctx.lineTo(p.x + p.w, p.y + p.h * f); }
   ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = lw; ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, p.h, rr); ctx.stroke();
   const hs = lw * 3; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#2563eb'; ctx.lineWidth = lw / 2;
-  for (const [u, v] of [[0, 0], [.5, 0], [1, 0], [0, .5], [1, .5], [0, 1], [.5, 1], [1, 1]]) { const X = p.x + p.w * u, Y = p.y + p.h * v; ctx.fillRect(X - hs, Y - hs, 2 * hs, 2 * hs); ctx.strokeRect(X - hs, Y - hs, 2 * hs, 2 * hs); }
-  $('cr-size').textContent = `${Math.round(p.w)} × ${Math.round(p.h)} 像素`;
+  for (const [a, b] of [[0, 0], [.5, 0], [1, 0], [0, .5], [1, .5], [0, 1], [.5, 1], [1, 1]]) { const X = p.x + p.w * a, Y = p.y + p.h * b; ctx.fillRect(X - hs, Y - hs, 2 * hs, 2 * hs); ctx.strokeRect(X - hs, Y - hs, 2 * hs, 2 * hs); }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  $('cr-size').textContent = `${Math.round(p.w)} × ${Math.round(p.h)} 像素`; $('cr-round').value = effRound(p);
 }
 
-// 拖动裁剪框：框内移动、边角缩放、框外重新画；固定比例时保持比例。框限制在旋转后的外接画布内
-const crBounds = () => rotDims(cpAng(sw.cp));
+// 拖动裁剪框：框内移动、边角缩放、框外重新画、四个角外侧旋转；固定比例时保持比例。框限制在转过的图片的外接矩形内
+const crBounds = () => rotDims(sw.cp.ang);
+const crRotZone = (p, x, y, k) => !inRect(p, x, y) && [[p.x, p.y], [p.x + p.w, p.y], [p.x, p.y + p.h], [p.x + p.w, p.y + p.h]].some(([X, Y]) => Math.hypot(x - X, y - Y) < 36 * k);
 function crFromAnchor(ax, ay, x, y) { // 一个角固定在 (ax, ay)，对角跟着指针
   const { RW, RH } = crBounds(), k = sw.cp.k, sx = x < ax ? -1 : 1, sy = y < ay ? -1 : 1, wMax = sx > 0 ? RW - ax : ax, hMax = sy > 0 ? RH - ay : ay;
   let w = Math.max(8, Math.abs(x - ax)), h = Math.max(8, Math.abs(y - ay));
   if (k) { w = Math.min(Math.max(w, h * k), wMax, hMax * k); h = w / k; } else { w = Math.min(w, wMax); h = Math.min(h, hMax); }
   return { x: sx > 0 ? ax : ax - w, y: sy > 0 ? ay : ay - h, w, h };
 }
-function crSetRect(r) { // 放进外接画布（太大就保持比例缩小）
+function crSetRect(r) { // 放进外接矩形（太大就保持比例缩小）
   const { RW, RH } = crBounds(), s = Math.min(1, RW / r.w, RH / r.h), w = r.w * s, h = r.h * s, cx = r.x + r.w / 2, cy = r.y + r.h / 2;
   Object.assign(sw.cp, { w, h, x: clamp(cx - w / 2, 0, RW - w), y: clamp(cy - h / 2, 0, RH - h) });
 }
 function crDown(e) {
-  const p = sw.cp; if (!p) return; const [x, y, k] = toBase(e), { RW, RH } = crBounds();
-  sw.canvas.setPointerCapture(e.pointerId); crWant = null;
+  const p = sw.cp; if (!p) return; const [x, y, k] = crPt(e), { RW, RH } = crBounds();
+  sw.canvas.setPointerCapture(e.pointerId);
   const edge = rectEdge(p, x, y, k * 1.5);
+  if (!edge && crRotZone(p, x, y, k)) { // 绕框中心转：按屏幕上指针绕框中心转过的角度
+    const r = sw.canvas.getBoundingClientRect(), V = crView(), s = r.width / V.D, cx = r.left + (V.ox + p.x + p.w / 2) * s, cy = r.top + (V.oy + p.y + p.h / 2) * s;
+    crWant ||= { ...p }; crDrag = { rot: true, cx, cy, a0: Math.atan2(e.clientY - cy, e.clientX - cx), ang0: p.ang }; return;
+  }
+  crWant = null;
   crDrag = edge ? { edge, L: p.x, T: p.y, R: p.x + p.w, B: p.y + p.h }
     : inRect(p, x, y) ? { sx: x, sy: y, ox: p.x, oy: p.y }
     : { edge: 'new', ax: clamp(x, 0, RW), ay: clamp(y, 0, RH), k };
 }
 function crMove(e) {
-  const p = sw.cp; if (!p) return; const [x0, y0, k] = toBase(e), { RW, RH } = crBounds(), x = clamp(x0, 0, RW), y = clamp(y0, 0, RH), d = crDrag;
-  if (!d) { const edge = rectEdge(p, x0, y0, k * 1.5); sw.canvas.style.cursor = edge ? EDGE_CURSOR[edge] : inRect(p, x0, y0) ? 'move' : 'crosshair'; return; }
+  const p = sw.cp; if (!p) return; const [x0, y0, k] = crPt(e), { RW, RH } = crBounds(), x = clamp(x0, 0, RW), y = clamp(y0, 0, RH), d = crDrag;
+  if (!d) { const edge = rectEdge(p, x0, y0, k * 1.5);
+    sw.canvas.style.cursor = edge ? EDGE_CURSOR[edge] : inRect(p, x0, y0) ? 'move' : crRotZone(p, x0, y0, k) ? ROT_CURSOR : 'crosshair'; return; }
+  if (d.rot) { let a = d.ang0 + (Math.atan2(e.clientY - d.cy, e.clientX - d.cx) - d.a0) * 180 / Math.PI; if (e.shiftKey) a = Math.round(a / 15) * 15; return crSetAngle(a); } // Shift：每 15° 一档
   let r;
   if (!d.edge) r = { x: clamp(d.ox + x0 - d.sx, 0, RW - p.w), y: clamp(d.oy + y0 - d.sy, 0, RH - p.h), w: p.w, h: p.h };
   else if (d.edge === 'new') { if (Math.hypot(x - d.ax, y - d.ay) < 4 * d.k) return; r = crFromAnchor(d.ax, d.ay, x, y); } // 只是点一下不算重画
@@ -1130,7 +1161,7 @@ function crKey(e) { // 方向键移动裁剪框（Shift 一次 10 像素）
   e.preventDefault(); const p = sw.cp, { RW, RH } = crBounds(); crWant = null;
   p.x = clamp(p.x + mv[0], 0, RW - p.w); p.y = clamp(p.y + mv[1], 0, RH - p.h); scheduleCrop(); return true;
 }
-// 拉直时把裁剪框（保持比例）缩到完全落在转过的图片里，不露出空白角；中心偏得太远就移回图片中心
+// 转动时把裁剪框（保持比例）缩到完全落在转过的图片里，不露出空白角；中心偏得太远就移回图片中心
 function fitIn(r, ang) {
   const O = sw.orig, t = ang * Math.PI / 180, C = Math.cos(t), S = Math.sin(t), c = Math.abs(C), s = Math.abs(S), D = rotDims(ang), a = r.w / 2, b = r.h / 2;
   const m = Math.min(c, s) > 1e-9 ? 1 : 0; // 斜着时留 1 像素，避免边上半透明的锯齿
@@ -1141,12 +1172,27 @@ function fitIn(r, ang) {
   k = Math.max(k, 8 / Math.min(r.w, r.h));
   return { x: cx - a * k, y: cy - b * k, w: 2 * a * k, h: 2 * b * k };
 }
+// 任意角度旋转：一次连续转动始终从开始转之前的框（crWant）算，来回转不会越缩越小
+function crSetAngle(a, skip) {
+  const p = sw.cp; if (!p || !Number.isFinite(a)) return; crWant ||= { ...p }; p.ang = normAng(a);
+  const w0 = crWant, D0 = rotDims(w0.ang), D1 = rotDims(p.ang), t = (p.ang - w0.ang) * Math.PI / 180;
+  const dx = w0.x + w0.w / 2 - D0.RW / 2, dy = w0.y + w0.h / 2 - D0.RH / 2;
+  Object.assign(p, fitIn({ cx: dx * Math.cos(t) - dy * Math.sin(t) + D1.RW / 2, cy: dx * Math.sin(t) + dy * Math.cos(t) + D1.RH / 2, w: w0.w, h: w0.h }, p.ang));
+  sw.cropBg = null; cropInputs(skip); scheduleCrop();
+  crRotT = performance.now(); clearTimeout(crGridT); crGridT = setTimeout(scheduleCrop, 1600); // 细网格 1.5 秒后收起
+}
+$('cr-rot').addEventListener('input', () => crSetAngle(+$('cr-rot').value, 'range'));
+$('cr-rot-n').addEventListener('input', () => { const v = $('cr-rot-n').value.trim(); if (v !== '' && v !== '-') crSetAngle(+v, 'num'); });
+$('cr-rot-n').addEventListener('change', () => { if (sw.cp) cropInputs(); }); // 输完把显示规整到 −180～180
+$('cr-rot-n').addEventListener('keydown', e => { // ↑↓ 每次 0.1°，Shift 每次 1°
+  const d = { ArrowUp: 1, ArrowDown: -1 }[e.key]; if (!d || !sw.cp) return; e.preventDefault(); crSetAngle(sw.cp.ang + d * (e.shiftKey ? 1 : .1)); });
+['cr-rot', 'cr-rot-n'].forEach(id => $(id).addEventListener('blur', () => { if (sw.cp) scheduleCrop(); }));
 $('cr-ratio').addEventListener('change', () => {
   const p = sw.cp, v = $('cr-ratio').value; if (!p) return; crWant = null; p.rv = v; p.k = 0;
-  if (v === 'orig') p.k = p.q % 2 ? sw.orig.height / sw.orig.width : sw.orig.width / sw.orig.height;
+  if (v === 'orig') p.k = Math.abs(Math.round(p.ang / 90)) % 2 ? sw.orig.height / sw.orig.width : sw.orig.width / sw.orig.height;
   else if (v) { const [a, b] = v.split('x').map(Number); p.k = a / b;
-    if (CARD_MM.has(v)) $('cr-round').value = (318 / Math.min(a, b)).toFixed(1); // 证件卡片的圆角按实物 3.18mm 换算
-    else if (PHOTO_MM.has(v)) $('cr-round').value = 0; }
+    if (CARD_MM.has(v)) p.round = +(318 / Math.min(a, b)).toFixed(1); // 证件卡片的圆角按实物 3.18mm 换算
+    else if (PHOTO_MM.has(v)) p.round = 0; }
   if (p.k) { const w = Math.min(p.w, p.h * p.k), h = w / p.k; crSetRect({ x: p.x + (p.w - w) / 2, y: p.y + (p.h - h) / 2, w, h }); } // 在当前框里取最大的该比例框
   scheduleCrop();
 });
@@ -1155,38 +1201,31 @@ $('cr-flip').onclick = () => { const p = sw.cp; if (!p) return; crWant = null; i
 function crRot90(dir) { // 整张转 90°，裁剪框跟着转
   const p = sw.cp; if (!p) return; crWant = null;
   const D0 = crBounds(), cx = p.x + p.w / 2 - D0.RW / 2, cy = p.y + p.h / 2 - D0.RH / 2;
-  p.q = (p.q + dir + 4) % 4; const D1 = crBounds(), [nx, ny] = dir > 0 ? [-cy, cx] : [cy, -cx];
+  p.ang = normAng(p.ang + dir * 90); const D1 = crBounds(), [nx, ny] = dir > 0 ? [-cy, cx] : [cy, -cx];
   if (p.k) p.k = 1 / p.k; crSetRect({ x: nx + D1.RW / 2 - p.h / 2, y: ny + D1.RH / 2 - p.w / 2, w: p.h, h: p.w });
-  sw.cropBg = null; scheduleCrop();
+  sw.cropBg = null; cropInputs(); scheduleCrop();
 }
 $('cr-left').onclick = () => crRot90(-1); $('cr-right').onclick = () => crRot90(1);
-$('cr-fine').addEventListener('input', () => { // 拉直：一次拖动过程中始终从拖动前的框算，来回拖不会越缩越小
-  const p = sw.cp; if (!p) return; crWant ||= { ...p }; p.fine = +$('cr-fine').value; $('cr-fine-val').textContent = p.fine + '°';
-  const w0 = crWant, D0 = rotDims(cpAng(w0)), D1 = rotDims(cpAng(p)), t = (cpAng(p) - cpAng(w0)) * Math.PI / 180;
-  const dx = w0.x + w0.w / 2 - D0.RW / 2, dy = w0.y + w0.h / 2 - D0.RH / 2;
-  Object.assign(p, fitIn({ cx: dx * Math.cos(t) - dy * Math.sin(t) + D1.RW / 2, cy: dx * Math.sin(t) + dy * Math.cos(t) + D1.RH / 2, w: w0.w, h: w0.h }, cpAng(p)));
-  sw.cropBg = null; scheduleCrop();
-});
-$('cr-round').addEventListener('input', () => { if (sw.cp) scheduleCrop(); else if (sw.base) scheduleRender(); });
-$('cr-reset').onclick = () => { if (!sw.cp) return; crWant = null; sw.cp = cropFull(); $('cr-round').value = 0; sw.cropBg = null; cropInputs(); scheduleCrop(); };
+$('cr-round').addEventListener('input', () => { if (sw.cp) { sw.cp.round = +$('cr-round').value; scheduleCrop(); } });
+$('cr-reset').onclick = () => { if (!sw.cp) return; crWant = null; sw.cp = cropFull(); sw.cropBg = null; cropInputs(); scheduleCrop(); };
 $('cr-apply').onclick = () => { if (sw.base) cropDone(); };
 
 // 应用裁剪：生成新底图，并把已有编辑从旧底图坐标搬到新底图坐标（旋转差 dA + 平移）
 function cropApply() {
   const p = sw.cp, s = sw.crop, O = sw.orig; if (!p || !O) return;
   const x = Math.round(p.x), y = Math.round(p.y), n = { ...p, x, y, w: Math.max(1, Math.round(p.x + p.w) - x), h: Math.max(1, Math.round(p.y + p.h) - y) };
-  const same = ['q', 'fine', 'x', 'y', 'w', 'h'].every(k => n[k] === s[k]); sw.crop = n; if (same) return;
-  const a0 = cpAng(s), a1 = cpAng(n), D0 = rotDims(a0), D1 = rotDims(a1), dA = a1 - a0, t = dA * Math.PI / 180, C = Math.cos(t), S = Math.sin(t);
+  const same = ['ang', 'x', 'y', 'w', 'h'].every(k => n[k] === s[k]); sw.crop = n; if (same) return;
+  const a0 = s.ang, a1 = n.ang, D0 = rotDims(a0), D1 = rotDims(a1), dA = a1 - a0, t = dA * Math.PI / 180, C = Math.cos(t), S = Math.sin(t);
   const A = [s.x - D0.RW / 2, s.y - D0.RH / 2], B = [D1.RW / 2 - n.x, D1.RH / 2 - n.y], odd = Math.abs(Math.round(dA / 90)) % 2 === 1;
   const map = (px, py) => { const X = px + A[0], Y = py + A[1]; return [X * C - Y * S + B[0], X * S + Y * C + B[1]]; };
-  if (!a1 && !x && !y && n.w === O.width && n.h === O.height) sw.base = O; // 还原成原图
+  if (isFull(n)) sw.base = O; // 还原成原图
   else { const c = document.createElement('canvas'); c.width = n.w; c.height = n.h; const cx = c.getContext('2d'); cx.imageSmoothingQuality = 'high';
     cx.translate(B[0], B[1]); cx.rotate(a1 * Math.PI / 180); cx.drawImage(O, -O.width / 2, -O.height / 2); sw.base = c; }
   if (sw.baseMask) { const c = document.createElement('canvas'); c.width = n.w; c.height = n.h; const mx = c.getContext('2d');
     mx.translate(B[0], B[1]); mx.rotate(t); mx.translate(A[0], A[1]); mx.drawImage(sw.baseMask, 0, 0); sw.baseMask = c; }
   const remap = list => list.flatMap(it => {
     if (it.type === 'text') { const b = textBox(it), [cx, cy] = map(it.x + b.w / 2, it.y + b.h / 2);
-      return [{ ...it, x: Math.round(cx - b.w / 2), y: Math.round(cy - b.h / 2), rot: ((it.rot + dA) % 360 + 540) % 360 - 180 }]; }
+      return [{ ...it, x: Math.round(cx - b.w / 2), y: Math.round(cy - b.h / 2), rot: normAng(it.rot + dA) }]; }
     const [cx, cy] = map(it.x + it.w / 2, it.y + it.h / 2), w = odd ? it.h : it.w, h = odd ? it.w : it.h;
     const x0 = Math.max(0, Math.round(cx - w / 2)), y0 = Math.max(0, Math.round(cy - h / 2)), x1 = Math.min(n.w, Math.round(cx + w / 2)), y1 = Math.min(n.h, Math.round(cy + h / 2));
     return x1 - x0 >= 2 && y1 - y0 >= 2 ? [{ ...it, x: x0, y: y0, w: x1 - x0, h: y1 - y0 }] : []; // 被裁到框外的擦除/清晰化框去掉
@@ -1194,7 +1233,7 @@ function cropApply() {
   sw.items = remap(sw.items); hist.stack = hist.stack.map(h => JSON.stringify(remap(JSON.parse(h)))); sw.sel = -1; sw.baseEd = null; syncSel();
   if (sw.head) { [sw.x, sw.y] = map(sw.x, sw.y); sw.rotOff = (sw.rotOff || 0) + dA; }
   if (sw.region) { const g = sw.region, [cx, cy] = map(g.cx, g.cy); sw.region = { cx, cy, rx: odd ? g.ry : g.rx, ry: odd ? g.rx : g.ry }; }
-  $('swap-status').textContent = `已裁剪：${n.w} × ${n.h} 像素${a1 % 360 ? `，旋转 ${((a1 % 360) + 540) % 360 - 180}°` : ''}`;
+  $('swap-status').textContent = `已裁剪：${n.w} × ${n.h} 像素${a1 ? `，旋转 ${a1}°` : ''}`;
 }
 
 // 水印设置：改任意一项自动打开水印；改过之后不再算“正在使用某个预设”
