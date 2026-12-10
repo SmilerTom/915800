@@ -67,6 +67,15 @@
   .opts textarea{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px;min-width:180px;resize:vertical;color:var(--text)}
   .opts .btn{padding:6px 10px}
   .opts .hint{flex-basis:100%}
+  .opts [hidden]{display:none}
+  .wm-presets{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .wm-presets .hint{flex-basis:auto}
+  .chip{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--card)}
+  .chip button{border:0;background:none;font:inherit;color:var(--text);cursor:pointer;padding:4px 10px;display:inline-flex;align-items:center;gap:4px}
+  .chip button.x{padding:4px 8px;color:var(--muted);border-left:1px solid var(--line)}
+  .chip.on{border-color:var(--pri)}
+  .chip.on button:first-child{background:var(--pri);color:#fff}
+  .chip img{height:18px;max-width:40px;object-fit:contain}
 </style>
 </head>
 <body>
@@ -180,15 +189,22 @@
         <label>旋转 <input type="range" id="tx-rot" min="-180" max="180" value="0"></label>
       </div>
       <div class="opts" data-for="wm" hidden>
-        <p class="hint">在图上拖动可以移动水印位置；改下面任意一项会自动打开水印。</p>
+        <p class="hint">在图上拖动可以移动水印位置；改下面任意一项会自动打开水印。设好后点“保存为预设”，以后点一下预设就加上，再点一下去掉（预设保存在本机浏览器里）。</p>
+        <div class="wm-presets" id="wm-presets" aria-label="我的水印预设"></div>
         <label><input type="checkbox" id="wm-on">添加水印</label>
-        <label>水印文字 <input type="text" id="wm-text" value="仅供 XX 使用，他用无效" style="width:220px"></label>
+        <label>类型 <select id="wm-kind"><option value="text">文字</option><option value="image">图片 / Logo</option></select></label>
+        <label data-wm="text">水印文字 <input type="text" id="wm-text" value="仅供 XX 使用，他用无效" style="width:220px"></label>
+        <button type="button" class="btn ghost" id="wm-logo" data-wm="image" hidden>选择图片…</button>
+        <span id="wm-logo-name" data-wm="image" hidden style="color:var(--muted);font-size:12px">未选择图片</span>
+        <input type="file" id="wm-file" accept="image/*" hidden>
+        <label data-wm="image" hidden><input type="checkbox" id="wm-knock" checked>去掉白底</label>
         <label>样式 <select id="wm-mode"><option value="tile">斜向平铺</option><option value="single">单个</option></select></label>
         <label>大小 <input type="range" id="wm-size" min="1" max="20" value="5"></label>
         <label>间距 <input type="range" id="wm-gap" min="20" max="400" value="150"></label>
         <label>不透明度 <input type="range" id="wm-op" min="5" max="100" value="35"></label>
         <label>角度 <input type="range" id="wm-rot" min="-90" max="90" value="30"></label>
-        <label>颜色 <input type="color" id="wm-color" value="#888888"></label>
+        <label data-wm="text">颜色 <input type="color" id="wm-color" value="#888888"></label>
+        <button type="button" class="btn ghost" id="wm-save">保存为预设</button>
       </div>
       <div class="stage" id="swap-stage" style="justify-content:safe center"><span class="empty">预览区</span></div>
     </div>
@@ -754,20 +770,37 @@ function hitText(x, y) {
     if (Math.abs(u) <= b.w / 2 + p && Math.abs(v) <= b.h / 2 + p) return i; }
   return -1;
 }
-// 水印：平铺时以 sw.wm 为原点斜向铺满整张图（隔行错开半格）；单个时画在 sw.wm 处
+// 水印：文字或图片。平铺时以 sw.wm 为原点斜向铺满整张图（隔行错开半格）；单个时画在 sw.wm 处。
+// sw.wm.fx / fy 是相对图片宽高的位置（0–1），换一张图或套用预设时位置不变
 function drawWatermark(ctx, W, H) {
-  const t = $('wm-text').value.trim(); if (!$('wm-on').checked || !t) return;
-  const fs = Math.max(8, Math.min(W, H) * $('wm-size').value / 100), cx = sw.wm.x ?? W / 2, cy = sw.wm.y ?? H / 2;
-  ctx.save(); ctx.globalAlpha = $('wm-op').value / 100; ctx.fillStyle = $('wm-color').value;
+  if (!$('wm-on').checked) return;
+  const logo = $('wm-kind').value === 'image' ? wmLogoImg() : null, t = $('wm-text').value.trim();
+  if ($('wm-kind').value === 'image' ? !logo : !t) return;
+  const fs = Math.max(8, Math.min(W, H) * $('wm-size').value / 100), cx = (sw.wm.fx ?? .5) * W, cy = (sw.wm.fy ?? .5) * H;
+  ctx.save(); ctx.globalAlpha = $('wm-op').value / 100; ctx.fillStyle = $('wm-color').value; ctx.imageSmoothingQuality = 'high';
   ctx.font = `${fs}px ${FONTS.hei}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.translate(cx, cy); ctx.rotate(-$('wm-rot').value * Math.PI / 180);
-  if ($('wm-mode').value === 'single') ctx.fillText(t, 0, 0);
+  const lh = fs * 2, w = logo ? lh * logo.width / logo.height : ctx.measureText(t).width, h = logo ? lh : fs; // 图片高 = 2 倍字号
+  const one = (x, y) => logo ? ctx.drawImage(logo, x - w / 2, y - h / 2, w, h) : ctx.fillText(t, x, y);
+  if ($('wm-mode').value === 'single') one(0, 0);
   else {
-    const g = $('wm-gap').value / 100, gx = ctx.measureText(t).width + fs * g, gy = fs * (1 + g);
+    const g = $('wm-gap').value / 100, gx = w + fs * g, gy = h + fs * g;
     const R = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)) + gx, nx = Math.ceil(R / gx) + 1, ny = Math.ceil(R / gy);
-    for (let j = -ny; j <= ny; j++) for (let i = -nx; i <= nx; i++) ctx.fillText(t, i * gx + (j % 2 ? gx / 2 : 0), j * gy);
+    for (let j = -ny; j <= ny; j++) for (let i = -nx; i <= nx; i++) one(i * gx + (j % 2 ? gx / 2 : 0), j * gy);
   }
   ctx.restore();
+}
+// 图片水印：上传时缩到长边 1024 以内；“去掉白底”把接近白色的像素变透明，并按白底反推边缘原色，没有白边
+function wmLogoImg() {
+  const L = sw.wmLogo; if (!L) return null; if (!$('wm-knock').checked) return L.canvas;
+  if (!L.knocked) {
+    const c = document.createElement('canvas'); c.width = L.canvas.width; c.height = L.canvas.height; const x = c.getContext('2d'); x.drawImage(L.canvas, 0, 0);
+    const id = x.getImageData(0, 0, c.width, c.height), d = id.data;
+    for (let i = 0; i < d.length; i += 4) { const a = clamp((250 - Math.min(d[i], d[i+1], d[i+2])) / 40, 0, 1); if (a >= 1) continue;
+      if (a > 0) for (let k = 0; k < 3; k++) d[i+k] = (d[i+k] - 255 * (1 - a)) / a; d[i+3] *= a; }
+    x.putImageData(id, 0, 0); L.knocked = c;
+  }
+  return L.knocked;
 }
 // 预览辅助线：当前工具的框/文字画虚线框，选中的实色并带角点
 function edOverlay(ctx, lw) {
@@ -800,7 +833,7 @@ function histGo(dir) {
   hist.i = j; sw.items = JSON.parse(hist.stack[j]); sw.sel = -1; sw.baseEd = null; syncSel(); updUndo(); renderSwap();
 }
 function edReset() {
-  Object.assign(sw, { items: [], sel: -1, baseEd: null, wm: {}, drawRect: null, pick: null }); histReset(); syncSel();
+  Object.assign(sw, { items: [], sel: -1, baseEd: null, drawRect: null, pick: null }); histReset(); syncSel(); // 水印位置是相对值，换图保留
   $('tx-size').value = Math.max(12, Math.round(Math.min(sw.base.width, sw.base.height) / 20));
 }
 
@@ -863,7 +896,7 @@ function addRect(r) {
 let ed = null;
 function edDown(e) {
   const [x, y, k] = toBase(e), t = sw.tool; sw.canvas.setPointerCapture(e.pointerId);
-  if (t === 'wm') { const c = sw.canvas; ed = { wm: true, sx: x, sy: y, ox: sw.wm.x ?? c.width / 2, oy: sw.wm.y ?? c.height / 2 };
+  if (t === 'wm') { const c = sw.canvas; ed = { wm: true, sx: x, sy: y, ox: (sw.wm.fx ?? .5) * c.width, oy: (sw.wm.fy ?? .5) * c.height };
     if (!$('wm-on').checked) { $('wm-on').checked = true; renderSwap(); } return; }
   if (t === 'text') {
     const i = hitText(x, y);
@@ -888,7 +921,7 @@ function edCursor(x, y, k) {
 function edMove(e) {
   const [x, y, k] = toBase(e), W = sw.canvas.width, H = sw.canvas.height;
   if (!ed) { sw.canvas.style.cursor = edCursor(x, y, k); return; }
-  if (ed.wm) { sw.wm.x = ed.ox + x - ed.sx; sw.wm.y = ed.oy + y - ed.sy; return scheduleRender(); }
+  if (ed.wm) { sw.wm.fx = (ed.ox + x - ed.sx) / W; sw.wm.fy = (ed.oy + y - ed.sy) / H; return scheduleRender(); }
   if (ed.draw) { sw.drawRect = normRect(ed.x, ed.y, clamp(x, 0, W), clamp(y, 0, H)); return scheduleRender(); }
   const it = sw.items[ed.edge ? ed.i : ed.move]; if (!it) return;
   if (ed.edge) { const d = ed, m = 4;
@@ -952,9 +985,95 @@ $('cv-text').onclick = () => { // 在擦除框里放一段新文字：字号按�
   sw.items.push(it); selItem(sw.items.length - 1); histCommit(); renderSwap();
   $('tx-text').focus(); $('tx-text').select();
 };
-['wm-on','wm-text','wm-mode','wm-size','wm-gap','wm-op','wm-rot','wm-color'].forEach(id => $(id).addEventListener('input', () => {
-  if (id !== 'wm-on') $('wm-on').checked = true; if (sw.base) scheduleRender();
+
+// 水印设置：改任意一项自动打开水印；改过之后不再算“正在使用某个预设”
+const WM_FIELDS = { kind: 'wm-kind', text: 'wm-text', mode: 'wm-mode', size: 'wm-size', gap: 'wm-gap', op: 'wm-op', rot: 'wm-rot', color: 'wm-color', knock: 'wm-knock' };
+let wmActive = null; // 当前套用的预设 id
+['wm-on', ...Object.values(WM_FIELDS)].forEach(id => $(id).addEventListener('input', () => {
+  if (id !== 'wm-on') $('wm-on').checked = true; if (id === 'wm-kind') syncWmKind();
+  wmActive = null; renderPresets(); if (sw.base) scheduleRender();
 }));
+function syncWmKind() {
+  const k = $('wm-kind').value; document.querySelectorAll('[data-wm]').forEach(el => el.hidden = el.dataset.wm !== k);
+  $('wm-logo-name').textContent = sw.wmLogo ? sw.wmLogo.name : '未选择图片';
+}
+// 图片水印：读入后缩到长边 1024 以内，存成 PNG dataURL（预设要存进 localStorage）
+const logoCache = new Map();
+function logoFromUrl(url, name) {
+  if (!logoCache.has(url)) logoCache.set(url, new Promise((res, rej) => { const im = new Image();
+    im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); res({ canvas: c, url, name }); };
+    im.onerror = () => rej(new Error('水印图片读取失败')); im.src = url; }));
+  return logoCache.get(url).catch(e => { logoCache.delete(url); throw e; });
+}
+$('wm-logo').onclick = () => $('wm-file').click();
+$('wm-file').onchange = async () => {
+  const f = $('wm-file').files[0]; $('wm-file').value = ''; if (!f) return; $('swap-err').textContent = '';
+  try {
+    const { img, url } = await loadImg(f); URL.revokeObjectURL(url);
+    const k = Math.min(1, 1024 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+    const cx = c.getContext('2d'); cx.drawImage(img, 0, 0, c.width, c.height);
+    // 本身带透明背景的（PNG Logo）不去白底，免得把 Logo 里的白色部分也去掉；白底的（扫描的印章、JPG）默认去掉
+    const d = cx.getImageData(0, 0, c.width, c.height).data; let hasAlpha = false; for (let i = 3; i < d.length; i += 4) if (d[i] < 250) { hasAlpha = true; break; }
+    const L = { canvas: c, url: c.toDataURL('image/png'), name: f.name.replace(/\.[^.]+$/, '') || '图片水印' };
+    logoCache.set(L.url, Promise.resolve(L)); sw.wmLogo = L;
+    $('wm-knock').checked = !hasAlpha; $('wm-kind').value = 'image'; $('wm-on').checked = true; wmActive = null;
+    syncWmKind(); renderPresets(); if (sw.base) scheduleRender();
+  } catch (e) { $('swap-err').textContent = e.message; }
+};
+
+// 水印预设：保存在本机 localStorage；点一下套用并打开水印，再点一下关掉
+const WM_KEY = 'photo-wm-presets-v1';
+const wmPresets = (() => { try { const a = JSON.parse(localStorage.getItem(WM_KEY)); return Array.isArray(a) ? a : []; } catch { return []; } })();
+// 返回 'ok'、'quota'（空间不够）或 'blocked'（隐私模式等禁止存储：预设只在本次打开期间有效）
+const storePresets = () => { try { localStorage.setItem(WM_KEY, JSON.stringify(wmPresets)); return 'ok'; } catch (e) { return e?.name === 'QuotaExceededError' ? 'quota' : 'blocked'; } };
+function wmSettings() {
+  const o = {}; for (const [k, id] of Object.entries(WM_FIELDS)) o[k] = readVal($(id));
+  if (sw.wm.fx != null) { o.fx = +sw.wm.fx.toFixed(4); o.fy = +sw.wm.fy.toFixed(4); }
+  if (o.kind === 'image') { o.logo = sw.wmLogo?.url || null; o.logoName = sw.wmLogo?.name; }
+  return o;
+}
+// 判断两个水印是否相同：只比较对该类型有意义的设置
+const wmKey = s => JSON.stringify([s.kind, s.kind === 'image' ? [s.logo, s.knock] : [s.text.trim(), s.color], s.mode, s.size, s.gap, s.op, s.rot, s.fx ?? null, s.fy ?? null]);
+function renderPresets() {
+  const box = $('wm-presets'), lab = document.createElement('span'); lab.className = 'hint';
+  lab.textContent = wmPresets.length ? '我的水印：' : '我的水印：还没有，设好水印后点“保存为预设”'; box.replaceChildren(lab);
+  wmPresets.forEach(p => {
+    const on = p.id === wmActive && $('wm-on').checked, chip = document.createElement('span'); chip.className = 'chip' + (on ? ' on' : '');
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', on); b.title = on ? '点击去掉这个水印' : '点击加上这个水印';
+    if (p.kind === 'image' && p.logo) { const im = new Image(); im.src = p.logo; im.alt = ''; b.append(im); }
+    b.append(p.name); b.onclick = () => togglePreset(p);
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', `删除水印预设“${p.name}”`);
+    x.onclick = () => { if (!confirm(`删除水印预设“${p.name}”？`)) return; wmPresets.splice(wmPresets.indexOf(p), 1); storePresets(); if (wmActive === p.id) wmActive = null; renderPresets(); };
+    chip.append(b, x); box.append(chip);
+  });
+}
+async function togglePreset(p) {
+  $('swap-err').textContent = '';
+  if (p.id === wmActive && $('wm-on').checked) { // 再点一下：去掉水印
+    $('wm-on').checked = false; wmActive = null; renderPresets(); if (sw.base) renderSwap();
+    $('swap-status').textContent = `已去掉水印“${p.name}”`; return;
+  }
+  if (p.kind === 'image') { try { sw.wmLogo = await logoFromUrl(p.logo, p.logoName || p.name); } catch (e) { $('swap-err').textContent = e.message; return; } }
+  for (const [k, id] of Object.entries(WM_FIELDS)) if (p[k] !== undefined) { const el = $(id); if (el.type === 'checkbox') el.checked = p[k]; else el.value = p[k]; }
+  sw.wm = p.fx != null ? { fx: p.fx, fy: p.fy } : {};
+  $('wm-on').checked = true; wmActive = p.id; syncWmKind(); renderPresets(); if (sw.base) renderSwap();
+  $('swap-status').textContent = `已加上水印“${p.name}”，再点一下预设可去掉`;
+}
+$('wm-save').onclick = () => {
+  const s = wmSettings(); $('swap-err').textContent = '';
+  if (s.kind === 'image' ? !s.logo : !s.text.trim()) { $('swap-err').textContent = s.kind === 'image' ? '先选择水印图片' : '先填写水印文字'; return; }
+  const same = wmPresets.find(p => wmKey(p) === wmKey(s));
+  if (same) { wmActive = same.id; $('wm-on').checked = true; renderPresets(); if (sw.base) scheduleRender(); $('swap-status').textContent = `这个水印已经保存过了：“${same.name}”`; return; }
+  let base = s.kind === 'image' ? s.logoName || '图片水印' : s.text.trim(); if ([...base].length > 12) base = [...base].slice(0, 12).join('') + '…';
+  let name = base, n = 2; while (wmPresets.some(p => p.name === name)) name = `${base} (${n++})`;
+  const p = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, ...s }; wmPresets.push(p);
+  const saved = storePresets();
+  if (saved === 'quota') { wmPresets.pop(); $('swap-err').textContent = '浏览器存储空间不够：删掉一些预设，或换一张小一点的水印图片'; return; }
+  wmActive = p.id; $('wm-on').checked = true; renderPresets(); if (sw.base) scheduleRender();
+  $('swap-status').textContent = saved === 'ok' ? `已保存水印预设“${name}”` : `已添加预设“${name}”，但浏览器禁止保存数据（可能是隐私模式），关闭页面后会丢失`;
+};
+renderPresets(); syncWmKind();
 
 // ---------- 证件复印：识别四角 → 透视拉正 → 按实际尺寸放到 A4 ----------
 const cp = { slots: [null, null], canvas: document.createElement('canvas') };
