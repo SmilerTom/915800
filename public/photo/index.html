@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>图片在线处理｜AI 抠图、头像替换、证件复印</title>
-<meta name="description" content="免费在线图片工具：AI 抠图、头像替换、证件复印（识别四角拉正、按实际尺寸排 A4），全部在浏览器本地处理，图片不上传。">
+<title>图片在线处理｜AI 抠图、头像替换、改字加水印、证件复印</title>
+<meta name="description" content="免费在线图片工具：AI 抠图、头像替换（文字清晰化、擦除改字、加水印）、证件复印（识别四角拉正、按实际尺寸排 A4），全部在浏览器本地处理，图片不上传。">
 <link rel="canonical" href="https://915800.xyz/photo/">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta property="og:type" content="website">
 <meta property="og:title" content="图片在线处理">
-<meta property="og:description" content="免费在线图片工具：AI 抠图、头像替换、证件复印（识别四角拉正、按实际尺寸排 A4），全部在浏览器本地处理，图片不上传。">
+<meta property="og:description" content="免费在线图片工具：AI 抠图、头像替换（文字清晰化、擦除改字、加水印）、证件复印（识别四角拉正、按实际尺寸排 A4），全部在浏览器本地处理，图片不上传。">
 <meta property="og:url" content="https://915800.xyz/photo/">
 <meta property="og:image" content="https://915800.xyz/og.png">
 <script async src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.webgpu.min.js"></script>
@@ -52,12 +52,27 @@
   @keyframes fadein{from{opacity:0}}
   @keyframes reveal{from{opacity:0;transform:scale(.985)}}
   @media (prefers-reduced-motion:reduce){.busy,.reveal{animation:none}.busy .spin{animation-duration:2.4s}}
+  /* 头像替换：修图工具栏 + 工具选项栏（类似 PS） */
+  .work{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .tools{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+  .tools button{border:1px solid var(--line);background:var(--card);color:var(--text);padding:6px 12px;border-radius:6px;cursor:pointer;font:inherit}
+  .tools button[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}
+  .tools button:disabled{opacity:.45;cursor:not-allowed}
+  .tools .sep{flex:1}
+  .opts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:#f9fafb;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .opts[hidden]{display:none}
+  .opts label{flex-direction:row;align-items:center;gap:6px;color:var(--text)}
+  .opts input[type=range]{width:100px}
+  .opts input[type=number]{width:64px}
+  .opts textarea{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px;min-width:180px;resize:vertical;color:var(--text)}
+  .opts .btn{padding:6px 10px}
+  .opts .hint{flex-basis:100%}
 </style>
 </head>
 <body>
 <header>
   <h1>图片在线处理</h1>
-  <p>AI 抠图 · 头像替换 · 证件复印 —— 全部在浏览器本地完成，图片不上传（AI 模型首次使用时下载并缓存）</p>
+  <p>AI 抠图 · 头像替换（文字清晰化、改字、加水印）· 证件复印 —— 全部在浏览器本地完成，图片不上传（AI 模型首次使用时下载并缓存）</p>
 </header>
 <nav role="tablist">
   <button role="tab" aria-selected="true" aria-controls="p-cut" id="t-cut">AI 抠图</button>
@@ -87,7 +102,7 @@
   <!-- 头像替换 -->
   <section class="panel" id="p-swap" role="tabpanel" aria-labelledby="t-swap" hidden>
     <div class="side">
-      <div class="drop" role="button" tabindex="0" data-input="swap-base">① 底图（身体/正装/场景）</div>
+      <div class="drop" role="button" tabindex="0" data-input="swap-base">① 底图（身体/正装/场景，或要改字、加水印的图）</div>
       <input type="file" id="swap-base" accept="image/*" hidden>
       <div class="drop" role="button" tabindex="0" data-input="swap-head">② 头像照片（自动抠出人物）</div>
       <input type="file" id="swap-head" accept="image/*" hidden>
@@ -122,7 +137,61 @@
       <p class="hint" id="swap-status" aria-live="polite"></p>
       <p class="err" id="swap-err" role="alert"></p>
     </div>
-    <div class="stage" id="swap-stage" style="justify-content:safe center"><span class="empty">预览区</span></div>
+    <div class="work">
+      <div class="tools" role="toolbar" aria-label="修图工具">
+        <button type="button" data-tool="head" aria-pressed="true" title="移动、缩放头像（快捷键 V）">头像</button>
+        <button type="button" data-tool="sharp" aria-pressed="false" title="框选模糊的文字，让它变清晰（快捷键 S）">文字清晰化</button>
+        <button type="button" data-tool="cover" aria-pressed="false" title="框选原有文字，用四周背景擦掉（快捷键 E）">擦除原字</button>
+        <button type="button" data-tool="text" aria-pressed="false" title="点击图片添加文字（快捷键 T）">添加文字</button>
+        <button type="button" data-tool="wm" aria-pressed="false" title="平铺或单个文字水印（快捷键 W）">水印</button>
+        <span class="sep"></span>
+        <button type="button" id="ed-undo" disabled title="撤销（⌘/Ctrl+Z）">撤销</button>
+        <button type="button" id="ed-redo" disabled title="重做（⇧⌘Z / Ctrl+Y）">重做</button>
+        <button type="button" id="ed-del" disabled title="删除选中的框或文字（Delete）">删除选中</button>
+      </div>
+      <div class="opts" data-for="head"><p class="hint">拖动头像移动，在头像外拖方框限定范围，缩放和调色在左侧。只想改字、加水印的话，只上传底图就行。</p></div>
+      <div class="opts" data-for="sharp" hidden>
+        <p class="hint">在模糊的文字上<b>拖一个框</b>，框里的字变清晰。点选已有的框可以改下面的参数、拖动位置，拖框的边或角改大小。</p>
+        <label>锐化 <input type="range" id="sh-amt" min="0" max="300" value="150"></label>
+        <label>锐化半径 <input type="range" id="sh-rad" min="1" max="6" value="1"></label>
+        <label>文字加深 <input type="range" id="sh-dark" min="0" max="200" value="60"></label>
+        <label>背景提亮 <input type="range" id="sh-light" min="0" max="200" value="0"></label>
+        <button type="button" class="btn ghost" id="sh-all">整张图清晰化</button>
+      </div>
+      <div class="opts" data-for="cover" hidden>
+        <p class="hint"><b>框住要改的原文字</b>，自动用四周背景填平；再点“在这里写新字”，字号和颜色会按原来的字自动设好。</p>
+        <label>填充 <select id="cv-mode"><option value="auto">自动（按四周背景过渡）</option><option value="solid">纯色</option></select></label>
+        <label>颜色 <input type="color" id="cv-color" value="#ffffff"></label>
+        <button type="button" class="btn ghost" id="cv-pick">吸管</button>
+        <label>纸张纹理 <input type="range" id="cv-grain" min="0" max="100" value="60"></label>
+        <button type="button" class="btn" id="cv-text" disabled>在这里写新字</button>
+      </div>
+      <div class="opts" data-for="text" hidden>
+        <p class="hint"><b>在图上点一下</b>添加文字；点已有的文字选中后可以拖动、修改；在文字上滚动滚轮调字号，双击文字编辑内容。</p>
+        <label>内容 <textarea id="tx-text" rows="1">文字</textarea></label>
+        <label>字体 <select id="tx-font"><option value="hei">黑体</option><option value="song">宋体</option><option value="kai">楷体</option><option value="fang">仿宋</option><option value="arial">Arial</option><option value="times">Times New Roman</option><option value="mono">等宽</option></select></label>
+        <label>字号 <input type="number" id="tx-size" min="4" max="2000" value="40"></label>
+        <label>颜色 <input type="color" id="tx-color" value="#000000"></label>
+        <button type="button" class="btn ghost" id="tx-pick">吸管</button>
+        <label><input type="checkbox" id="tx-bold">加粗</label>
+        <label>对齐 <select id="tx-align"><option value="left">左</option><option value="center">中</option><option value="right">右</option></select></label>
+        <label>描边 <input type="number" id="tx-stroke" min="0" max="100" value="0"><input type="color" id="tx-scolor" value="#ffffff" aria-label="描边颜色"></label>
+        <label>不透明度 <input type="range" id="tx-op" min="5" max="100" value="100"></label>
+        <label>旋转 <input type="range" id="tx-rot" min="-180" max="180" value="0"></label>
+      </div>
+      <div class="opts" data-for="wm" hidden>
+        <p class="hint">在图上拖动可以移动水印位置；改下面任意一项会自动打开水印。</p>
+        <label><input type="checkbox" id="wm-on">添加水印</label>
+        <label>水印文字 <input type="text" id="wm-text" value="仅供 XX 使用，他用无效" style="width:220px"></label>
+        <label>样式 <select id="wm-mode"><option value="tile">斜向平铺</option><option value="single">单个</option></select></label>
+        <label>大小 <input type="range" id="wm-size" min="1" max="20" value="5"></label>
+        <label>间距 <input type="range" id="wm-gap" min="20" max="400" value="150"></label>
+        <label>不透明度 <input type="range" id="wm-op" min="5" max="100" value="35"></label>
+        <label>角度 <input type="range" id="wm-rot" min="-90" max="90" value="30"></label>
+        <label>颜色 <input type="color" id="wm-color" value="#888888"></label>
+      </div>
+      <div class="stage" id="swap-stage" style="justify-content:safe center"><span class="empty">预览区</span></div>
+    </div>
   </section>
   <!-- 证件复印 -->
   <section class="panel" id="p-copy" role="tabpanel" aria-labelledby="t-copy" hidden>
@@ -330,7 +399,8 @@ sw.canvas.tabIndex = 0; sw.canvas.setAttribute('aria-label', '合成预览，可
 sw.canvas.style.cursor = 'move'; sw.canvas.style.touchAction = 'none';
 bindDrop(document.querySelector('[data-input=swap-base]'), async files => {
   $('swap-err').textContent = ''; if (!files[0]) return;
-  try { const r = await loadImg(files[0]); URL.revokeObjectURL(r.url); sw.base = r.img; sw.baseMask = null; sw.region = null; $('swap-region-clear').disabled = true; $('swap-clip').checked = false; $('swap-view').value = 100; if (sw.base.width * sw.base.height > MAX_PX) throw new Error('图片过大');
+  try { const r = await loadImg(files[0]); URL.revokeObjectURL(r.url); if (r.img.width * r.img.height > MAX_PX) throw new Error('图片过大');
+    sw.base = r.img; sw.baseMask = null; sw.region = null; $('swap-region-clear').disabled = true; $('swap-clip').checked = false; $('swap-view').value = 100; edReset();
     if (sw.head) { placeHead(); $('swap-status').textContent = '头像已就位：拖动头像移动，在头像外拖方框限定范围'; } renderSwap(); } catch (e) { $('swap-err').textContent = e.message; }
 });
 bindDrop(document.querySelector('[data-input=swap-head]'), async files => {
@@ -385,7 +455,7 @@ function renderSwap() {
   ctx.filter = adjFilter('swapall');
   if (ready) { // 先在离屏合成，再整体调色
     const t = document.createElement('canvas'); t.width = c.width; t.height = c.height; const tx = t.getContext('2d');
-    tx.drawImage(sw.base, 0, 0);
+    tx.drawImage(editedBase(), 0, 0);
     const s = headScale(), l = headLayer();
     const hc = document.createElement('canvas'); hc.width = c.width; hc.height = c.height; const hx = hc.getContext('2d');
     hx.translate(sw.x, sw.y); hx.rotate($('swap-rot').value * Math.PI / 180); hx.scale(s, s);
@@ -398,14 +468,20 @@ function renderSwap() {
     }
     tx.drawImage(hc, 0, 0);
     ctx.drawImage(t, 0, 0);
-  } else ctx.drawImage(sw.base, 0, 0);
+  } else ctx.drawImage(editedBase(), 0, 0);
   ctx.filter = 'none'; $('swap-match').disabled = !ready; $('swap-scale-val').textContent = $('swap-scale').value + '%';
-  const g = sw.drawing || sw.region; // 区域轮廓只画在预览上，导出时不画
-  if (g && !exporting) {
+  // 文字和水印画在最上层，不受整体调色影响
+  sw.items.forEach(it => it.type === 'text' && drawText(ctx, it));
+  drawWatermark(ctx, c.width, c.height);
+  if (!exporting) { // 辅助线只画在预览上，导出时不画
     const bw = c.getBoundingClientRect().width, lw = Math.max(1, bw ? c.width / bw : 1) * 2;
-    ctx.lineWidth = lw; ctx.setLineDash([lw * 4, lw * 3]);
-    ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.rect(g.cx - g.rx, g.cy - g.ry, g.rx * 2, g.ry * 2); ctx.stroke();
-    ctx.strokeStyle = '#2563eb'; ctx.lineDashOffset = lw * 3.5; ctx.stroke(); ctx.setLineDash([]);
+    const g = sw.tool === 'head' && (sw.drawing || sw.region);
+    if (g) {
+      ctx.lineWidth = lw; ctx.setLineDash([lw * 4, lw * 3]);
+      ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.rect(g.cx - g.rx, g.cy - g.ry, g.rx * 2, g.ry * 2); ctx.stroke();
+      ctx.strokeStyle = '#2563eb'; ctx.lineDashOffset = lw * 3.5; ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+    }
+    edOverlay(ctx, lw);
   }
   if (sw.canvas.parentNode !== $('swap-stage')) show($('swap-stage'), c);
   applyView();
@@ -463,7 +539,8 @@ $('swap-region-clear').onclick = () => { sw.region = null; sw.layer = null; $('s
 let drag = null;
 const toBase = e => { const r = sw.canvas.getBoundingClientRect(), k = sw.canvas.width / r.width; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k, k]; };
 sw.canvas.addEventListener('pointerdown', e => {
-  if (!sw.base) return; const [x, y, k] = toBase(e); sw.canvas.setPointerCapture(e.pointerId);
+  if (!sw.base) return; if (sw.pick) return pickColor(e); if (sw.tool !== 'head') return edDown(e);
+  const [x, y, k] = toBase(e); sw.canvas.setPointerCapture(e.pointerId);
   const edge = boxEdge(x, y, k);
   if (edge) { const g = sw.region; drag = { edge, L: g.cx - g.rx, R: g.cx + g.rx, T: g.cy - g.ry, B: g.cy + g.ry }; return; }
   if (!sw.region && !onHead(x, y)) { drag = { region: true, x, y }; sw.drawing = { cx: x, cy: y, rx: 0, ry: 0 }; return; }
@@ -471,6 +548,8 @@ sw.canvas.addEventListener('pointerdown', e => {
   drag = { k, sx: e.clientX, sy: e.clientY, x: sw.x, y: sw.y };
 });
 sw.canvas.addEventListener('pointermove', e => {
+  if (sw.pick) { sw.canvas.style.cursor = 'crosshair'; return; }
+  if (sw.tool !== 'head') { if (sw.base) edMove(e); return; }
   if (!drag) { if (sw.base) { const [x, y, k] = toBase(e), edge = boxEdge(x, y, k);
     sw.canvas.style.cursor = edge ? EDGE_CURSOR[edge] : sw.region || onHead(x, y) ? 'move' : 'crosshair'; } return; }
   if (drag.edge) { // 拖框的边/角调整范围
@@ -487,12 +566,17 @@ sw.canvas.addEventListener('pointermove', e => {
   }
   sw.x = drag.x + (e.clientX - drag.sx) * drag.k; sw.y = drag.y + (e.clientY - drag.sy) * drag.k; renderSwap();
 });
-sw.canvas.addEventListener('wheel', e => { // 滚轮缩放头像；⌘/Ctrl+滚轮仍是视图缩放
-  if (e.ctrlKey || e.metaKey || !sw.head) return; e.preventDefault();
+sw.canvas.addEventListener('wheel', e => { // 滚轮缩放头像（文字工具下缩放文字）；⌘/Ctrl+滚轮仍是视图缩放
+  if (e.ctrlKey || e.metaKey) return;
+  if (sw.tool === 'text') return textWheel(e);
+  if (sw.tool !== 'head' || !sw.head) return; e.preventDefault();
   const [x, y] = toBase(e); setScale(+$('swap-scale').value * Math.exp(-e.deltaY * .0015), x, y);
 }, { passive: false });
-sw.canvas.addEventListener('dblclick', e => { const [x, y] = toBase(e); if (sw.region || onHead(x, y)) $('swap-zoom-fit').click(); });
+sw.canvas.addEventListener('dblclick', e => { const [x, y] = toBase(e);
+  if (sw.tool === 'text') { if (hitText(x, y) >= 0) { $('tx-text').focus(); $('tx-text').select(); } return; }
+  if (sw.tool === 'head' && (sw.region || onHead(x, y))) $('swap-zoom-fit').click(); });
 ['pointerup','pointercancel'].forEach(t => sw.canvas.addEventListener(t, () => {
+  edUp();
   if (drag?.region) {
     const g = sw.drawing; sw.drawing = null;
     if (g && g.rx > 5 && g.ry > 5) { // 画好范围框后头像自动铺满框
@@ -503,7 +587,7 @@ sw.canvas.addEventListener('dblclick', e => { const [x, y] = toBase(e); if (sw.r
   }
   drag = null;
 }));
-sw.canvas.addEventListener('keydown', e => { if (!sw.head) return; const st = (e.shiftKey ? 10 : 1) * Math.max(1, sw.canvas.width / 500);
+sw.canvas.addEventListener('keydown', e => { if (edKey(e) || sw.tool !== 'head' || !sw.head) return; const st = (e.shiftKey ? 10 : 1) * Math.max(1, sw.canvas.width / 500);
   if (e.key === '+' || e.key === '=') { e.preventDefault(); return setScale(+$('swap-scale').value * 1.1); }
   if (e.key === '-') { e.preventDefault(); return setScale(+$('swap-scale').value / 1.1); }
   const mv = {ArrowLeft: [-st,0], ArrowRight: [st,0], ArrowUp: [0,-st], ArrowDown: [0,st]}[e.key];
@@ -539,6 +623,338 @@ $('swap-clip').addEventListener('change', async () => {
   renderSwap();
 });
 $('swap-dl').onclick = () => { exporting = true; renderSwap(); exporting = false; download(sw.canvas, 'composite.png'); requestAnimationFrame(renderSwap); };
+
+// ---------- 头像替换：修图（文字清晰化 / 擦除原字 / 添加文字 / 水印），可撤销 ----------
+// sw.items 按添加顺序保存编辑项：sharp（清晰化框）、cover（擦除框）直接改底图像素，结果缓存在 sw.baseEd；
+// text（文字）和水印最后画在最上层。每次改动完成后 histCommit() 记一步，供撤销/重做
+Object.assign(sw, { items: [], sel: -1, tool: 'head', wm: {}, baseEd: null, pick: null, drawRect: null });
+const LH = 1.25; // 行高 = 字号 × 1.25
+const FONTS = {
+  hei: '"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC",sans-serif',
+  song: '"Songti SC","STSong","SimSun","Noto Serif CJK SC","Source Han Serif SC",serif',
+  kai: '"Kaiti SC","STKaiti","KaiTi",serif',
+  fang: '"STFangsong","FangSong",serif',
+  arial: 'Arial,Helvetica,sans-serif', times: '"Times New Roman",Times,serif', mono: '"Courier New",Menlo,Consolas,monospace',
+};
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const hex = rgb => '#' + rgb.map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('');
+let rafId = 0; const scheduleRender = () => { rafId ||= requestAnimationFrame(() => { rafId = 0; renderSwap(); }); };
+
+// 应用了清晰化、擦除的底图（有缓存；编辑项变了就置空 sw.baseEd）
+function editedBase() {
+  if (sw.baseEd) return sw.baseEd;
+  const list = sw.items.filter(it => it.type === 'sharp' || it.type === 'cover');
+  if (!list.length) return sw.baseEd = sw.base;
+  const c = document.createElement('canvas'); c.width = sw.base.width; c.height = sw.base.height;
+  c.getContext('2d', { willReadFrequently: true }).drawImage(sw.base, 0, 0);
+  list.forEach(it => (it.type === 'sharp' ? sharpenRect : coverRect)(c, it));
+  return sw.baseEd = c;
+}
+// 单通道盒式模糊 3 次 ≈ 高斯模糊（边缘按最近像素延伸）
+function blurLine(s, d, n, st, o, r) {
+  const k = 1 / (2 * r + 1), last = n - 1; let acc = 0;
+  for (let i = -r; i <= r; i++) acc += s[o + clamp(i, 0, last) * st];
+  for (let i = 0; i < n; i++) { d[o + i * st] = acc * k; acc += s[o + Math.min(last, i + r + 1) * st] - s[o + Math.max(0, i - r) * st]; }
+}
+function boxBlur(src, W, H, r) {
+  const a = Float32Array.from(src), b = new Float32Array(src.length);
+  for (let p = 0; p < 3; p++) { for (let y = 0; y < H; y++) blurLine(a, b, W, 1, y * W, r); for (let x = 0; x < W; x++) blurLine(b, a, H, W, x, r); }
+  return a;
+}
+// 文字清晰化：只改亮度，不产生彩边。小半径反锐化让笔画边缘变锐；大半径局部对比让比周围暗的笔画更黑（文字加深）、
+// 笔画之间更亮（背景提亮）。框的边缘几像素渐变过渡，没有接缝
+function sharpenRect(c, it) {
+  const CW = c.width, CH = c.height, r2 = Math.max(4, it.rad * 6), pad = r2 * 3 + 1;
+  const X0 = Math.max(0, it.x - pad), Y0 = Math.max(0, it.y - pad), W = Math.min(CW, it.x + it.w + pad) - X0, H = Math.min(CH, it.y + it.h + pad) - Y0;
+  const a = it.amt / 100, dk = it.dark / 100, lt = it.light / 100;
+  if (it.w < 2 || it.h < 2 || W < 1 || H < 1 || !(a || dk || lt)) return;
+  const ctx = c.getContext('2d'), id = ctx.getImageData(X0, Y0, W, H), d = id.data, N = W * H, Y = new Float32Array(N);
+  for (let i = 0; i < N; i++) Y[i] = .299 * d[i*4] + .587 * d[i*4+1] + .114 * d[i*4+2];
+  const b1 = a ? boxBlur(Y, W, H, it.rad) : null, b2 = dk || lt ? boxBlur(Y, W, H, r2) : null;
+  const f = Math.max(1, Math.min(8, it.w / 4, it.h / 4)), eL = it.x > 0, eR = it.x + it.w < CW, eT = it.y > 0, eB = it.y + it.h < CH;
+  for (let y = it.y; y < it.y + it.h; y++) for (let x = it.x; x < it.x + it.w; x++) {
+    const i = (y - Y0) * W + x - X0; let dv = b1 ? a * (Y[i] - b1[i]) : 0;
+    if (b2) { const l = Y[i] - b2[i]; dv += l < 0 ? dk * l : lt * l; }
+    const e = Math.min(eL ? x - it.x : f, eR ? it.x + it.w - 1 - x : f, eT ? y - it.y : f, eB ? it.y + it.h - 1 - y : f);
+    if (e < f) dv *= (e + 1) / (f + 1);
+    const o = i * 4; d[o] += dv; d[o+1] += dv; d[o+2] += dv; // Uint8ClampedArray 自动截到 0–255
+  }
+  ctx.putImageData(id, X0, Y0);
+}
+const mulberry32 = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+// 擦除原字：取框外 3 像素一圈，沿边做中值滤波（去掉压在边上的笔画），框内按到四条边的距离加权过渡填平，
+// 再按四周的颗粒程度加一点噪点，看起来像原来的纸面；纯色模式直接填色
+function coverRect(c, it) {
+  const ctx = c.getContext('2d'), W = c.width, H = c.height, { x, y, w, h } = it;
+  if (w < 1 || h < 1) return;
+  const solid = () => { ctx.fillStyle = it.color; ctx.fillRect(x, y, w, h); };
+  if (it.mode === 'solid') return solid();
+  const D = 3, X0 = Math.max(0, x - D), Y0 = Math.max(0, y - D), SW = Math.min(W, x + w + D) - X0, SH = Math.min(H, y + h + D) - Y0;
+  const id = ctx.getImageData(X0, Y0, SW, SH), d = id.data, at = (X, Y) => ((Y - Y0) * SW + X - X0) * 4;
+  const side = (n, ok, px) => {
+    if (!ok) return null; const raw = new Float32Array(n * 3), out = new Float32Array(n * 3), win = [];
+    for (let i = 0; i < n; i++) { let m = 0; for (let j = 1; j <= D; j++) { const o = px(i, j); if (o < 0) continue; m++; for (let k = 0; k < 3; k++) raw[i*3+k] += d[o+k]; } for (let k = 0; k < 3; k++) raw[i*3+k] /= m || 1; }
+    for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { win.length = 0; for (let j = Math.max(0, i - 3); j <= Math.min(n - 1, i + 3); j++) win.push(raw[j*3+k]); win.sort((p, q) => p - q); out[i*3+k] = win[win.length >> 1]; }
+    return { raw, out };
+  };
+  const T = side(w, y > 0, (i, j) => y - j >= 0 ? at(x + i, y - j) : -1);
+  const B = side(w, y + h < H, (i, j) => y + h - 1 + j < H ? at(x + i, y + h - 1 + j) : -1);
+  const L = side(h, x > 0, (i, j) => x - j >= 0 ? at(x - j, y + i) : -1);
+  const R = side(h, x + w < W, (i, j) => x + w - 1 + j < W ? at(x + w - 1 + j, y + i) : -1);
+  const sides = [T, B, L, R].filter(Boolean); if (!sides.length) return solid();
+  // 颗粒程度：原始边与中值滤波后差值的中位数（稳健估计，不受笔画影响）
+  const res = []; for (const s of sides) for (let i = 0; i < s.raw.length; i += 3) res.push(Math.abs(.299 * (s.raw[i] - s.out[i]) + .587 * (s.raw[i+1] - s.out[i+1]) + .114 * (s.raw[i+2] - s.out[i+2])));
+  res.sort((p, q) => p - q); const sigma = (res[res.length >> 1] || 0) * 2.5 * it.grain / 100, rnd = mulberry32(x * 7919 + y * 104729 + w * 31 + h);
+  for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) {
+    let s0 = 0, s1 = 0, s2 = 0, ws = 0;
+    const add = (S, i, dist) => { const q = 1 / dist; s0 += S.out[i*3] * q; s1 += S.out[i*3+1] * q; s2 += S.out[i*3+2] * q; ws += q; };
+    if (T) add(T, u, v + 1); if (B) add(B, u, h - v); if (L) add(L, v, u + 1); if (R) add(R, v, w - u);
+    const n = sigma ? (rnd() + rnd() - 1) * sigma * 2.45 : 0, o = at(x + u, y + v);
+    d[o] = s0 / ws + n; d[o+1] = s1 / ws + n; d[o+2] = s2 / ws + n; d[o+3] = 255;
+  }
+  ctx.putImageData(id, X0, Y0);
+}
+// 擦除框四周的中位色（背景色）和框内与背景差别最大的 4% 像素（笔画中心）的平均色（原文字颜色，给“写新字”用）
+function regionColors(src, r) {
+  const D = 3, X0 = Math.max(0, r.x - D), Y0 = Math.max(0, r.y - D), SW = Math.min(src.width, r.x + r.w + D) - X0, SH = Math.min(src.height, r.y + r.h + D) - Y0;
+  const t = document.createElement('canvas'); t.width = SW; t.height = SH; const tx = t.getContext('2d'); tx.drawImage(src, -X0, -Y0);
+  const d = tx.getImageData(0, 0, SW, SH).data, ring = [[], [], []], idx = (X, Y) => ((Y - Y0) * SW + X - X0) * 4;
+  for (let Y = Y0; Y < Y0 + SH; Y++) for (let X = X0; X < X0 + SW; X++) {
+    if (X >= r.x && X < r.x + r.w && Y >= r.y && Y < r.y + r.h) continue; const o = idx(X, Y); for (let k = 0; k < 3; k++) ring[k].push(d[o + k]); }
+  const bg = ring.map(a => a.length ? a.sort((p, q) => p - q)[a.length >> 1] : 255);
+  const dist = new Uint16Array(r.w * r.h), hist = new Uint32Array(766); let n = 0;
+  for (let Y = r.y; Y < r.y + r.h; Y++) for (let X = r.x; X < r.x + r.w; X++) { const o = idx(X, Y), v = Math.abs(d[o] - bg[0]) + Math.abs(d[o+1] - bg[1]) + Math.abs(d[o+2] - bg[2]); dist[n++] = v; hist[v]++; }
+  let th = 765; for (let acc = 0; th > 0 && (acc += hist[th]) < n * .04; th--);
+  const s = [0, 0, 0]; let m = 0; n = 0;
+  for (let Y = r.y; Y < r.y + r.h; Y++) for (let X = r.x; X < r.x + r.w; X++) if (dist[n++] >= th) { const o = idx(X, Y); for (let k = 0; k < 3; k++) s[k] += d[o + k]; m++; }
+  return { bg: hex(bg), ink: hex(m ? s.map(v => v / m) : [0, 0, 0]) };
+}
+
+// 文字图层：x、y 是文字块左上角，绕文字块中心旋转
+const mctx = document.createElement('canvas').getContext('2d');
+const textFont = it => `${it.bold ? 'bold ' : ''}${Math.max(2, it.size || 2)}px ${FONTS[it.font] || FONTS.hei}`;
+function textBox(it) {
+  mctx.font = textFont(it); const lines = String(it.text).split('\n'), sz = Math.max(2, it.size || 2);
+  return { lines, sz, w: Math.max(sz / 2, ...lines.map(l => mctx.measureText(l).width)), h: lines.length * sz * LH };
+}
+function drawText(ctx, it) {
+  if (!String(it.text).trim()) return;
+  const b = textBox(it), ax = it.align === 'left' ? -b.w / 2 : it.align === 'right' ? b.w / 2 : 0;
+  ctx.save(); ctx.globalAlpha = it.op / 100; ctx.font = textFont(it); ctx.textAlign = it.align; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.translate(it.x + b.w / 2, it.y + b.h / 2); ctx.rotate(it.rot * Math.PI / 180);
+  b.lines.forEach((l, i) => { const ly = -b.h / 2 + b.sz * LH * (i + .5);
+    if (it.stroke > 0) { ctx.lineWidth = it.stroke * 2; ctx.strokeStyle = it.scolor; ctx.strokeText(l, ax, ly); }
+    ctx.fillStyle = it.color; ctx.fillText(l, ax, ly); });
+  ctx.restore();
+}
+function hitText(x, y) {
+  for (let i = sw.items.length - 1; i >= 0; i--) { const it = sw.items[i]; if (it.type !== 'text') continue;
+    const b = textBox(it), a = -it.rot * Math.PI / 180, dx = x - it.x - b.w / 2, dy = y - it.y - b.h / 2, p = b.sz * .2;
+    const u = dx * Math.cos(a) - dy * Math.sin(a), v = dx * Math.sin(a) + dy * Math.cos(a);
+    if (Math.abs(u) <= b.w / 2 + p && Math.abs(v) <= b.h / 2 + p) return i; }
+  return -1;
+}
+// 水印：平铺时以 sw.wm 为原点斜向铺满整张图（隔行错开半格）；单个时画在 sw.wm 处
+function drawWatermark(ctx, W, H) {
+  const t = $('wm-text').value.trim(); if (!$('wm-on').checked || !t) return;
+  const fs = Math.max(8, Math.min(W, H) * $('wm-size').value / 100), cx = sw.wm.x ?? W / 2, cy = sw.wm.y ?? H / 2;
+  ctx.save(); ctx.globalAlpha = $('wm-op').value / 100; ctx.fillStyle = $('wm-color').value;
+  ctx.font = `${fs}px ${FONTS.hei}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.translate(cx, cy); ctx.rotate(-$('wm-rot').value * Math.PI / 180);
+  if ($('wm-mode').value === 'single') ctx.fillText(t, 0, 0);
+  else {
+    const g = $('wm-gap').value / 100, gx = ctx.measureText(t).width + fs * g, gy = fs * (1 + g);
+    const R = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)) + gx, nx = Math.ceil(R / gx) + 1, ny = Math.ceil(R / gy);
+    for (let j = -ny; j <= ny; j++) for (let i = -nx; i <= nx; i++) ctx.fillText(t, i * gx + (j % 2 ? gx / 2 : 0), j * gy);
+  }
+  ctx.restore();
+}
+// 预览辅助线：当前工具的框/文字画虚线框，选中的实色并带角点
+function edOverlay(ctx, lw) {
+  const t = sw.tool, dash = (x, y, w, h, on) => {
+    ctx.lineWidth = lw; ctx.setLineDash([lw * 4, lw * 3]); ctx.lineDashOffset = 0;
+    ctx.strokeStyle = on ? '#fff' : 'rgba(255,255,255,.6)'; ctx.strokeRect(x, y, w, h);
+    ctx.strokeStyle = on ? '#2563eb' : 'rgba(37,99,235,.55)'; ctx.lineDashOffset = lw * 3.5; ctx.strokeRect(x, y, w, h);
+    ctx.setLineDash([]); ctx.lineDashOffset = 0;
+  };
+  sw.items.forEach((it, i) => {
+    if (it.type !== t) return; const on = i === sw.sel;
+    if (t === 'text') { const b = textBox(it), p = b.sz * .2; ctx.save(); ctx.translate(it.x + b.w / 2, it.y + b.h / 2); ctx.rotate(it.rot * Math.PI / 180); dash(-b.w / 2 - p, -b.h / 2 - p, b.w + 2 * p, b.h + 2 * p, on); ctx.restore(); return; }
+    dash(it.x, it.y, it.w, it.h, on);
+    if (on) { const s = lw * 2.5; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#2563eb'; ctx.lineWidth = lw / 2;
+      [[it.x, it.y], [it.x + it.w, it.y], [it.x, it.y + it.h], [it.x + it.w, it.y + it.h]].forEach(([px, py]) => { ctx.fillRect(px - s, py - s, 2 * s, 2 * s); ctx.strokeRect(px - s, py - s, 2 * s, 2 * s); }); }
+  });
+  if (sw.drawRect) dash(sw.drawRect.x, sw.drawRect.y, sw.drawRect.w, sw.drawRect.h, true);
+}
+
+// 撤销 / 重做：保存编辑项的快照
+const hist = { stack: ['[]'], i: 0 };
+function updUndo() { $('ed-undo').disabled = hist.i <= 0; $('ed-redo').disabled = hist.i >= hist.stack.length - 1; }
+function histReset() { hist.stack = ['[]']; hist.i = 0; updUndo(); }
+function histCommit() {
+  const s = JSON.stringify(sw.items); if (s === hist.stack[hist.i]) return;
+  hist.stack.splice(hist.i + 1, Infinity, s); if (hist.stack.length > 100) hist.stack.shift(); hist.i = hist.stack.length - 1; updUndo();
+}
+function histGo(dir) {
+  const j = hist.i + dir; if (j < 0 || j >= hist.stack.length) return;
+  hist.i = j; sw.items = JSON.parse(hist.stack[j]); sw.sel = -1; sw.baseEd = null; syncSel(); updUndo(); renderSwap();
+}
+function edReset() {
+  Object.assign(sw, { items: [], sel: -1, baseEd: null, wm: {}, drawRect: null, pick: null }); histReset(); syncSel();
+  $('tx-size').value = Math.max(12, Math.round(Math.min(sw.base.width, sw.base.height) / 20));
+}
+
+// 选项栏输入 ↔ 选中项的属性：选中时显示它的参数、改参数即改它；没选中时这些值作为新建项的默认值
+const BIND = {
+  sharp: { amt: 'sh-amt', rad: 'sh-rad', dark: 'sh-dark', light: 'sh-light' },
+  cover: { mode: 'cv-mode', color: 'cv-color', grain: 'cv-grain' },
+  text: { text: 'tx-text', font: 'tx-font', size: 'tx-size', color: 'tx-color', bold: 'tx-bold', align: 'tx-align', stroke: 'tx-stroke', scolor: 'tx-scolor', op: 'tx-op', rot: 'tx-rot' },
+};
+const readVal = el => el.type === 'checkbox' ? el.checked : el.type === 'range' || el.type === 'number' ? +el.value : el.value;
+function fromInputs(type) { const o = {}; for (const [k, id] of Object.entries(BIND[type])) o[k] = readVal($(id)); return o; }
+function toInputs(it) { for (const [k, id] of Object.entries(BIND[it.type])) { const el = $(id); if (el.type === 'checkbox') el.checked = it[k]; else el.value = it[k]; } }
+Object.entries(BIND).forEach(([type, m]) => Object.entries(m).forEach(([k, id]) => {
+  const el = $(id);
+  el.addEventListener('input', () => { const it = sw.items[sw.sel]; if (it?.type !== type) return;
+    it[k] = readVal(el);
+    if (type === 'cover' && k === 'color') { it.mode = 'solid'; $('cv-mode').value = 'solid'; } // 选了颜色就是要纯色填充
+    if (type !== 'text') sw.baseEd = null; scheduleRender(); });
+  el.addEventListener('change', () => { if (sw.items[sw.sel]?.type === type) histCommit(); });
+}));
+function syncSel() { const it = sw.items[sw.sel]; if (it) toInputs(it); $('ed-del').disabled = !it; $('cv-text').disabled = it?.type !== 'cover'; }
+function selItem(i) { // 离开一个内容为空的文字时把它删掉
+  const cur = sw.items[sw.sel];
+  if (cur && i !== sw.sel && cur.type === 'text' && !String(cur.text).trim()) { sw.items.splice(sw.sel, 1); if (i > sw.sel) i--; sw.sel = -1; histCommit(); }
+  sw.sel = sw.items[i] ? i : -1; syncSel();
+}
+function delSel() {
+  const it = sw.items[sw.sel]; if (!it) return;
+  sw.items.splice(sw.sel, 1); sw.sel = -1; if (it.type !== 'text') sw.baseEd = null; syncSel(); histCommit(); renderSwap();
+}
+const TOOL_CURSOR = { head: 'move', sharp: 'crosshair', cover: 'crosshair', text: 'text', wm: 'move' };
+function setTool(t) {
+  sw.tool = t; sw.pick = null;
+  document.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === t));
+  document.querySelectorAll('#p-swap .opts').forEach(o => o.hidden = o.dataset.for !== t);
+  if (sw.items[sw.sel]?.type !== t) selItem(-1);
+  sw.canvas.style.cursor = TOOL_CURSOR[t]; if (sw.base) renderSwap();
+}
+document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+$('ed-undo').onclick = () => histGo(-1); $('ed-redo').onclick = () => histGo(1); $('ed-del').onclick = delSel;
+
+// 画布上的鼠标操作（非“头像”工具）
+const inRect = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+function hitRect(type, x, y) { for (let i = sw.items.length - 1; i >= 0; i--) if (sw.items[i].type === type && inRect(sw.items[i], x, y)) return i; return -1; }
+function rectEdge(r, x, y, k) {
+  const t = 8 * k, L = r.x, R = r.x + r.w, T = r.y, B = r.y + r.h; if (x < L - t || x > R + t || y < T - t || y > B + t) return '';
+  return (Math.abs(x - L) < t ? 'l' : Math.abs(x - R) < t ? 'r' : '') + (Math.abs(y - T) < t ? 't' : Math.abs(y - B) < t ? 'b' : '');
+}
+const normRect = (x0, y0, x1, y1) => { const x = Math.round(Math.min(x0, x1)), y = Math.round(Math.min(y0, y1)); return { x, y, w: Math.round(Math.max(x0, x1)) - x, h: Math.round(Math.max(y0, y1)) - y }; };
+function moveItem(it, x, y) {
+  if (it.type === 'text') { it.x = Math.round(x); it.y = Math.round(y); return; }
+  it.x = clamp(Math.round(x), 0, sw.canvas.width - it.w); it.y = clamp(Math.round(y), 0, sw.canvas.height - it.h); sw.baseEd = null;
+}
+function addRect(r) {
+  const t = sw.tool, it = { type: t, ...r, ...fromInputs(t) };
+  if (t === 'cover') { const st = regionColors(editedBase(), r); it.ink = st.ink; if (it.mode === 'auto') it.color = st.bg; }
+  sw.items.push(it); sw.baseEd = null; selItem(sw.items.length - 1); histCommit();
+  $('swap-status').textContent = t === 'cover' ? '已擦除：点“在这里写新字”写上新内容' : '已清晰化：可在图片上方调整参数';
+}
+let ed = null;
+function edDown(e) {
+  const [x, y, k] = toBase(e), t = sw.tool; sw.canvas.setPointerCapture(e.pointerId);
+  if (t === 'wm') { const c = sw.canvas; ed = { wm: true, sx: x, sy: y, ox: sw.wm.x ?? c.width / 2, oy: sw.wm.y ?? c.height / 2 };
+    if (!$('wm-on').checked) { $('wm-on').checked = true; renderSwap(); } return; }
+  if (t === 'text') {
+    const i = hitText(x, y);
+    if (i >= 0) { selItem(i); const it = sw.items[sw.sel]; ed = { move: sw.sel, sx: x, sy: y, ox: it.x, oy: it.y }; return renderSwap(); }
+    if (sw.sel >= 0) { selItem(-1); return renderSwap(); } // 有选中时点空白处先取消选中，再点才新建
+    const it = { type: 'text', ...fromInputs('text'), text: '文字' }, b = textBox(it);
+    it.x = Math.round(x); it.y = Math.round(y - b.h / 2); sw.items.push(it); selItem(sw.items.length - 1); histCommit();
+    ed = { move: sw.sel, sx: x, sy: y, ox: it.x, oy: it.y, focusText: true }; return renderSwap();
+  }
+  const sel = sw.items[sw.sel], edge = sel?.type === t ? rectEdge(sel, x, y, k) : '';
+  if (edge) { ed = { edge, i: sw.sel, L: sel.x, R: sel.x + sel.w, T: sel.y, B: sel.y + sel.h }; return; }
+  const i = hitRect(t, x, y);
+  if (i >= 0) { selItem(i); const it = sw.items[sw.sel]; ed = { move: sw.sel, sx: x, sy: y, ox: it.x, oy: it.y }; return renderSwap(); }
+  selItem(-1); ed = { draw: true, x, y }; sw.drawRect = normRect(x, y, x, y); renderSwap();
+}
+function edCursor(x, y, k) {
+  const t = sw.tool; if (t === 'wm') return 'move';
+  if (t === 'text') return hitText(x, y) >= 0 ? 'move' : 'text';
+  const sel = sw.items[sw.sel], edge = sel?.type === t ? rectEdge(sel, x, y, k) : '';
+  return edge ? EDGE_CURSOR[edge] : hitRect(t, x, y) >= 0 ? 'move' : 'crosshair';
+}
+function edMove(e) {
+  const [x, y, k] = toBase(e), W = sw.canvas.width, H = sw.canvas.height;
+  if (!ed) { sw.canvas.style.cursor = edCursor(x, y, k); return; }
+  if (ed.wm) { sw.wm.x = ed.ox + x - ed.sx; sw.wm.y = ed.oy + y - ed.sy; return scheduleRender(); }
+  if (ed.draw) { sw.drawRect = normRect(ed.x, ed.y, clamp(x, 0, W), clamp(y, 0, H)); return scheduleRender(); }
+  const it = sw.items[ed.edge ? ed.i : ed.move]; if (!it) return;
+  if (ed.edge) { const d = ed, m = 4;
+    if (d.edge.includes('l')) d.L = clamp(x, 0, d.R - m); if (d.edge.includes('r')) d.R = clamp(x, d.L + m, W);
+    if (d.edge.includes('t')) d.T = clamp(y, 0, d.B - m); if (d.edge.includes('b')) d.B = clamp(y, d.T + m, H);
+    Object.assign(it, normRect(d.L, d.T, d.R, d.B)); sw.baseEd = null;
+  } else moveItem(it, ed.ox + x - ed.sx, ed.oy + y - ed.sy);
+  ed.changed = true; scheduleRender();
+}
+function edUp() {
+  if (!ed) return; const d = ed; ed = null;
+  if (d.draw) { const r = sw.drawRect; sw.drawRect = null; if (r && r.w > 4 && r.h > 4) addRect(r); renderSwap(); }
+  if (d.changed) histCommit();
+  if (d.focusText) { $('tx-text').focus(); $('tx-text').select(); }
+}
+let wheelT = 0, wheelSize = null;
+function textWheel(e) { // 滚轮缩放文字，保持文字中心不动
+  const [x, y] = toBase(e), i = hitText(x, y); if (i < 0) return; e.preventDefault();
+  if (i !== sw.sel) { selItem(i); wheelSize = null; }
+  const it = sw.items[sw.sel], b0 = textBox(it); wheelSize = (wheelSize ?? it.size) * Math.exp(-e.deltaY * .0015);
+  wheelSize = clamp(wheelSize, 4, 2000); it.size = Math.round(wheelSize);
+  const b1 = textBox(it); it.x = Math.round(it.x + (b0.w - b1.w) / 2); it.y = Math.round(it.y + (b0.h - b1.h) / 2);
+  $('tx-size').value = it.size; scheduleRender();
+  clearTimeout(wheelT); wheelT = setTimeout(() => { wheelSize = null; histCommit(); }, 400);
+}
+let keyT = 0;
+function edKey(e) { // 画布上的键盘：Esc 取消选中/取色，Delete 删除，方向键移动选中项（Shift 一次 10 像素）
+  if (e.key === 'Escape' && (sw.pick || sw.sel >= 0)) { e.preventDefault(); sw.pick = null; selItem(-1); renderSwap(); return true; }
+  const it = sw.items[sw.sel]; if (sw.tool === 'head' || !it) return false;
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); delSel(); return true; }
+  const st = e.shiftKey ? 10 : 1, mv = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key];
+  if (!mv) return false; e.preventDefault(); moveItem(it, it.x + mv[0], it.y + mv[1]); scheduleRender();
+  clearTimeout(keyT); keyT = setTimeout(histCommit, 400); return true;
+}
+// 整个面板的快捷键（焦点不在输入框里时）：⌘/Ctrl+Z 撤销、⇧⌘Z / Ctrl+Y 重做、Delete 删除选中、V/S/E/T/W 切换工具
+$('p-swap').addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.target.closest('input,textarea,select')) return;
+  const k = e.key.toLowerCase();
+  if ((e.metaKey || e.ctrlKey) && (k === 'z' || k === 'y')) { e.preventDefault(); return histGo(k === 'y' || e.shiftKey ? 1 : -1); }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if ((e.key === 'Delete' || e.key === 'Backspace') && sw.sel >= 0) { e.preventDefault(); return delSel(); }
+  const t = { v: 'head', s: 'sharp', e: 'cover', t: 'text', w: 'wm' }[k];
+  if (t) { e.preventDefault(); setTool(t); }
+});
+// 吸管：下一次点击图片取那一点的颜色（取导出画面，不含辅助线）
+function pickColor(e) {
+  const [x, y] = toBase(e), el = $(sw.pick); sw.pick = null;
+  exporting = true; renderSwap(); exporting = false;
+  const p = sw.canvas.getContext('2d').getImageData(clamp(x | 0, 0, sw.canvas.width - 1), clamp(y | 0, 0, sw.canvas.height - 1), 1, 1).data;
+  el.value = hex([p[0], p[1], p[2]]); el.dispatchEvent(new Event('input')); el.dispatchEvent(new Event('change'));
+  sw.canvas.style.cursor = TOOL_CURSOR[sw.tool]; renderSwap(); $('swap-status').textContent = '已取色 ' + el.value;
+}
+[['tx-pick', 'tx-color'], ['cv-pick', 'cv-color']].forEach(([b, id]) => $(b).onclick = () => {
+  if (!sw.base) return; sw.pick = id; sw.canvas.style.cursor = 'crosshair'; $('swap-status').textContent = '点一下图片上要取的颜色（Esc 取消）';
+});
+$('sh-all').onclick = () => { if (!sw.base) return; setTool('sharp'); addRect({ x: 0, y: 0, w: sw.base.width, h: sw.base.height }); renderSwap(); };
+$('cv-text').onclick = () => { // 在擦除框里放一段新文字：字号按框高、颜色取原文字颜色
+  const cv = sw.items[sw.sel]; if (cv?.type !== 'cover') return;
+  const size = Math.max(6, Math.round(cv.h * .8)); setTool('text');
+  const it = { type: 'text', ...fromInputs('text'), text: '新文字', size, color: cv.ink || '#000000', rot: 0, x: cv.x, y: Math.round(cv.y + (cv.h - size * LH) / 2) };
+  sw.items.push(it); selItem(sw.items.length - 1); histCommit(); renderSwap();
+  $('tx-text').focus(); $('tx-text').select();
+};
+['wm-on','wm-text','wm-mode','wm-size','wm-gap','wm-op','wm-rot','wm-color'].forEach(id => $(id).addEventListener('input', () => {
+  if (id !== 'wm-on') $('wm-on').checked = true; if (sw.base) scheduleRender();
+}));
 
 // ---------- 证件复印：识别四角 → 透视拉正 → 按实际尺寸放到 A4 ----------
 const cp = { slots: [null, null], canvas: document.createElement('canvas') };
