@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Search, Dices, Flame, Clock, X } from 'lucide-vue-next'
+import { Search, Dices, Flame, Clock, X, Play } from 'lucide-vue-next'
 import SplitText from '../components/vb/SplitText.vue'
 import RotatingText from '../components/vb/RotatingText.vue'
 import ShinyText from '../components/vb/ShinyText.vue'
@@ -12,12 +12,14 @@ import Magnet from '../components/vb/Magnet.vue'
 import ScrollVelocity from '../components/vb/ScrollVelocity.vue'
 import FadeContent from '../components/vb/FadeContent.vue'
 import GameCard from '../components/GameCard.vue'
+import PromoVideo from '../components/PromoVideo.vue'
 import HeroBg from '../components/HeroBg.vue'
 import GameIcon from '../components/GameIcon.vue'
 import { GAMES, PLAYABLE, TAGS, type Tag } from '../data/games'
 import { favorites, recent, openGame } from '../store'
 import { t, tl, lang } from '../i18n'
 
+const promo = ref<InstanceType<typeof PromoVideo>>()
 const tagIndex = ref(0)
 const tag = computed<'' | Tag>(() => TAGS[tagIndex.value].key)
 const sort = ref<'new' | 'popular'>('new')
@@ -102,6 +104,7 @@ const marquee = computed(() => [
             <span class="cta__in"><Dices :size="20" /> {{ t('home.random') }}</span>
           </StarBorder>
         </Magnet>
+        <button type="button" class="cta-ghost cta-video" @click="promo?.start()"><span class="cta-video__ic"><Play :size="12" fill="currentColor" /></span>{{ t('promo.watch') }}</button>
         <a href="#games" class="cta-ghost">{{ t('home.browse') }}</a>
       </div>
     </section>
@@ -109,6 +112,9 @@ const marquee = computed(() => [
     <div class="marquee">
       <ScrollVelocity :key="lang" :texts="marquee" :velocity="40" :num-copies="4" font-size="clamp(28px, 5vw, 56px)" :font-weight="900" color="rgba(255,255,255,.9)" outline-alternate fade-edges :gap="24" />
     </div>
+
+    <!-- 宣传片 -->
+    <PromoVideo ref="promo" />
 
     <!-- 收藏 / 最近 -->
     <section v-if="favGames.length" id="favorites" class="wrap shelf">
@@ -224,6 +230,8 @@ const marquee = computed(() => [
 .cta__in { display: inline-flex; align-items: center; gap: 10px; padding: 4px 14px; font-weight: 900; font-size: 17px; }
 .cta-ghost { color: var(--muted); text-decoration: none; font-weight: 700; transition: color .2s; }
 .cta-ghost:hover { color: var(--text); }
+.cta-video { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; cursor: pointer; font-size: inherit; }
+.cta-video__ic { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; padding-left: 2px; color: #fff; background: linear-gradient(135deg, #5227ff, #ff9ffc); box-shadow: 0 6px 18px -6px rgba(255,159,252,.7); }
 
 .marquee { position: relative; padding: 10px 0 40px; overflow: hidden; }
 
