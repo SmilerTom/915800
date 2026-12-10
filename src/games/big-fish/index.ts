@@ -5,7 +5,7 @@ import Cover from './Cover.vue'
 const meta: GameMeta = {
   slug: 'big-fish',
   title: '大鱼吃小鱼',
-  desc: '在珊瑚海里从一尾鱼苗吃到海洋之王，15 种海洋生物，小心比你大的鱼和水母',
+  desc: '从珊瑚礁游到海藻森林再闯远洋，每条鱼都有等级和血量，多咬几口也能吃掉比你大的鱼，15 种海洋生物',
   cover: Cover,
   icon: Fish,
   colors: ['#3ee0cf', '#1b4f80'],
