@@ -5,13 +5,14 @@
 //
 //   node scripts/news.ts      （或 npm run news）
 //
-// GitHub Actions 每 10 分钟跑一次（.github/workflows/deploy.yml）。之后构建时 prerender.ts
+// .github/workflows/news-timer.yml 每 10 分钟启动一次部署流程（deploy.yml）。之后构建时 prerender.ts
 // 把内容写进每个静态页（搜索引擎不运行 JS 也能看到）；浏览器里 src/news.ts 每 10 分钟
 // 再拉一次 /news.json，页面一直开着也会换成最新的。
 //
 // 只取标题和链接，点了跳到原网站。在 GitHub Actions 里给后面的步骤输出两个值：
-//   deploy  要不要构建部署。定时任务里内容和线上一样、代码也没变时是 false，整个流程直接跳过
-//   code    代码变没变（要不要和线上逐页对比、通知搜索引擎）。定时任务只换了新闻时是 false
+//   deploy  要不要构建部署。定时更新时内容和线上一样、代码也没变是 false，整个流程直接跳过
+//   code    代码变没变（要不要和线上逐页对比、通知搜索引擎）。定时更新只换了新闻时是 false
+// “定时更新”指 news-timer.yml 启动的运行（workflow_dispatch，news: true），或者直接由定时任务（schedule）触发的运行
 //
 // 需要 Node 22.18+（原生支持 TypeScript）
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
@@ -346,6 +347,9 @@ async function rssNews(lang: string, live: NewsItem[]): Promise<NewsItem[]> {
 
 // ---------------------------------------------------------------- 主流程
 
+/** 这次是定时更新新闻（不是推代码、也不是手动部署） */
+const timed = process.env.GITHUB_EVENT_NAME === 'schedule' || process.env.NEWS_TIMER === 'true'
+
 const why = (e: unknown) => ((e as Error).name === 'TimeoutError' ? '超时' : (e as Error).message)
 
 /** 线上正在用的 news.json（带时间戳绕过 CDN 缓存） */
@@ -404,7 +408,6 @@ function output(values: Record<string, boolean>) {
 
 async function main() {
   const now = Date.now()
-  const event = process.env.GITHUB_EVENT_NAME ?? 'local'
   const rev = process.env.GITHUB_SHA ?? 'local'
   const langs = Object.keys(ROWS)
 
@@ -425,13 +428,13 @@ async function main() {
   console.log(`写入 ${OUT}`)
 
   const same = !!live && JSON.stringify(live.rows) === JSON.stringify(file.rows)
-  const code = event !== 'schedule' || live?.rev !== rev
-  // 定时任务：内容没变或者一条都没抓到（网络坏了），代码也没变 → 不用部署
+  const code = !timed || live?.rev !== rev
+  // 定时更新：内容没变或者一条都没抓到（网络坏了），代码也没变 → 不用部署
   output({ deploy: code || (!same && fresh > 0), code })
 }
 
 main().catch(e => {
   // 抓取出任何问题都不能挡住正常部署：输出 deploy=true，构建时没有 news.json 就不显示跑马灯
   console.error('news 出错：', e)
-  output({ deploy: process.env.GITHUB_EVENT_NAME !== 'schedule', code: true })
+  output({ deploy: !timed, code: true })
 })

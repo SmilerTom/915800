@@ -1,0 +1,25 @@
+name: News ticker timer
+
+# 每 10 分钟启动一次部署流程（deploy.yml，news: true），只更新网站顶部的跑马灯：
+# 抓热点新闻，有变化才重新构建部署，见 scripts/news.ts 开头。
+#
+# 定时单独放在这个文件里：之前写在 deploy.yml 里，GitHub 加上后 10 多个小时一次都没触发过（2026-12-09），
+# 换个新文件让 GitHub 重新登记。避开整点：GitHub 整点最忙，定时任务容易被推迟甚至丢掉。
+# GitHub 的定时任务不保证准时，忙的时候会推迟或跳过。
+on:
+  schedule:
+    - cron: '3,13,23,33,43,53 * * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write # 只用来启动 deploy.yml
+
+jobs:
+  kick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      # 用仓库自带的 GITHUB_TOKEN 启动另一个工作流：GitHub 只允许 workflow_dispatch 这样连着触发
+      - run: gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main -f news=true
+        env:
+          GH_TOKEN: ${{ github.token }}

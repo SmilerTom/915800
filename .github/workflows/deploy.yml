@@ -3,12 +3,14 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  # 顶部跑马灯每 10 分钟更新一次：news-timer.yml 定时用 news: true 启动这个流程
+  # （抓热点新闻，有变化才重新构建部署）。也可以在 Actions 页面手动点 Run workflow（不勾 news 就是正常部署）
   workflow_dispatch:
-  # 每 10 分钟抓一次热点新闻（顶部跑马灯），有变化才重新构建部署。
-  # 避开整点：GitHub 整点最忙，定时任务容易被推迟甚至丢掉。分钟逐个列出，是各种 cron 都认的写法。
-  # GitHub 的定时任务不保证准时：忙的时候会推迟或跳过；新加或改了这一行之后，第一次触发也可能要等一阵
-  schedule:
-    - cron: '3,13,23,33,43,53 * * * *'
+    inputs:
+      news:
+        description: '只更新跑马灯（news-timer.yml 每 10 分钟这样调用）'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -17,8 +19,8 @@ permissions:
 
 concurrency:
   group: pages
-  # 推代码时取消正在跑的旧部署；定时任务不抢，排队等前一个跑完
-  cancel-in-progress: ${{ github.event_name != 'schedule' }}
+  # 推代码时取消正在跑的旧部署；定时更新新闻的不抢，排队等前一个跑完
+  cancel-in-progress: ${{ github.event_name != 'schedule' && !inputs.news }}
 
 jobs:
   build:
@@ -37,6 +39,9 @@ jobs:
       - id: news
         run: node scripts/news.ts
         continue-on-error: true
+        env:
+          # 定时更新新闻的运行：只换了新闻时不和线上逐页对比、不通知搜索引擎
+          NEWS_TIMER: ${{ inputs.news }}
       - if: steps.news.outputs.deploy != 'false'
         run: npm ci
       - if: steps.news.outputs.deploy != 'false'
