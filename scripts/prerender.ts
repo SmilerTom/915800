@@ -3,6 +3,7 @@
 // 这样搜索引擎不运行 JS 也能看到标题、介绍和玩法；用户打开后 Vue 会接管页面。
 //
 // 用法：node scripts/prerender.ts（需要 Node 22.18+，原生支持 TypeScript）
+import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import zh from '../src/i18n/locales/zh.ts'
@@ -16,6 +17,7 @@ import fr from '../src/i18n/locales/fr.ts'
 import de from '../src/i18n/locales/de.ts'
 import ru from '../src/i18n/locales/ru.ts'
 import { barRows, newsBar, type NewsFile } from '../src/news-markup.ts'
+import { normalize } from './page-normalize.ts'
 
 const SITE = 'https://915800.xyz'
 const DIST = join(import.meta.dirname, '..', 'dist')
@@ -212,12 +214,16 @@ function render(head: string, content: string, l: Lang) {
 }
 
 let count = 0
+/** 网址 → 生成的页面，下面算网站地图修改日期用 */
+const html = new Map<string, string>()
 for (const r of ROUTES) {
   for (const l of LANGS) {
     const { head, content, path } = page(r, l)
     const file = join(DIST, path, 'index.html')
+    const out = render(head, content, l)
     mkdirSync(dirname(file), { recursive: true })
-    writeFileSync(file, render(head, content, l))
+    writeFileSync(file, out)
+    html.set(SITE + path, out)
     count++
   }
 }
@@ -229,14 +235,35 @@ writeFileSync(
   render(`${home.head.match(/<title>.*?<\/title>/)![0]}\n    <meta name="robots" content="noindex" />`, '', LANGS[0]),
 )
 
-// sitemap：每个网址都带上全部语言版本
+// sitemap 的修改日期：页面内容真的变了才改成今天，否则沿用上一版的日期。
+// 跑马灯定时部署，要是每次都把所有网址改成今天，搜索引擎会发现这个日期不可信，干脆不再参考它。
+// 做法：给每个页面算一个内容指纹（去掉跑马灯和带哈希的资源文件名，规则见 page-normalize.ts），
+// 连同日期写进 sitemap-state.json 一起部署；下次构建取线上那份来比，指纹一样就沿用原来的日期。
+// 取不到线上那份（第一次、断网）时全部算今天。
+const STATE = 'sitemap-state.json'
+type PageState = Record<string, { hash: string; lastmod: string }>
 const today = new Date().toISOString().slice(0, 10)
+const before: PageState = await fetch(`${SITE}/${STATE}?t=${Date.now()}`, { signal: AbortSignal.timeout(10_000) })
+  .then(res => (res.ok ? res.json() : {}))
+  .catch(() => ({}))
+const state: PageState = {}
+let kept = 0
+function lastmod(url: string, page: string): string {
+  const hash = createHash('sha256').update(normalize(page)).digest('base64url').slice(0, 16)
+  const old = before[url]
+  const date = old && old.hash === hash ? old.lastmod : today
+  if (date !== today) kept++
+  state[url] = { hash, lastmod: date }
+  return date
+}
+
+// sitemap：每个网址都带上全部语言版本
 const entries = ROUTES.flatMap(r =>
   LANGS.map(l => {
     const links = LANGS.map(x => `    <xhtml:link rel="alternate" hreflang="${x.hreflang}" href="${SITE + pathOf(r, x)}"/>`).join('\n')
     return `  <url>
     <loc>${SITE + pathOf(r, l)}</loc>
-    <lastmod>${today}</lastmod>
+    <lastmod>${lastmod(SITE + pathOf(r, l), html.get(SITE + pathOf(r, l))!)}</lastmod>
     <changefreq>${r.name === 'info' ? 'monthly' : 'weekly'}</changefreq>
     <priority>${r.name === 'home' ? '1.0' : r.name === 'game' ? '0.8' : '0.3'}</priority>
 ${links}
@@ -245,12 +272,16 @@ ${links}
   }),
 )
 // 独立工具页（public/ 下的 pindou、wheel、blindbox、fortune、photo，不走 Vue 路由）
-for (const p of ['pindou', 'wheel', 'blindbox', 'fortune', 'photo']) entries.push(`  <url>
+for (const p of ['pindou', 'wheel', 'blindbox', 'fortune', 'photo']) {
+  const file = join(DIST, p, 'index.html')
+  entries.push(`  <url>
     <loc>${SITE}/${p}/</loc>
-    <lastmod>${today}</lastmod>
+    <lastmod>${lastmod(`${SITE}/${p}/`, existsSync(file) ? readFileSync(file, 'utf8') : '')}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>`)
+}
+writeFileSync(join(DIST, STATE), JSON.stringify(state))
 writeFileSync(
   join(DIST, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>
@@ -262,4 +293,4 @@ ${entries.join('\n')}
 
 writeFileSync(join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`)
 
-console.log(`prerender: ${count} pages, sitemap ${entries.length} urls, robots.txt, 404.html, news ${news ? news.updated : '无（没有 news.json）'}`)
+console.log(`prerender: ${count} pages, sitemap ${entries.length} urls（${kept} 个沿用原来的修改日期）, robots.txt, 404.html, news ${news ? news.updated : '无（没有 news.json）'}`)
