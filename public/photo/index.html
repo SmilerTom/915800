@@ -53,6 +53,25 @@
   @keyframes fadein{from{opacity:0}}
   @keyframes reveal{from{opacity:0;transform:scale(.985)}}
   @media (prefers-reduced-motion:reduce){.busy,.reveal{animation:none}.busy .spin{animation-duration:2.4s}}
+  /* AI 抠图：换装 */
+  #wear{border:1px solid var(--line);border-radius:6px;padding:4px 10px 10px;margin:0;min-width:0}
+  #wear,#wear-opt,#wear details[open]{display:flex;flex-direction:column;gap:6px}
+  #wear summary{font-size:13px;color:var(--muted);cursor:pointer}
+  #wear-reset,#wear-off{flex:1}
+  #wear [hidden]{display:none}
+  #wear .drop{padding:10px}
+  #wear .line{flex-direction:row;align-items:center;gap:6px}
+  #wear .line input[type=range]{width:150px;margin:2px 0 2px auto}
+  #wear .line select{margin-left:auto;width:150px;padding:3px 6px}
+  #wear .btn{padding:4px 9px;font-size:13px}
+  .crow{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+  .crow span{margin-right:auto}
+  .crow select{padding:3px 4px;font-size:13px;width:auto}
+  .crow input[type=color]{width:36px;height:28px;flex:none}
+  .crow .btn{padding:4px 9px;font-size:13px;flex:none}
+  .crow .btn[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}
+  #wear-thumb{background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/12px 12px;border:1px solid var(--line);border-radius:6px;padding:4px;text-align:center;line-height:0}
+  #wear-thumb canvas{max-width:100%;max-height:120px}
   /* 头像替换：修图工具栏 + 工具选项栏（类似 PS） */
   .work{display:flex;flex-direction:column;gap:8px;min-width:0}
   .topbar{grid-column:1/-1;min-width:0;display:flex;flex-direction:column;gap:6px;background:var(--card)}
@@ -196,7 +215,7 @@
 <body>
 <header>
   <h1>图片在线处理</h1>
-  <p>AI 抠图 · 头像替换（裁剪旋转、文字清晰化、改字、加水印）· 证件复印 · 水印提取 —— 全部在浏览器本地完成，图片不上传（AI 模型首次使用时下载并缓存）</p>
+  <p>AI 抠图（可换装） · 头像替换（裁剪旋转、文字清晰化、改字、加水印）· 证件复印 · 水印提取 —— 全部在浏览器本地完成，图片不上传（AI 模型首次使用时下载并缓存）</p>
 </header>
 <nav role="tablist">
   <button role="tab" aria-selected="true" aria-controls="p-cut" id="t-cut">AI 抠图</button>
@@ -212,7 +231,31 @@
       <input type="file" id="cut-file" accept="image/*" hidden>
       <p class="hint">AI 自动识别主体（人像、商品、动物等）并去除背景。首次使用需下载模型（支持 WebGPU 的浏览器约 84MB，每张约 1 秒；否则约 42MB，每张约 10 秒），之后从缓存读取。</p>
       <label>背景<select id="cut-bg"><option value="">透明</option><option value="#ffffff">白色</option><option value="custom">自定义颜色</option></select></label>
-      <label class="row">自定义颜色<input type="color" id="cut-color" value="#438edb"></label>
+      <div class="crow"><span>自定义颜色</span><input type="color" id="cut-color" value="#438edb" aria-label="背景颜色"><button type="button" class="btn ghost" data-cutpick="cut-color" title="点一下图片取颜色">吸管</button></div>
+      <fieldset id="wear">
+        <legend class="hint">换装（人像照片）</legend>
+        <div class="drop" role="button" tabindex="0" data-input="wear-file">点击或拖入衣服参考图</div>
+        <input type="file" id="wear-file" accept="image/*" hidden>
+        <p class="hint">传一张真实的衣服图（平铺、挂拍或商品图），正面、领口完整、没有人脸。背景会自动去掉，再穿到照片里的人身上。</p>
+        <div id="wear-opt" hidden>
+          <div id="wear-thumb"></div>
+          <div class="crow"><span>衣服颜色</span><select id="wear-c1-m" aria-label="衣服颜色"><option value="">原色</option><option value="custom">自定义</option></select><input type="color" id="wear-c1" value="#1f2a44" aria-label="自定义衣服颜色" hidden><button type="button" class="btn ghost" data-cutpick="wear-c1" title="点一下图片取颜色">吸管</button></div>
+          <label class="line">大小<input type="range" id="wear-size" min="60" max="160" value="100"></label>
+          <label class="line" title="把衣服图领口里面的部分挖掉，露出脖子">领口深<input type="range" id="wear-cd" min="0" max="300" value="58"></label>
+          <label class="line" title="布料和边缘的柔和程度，会自动跟照片的清晰度配合">柔和<input type="range" id="wear-soft" min="0" max="100" value="15"></label>
+          <p class="hint">位置不准就直接在图上拖动衣服。</p>
+          <details><summary>更多微调</summary>
+            <label class="line">领口形状<select id="wear-vn"><option value="u">圆领</option><option value="v">V 领</option></select></label>
+            <label class="line">领口宽<input type="range" id="wear-cw" min="20" max="150" value="90"></label>
+            <label class="line">肩宽<input type="range" id="wear-sh" min="70" max="140" value="100"></label>
+            <label class="line">上下<input type="range" id="wear-y" min="-100" max="100" value="0"></label>
+            <label class="line">左右<input type="range" id="wear-x" min="-100" max="100" value="0"></label>
+            <label class="line">旋转<input type="range" id="wear-rot" min="-15" max="15" step="0.5" value="0"></label>
+            <label class="row"><input type="checkbox" id="wear-hair" checked>长发在衣服前面</label>
+          </details>
+          <div class="crow"><button type="button" class="btn ghost" id="wear-reset">恢复默认</button><button type="button" class="btn ghost" id="wear-off">不换装</button></div>
+        </div>
+      </fieldset>
       <label>去除灰雾残留 <input type="range" id="cut-clean" min="0" max="100" value="40"></label>
       <label>边缘柔和 <input type="range" id="cut-soft" min="0" max="20" value="2"></label>
       <label>边缘收缩 ← → 扩展 <input type="range" id="cut-shift" min="-10" max="10" value="0"></label>
@@ -666,7 +709,7 @@ async function loadForAI(files, errEl, statusEl, title = '抠图中…') {
 const cut = { fg: null, edged: null, canvas: document.createElement('canvas') };
 bindDrop(document.querySelector('[data-input=cut-file]'), async files => {
   const fg = await loadForAI(files, $('cut-err'), $('cut-status'));
-  if (fg) { cut.fg = fg; cut.edged = null; renderCut(); reveal(cut.canvas); $('cut-dl').disabled = false; }
+  if (fg) { cut.fg = fg; cut.edged = null; renderCut(); reveal(cut.canvas); $('cut-dl').disabled = false; wearPrepare(); }
 });
 ['cut-bg','cut-color'].forEach(id => $(id).addEventListener('input', renderCut));
 ['cut-clean','cut-soft','cut-shift'].forEach(id => $(id).addEventListener('input', () => { cut.edged = null; renderCut(); }));
@@ -693,7 +736,8 @@ function renderCut() {
   const c = cut.canvas, ctx = c.getContext('2d'); c.width = cut.fg.width; c.height = cut.fg.height;
   const bg = $('cut-bg').value === 'custom' ? $('cut-color').value : $('cut-bg').value;
   if (bg) { ctx.fillStyle = bg; ctx.fillRect(0, 0, c.width, c.height); }
-  ctx.drawImage(cut.edged, 0, 0); show($('cut-stage'), c);
+  if (!drawWearOn(ctx, c.width, c.height)) ctx.drawImage(cut.edged, 0, 0);
+  if (c.parentNode !== $('cut-stage')) show($('cut-stage'), c); // 已经在页面上就不重新插入，否则拖动会中断
 }
 $('cut-dl').onclick = () => download(cut.canvas, 'cutout.png');
 
@@ -1002,7 +1046,7 @@ async function personParts(src, statusEl) {
   const up = f => { const t = mkCanvas(w, h), tx = t.getContext('2d'), id = tx.createImageData(w, h); for (let i = 0; i < w * h; i++) id.data[i*4+3] = clamp(f(i, i / w | 0), 0, 1) * 255; tx.putImageData(id, 0, 0);
     const o = mkCanvas(W, H), ox = o.getContext('2d'); ox.imageSmoothingQuality = 'high'; ox.drawImage(t, b.x, b.y, b.w, b.h); return o; };
   const of = (i, v) => v / (1.02 - m[0][i]); // 只在人身上各部分之间比较，轮廓边上不会因为混了背景而变弱
-  return { cell: Math.max(b.w, b.h) / 256, cloth: up(i => (of(i, m[4][i]) * 1.6 - .3) * clamp((1 - m[0][i]) * 6, 0, 1)), body: up((i, y) => y > chin ? 1 : Math.max(neck(i, y), of(i, m[2][i] + m[4][i]) * 1.6 - .3)) }; // body：去掉旧头时留下的部分（下巴以下，加上两侧的衣服）
+  return { map: { m, w, h, b, up, of, chin, brow, fw, fx }, cell: Math.max(b.w, b.h) / 256, cloth: up(i => (of(i, m[4][i]) * 1.6 - .3) * clamp((1 - m[0][i]) * 6, 0, 1)), body: up((i, y) => y > chin ? 1 : Math.max(neck(i, y), of(i, m[2][i] + m[4][i]) * 1.6 - .3)) }; // body：去掉旧头时留下的部分（下巴以下，加上两侧的衣服）
 }
 // 衣服主色：亮度、色度直方图里最多的一格，再取附近像素的平均。返回 [亮度, Cb, Cr]；衣服太少时返回 null
 function clothColor(d, mask) {
@@ -1155,6 +1199,150 @@ let tintT = 0; // 大图重算要一两秒：拖滑块、选颜色时停手后�
   if (id === 'tint-body') tintAuto = false; sw.layer = null; $('swap-err').textContent = ''; tintUi(); if (!sw.base) return;
   clearTimeout(tintT); if (sw.base.width * sw.base.height < 3e6) scheduleRender(); else tintT = setTimeout(scheduleRender, 200); }));
 $('tint-reset').onclick = () => { $('tint-edge').value = $('tint-soft').value = 0; $('tint-tol').value = $('tint-lum').value = 100; $('tint-tol').dispatchEvent(new Event('input')); };
+
+// ---------- AI 抠图：换装 ----------
+// 叠放顺序（下 → 上）：背景、补出来的脖子、去掉旧衣服的人、新衣服（脸和垂在前面的头发处挖空）。
+// 放置用一套坐标：脖子宽 200，(0, 0) 是脖子中线上、衣领侧面最高处的位置；衣服图按领子宽度换算过来
+const wear = { body: null, ref: null, busy: false, pick: null, drag: null };
+// 量出照片里的人：下巴、脸宽、脖子宽、衣领侧面的高度；准备好去掉旧衣服的蒙版和补脖子用的肤色
+async function wearMeasure(fg, st) {
+  const { m, w, h, b, up, of, chin, fw, fx } = (await personParts(fg, st)).map;
+  if (chin < 0 || fw < w * .04) throw new Error('没认出人脸。换装要用正面的人像照片');
+  const kx = b.w / w, ky = b.h / h, at = (k, x, y) => m[k][clamp(Math.round(y), 0, h - 1) * w + clamp(Math.round(x), 0, w - 1)];
+  let nw = 1e9; for (let y = Math.round(chin + fw * .06); y < chin + fw * .5 && y < h; y++) { let l = Math.round(fx), r = l; if (at(2, l, y) < .5) continue; while (l > 0 && at(2, l - 1, y) > .5) l--; while (r < w - 1 && at(2, r + 1, y) > .5) r++; if (r - l > fw * .6) nw = Math.min(nw, r - l + 1); }
+  nw = nw > w ? fw * .76 : clamp(nw, fw * .66, fw * .95);
+  const ys = [-1, 1].map(s => { for (let y = chin - fw * .25; y < chin + fw * .7; y++) if (at(4, fx + s * nw * .56, y) > .5) return y; return null; }).filter(v => v !== null);
+  const ny = clamp(ys.length ? ys.reduce((a, v) => a + v, 0) / ys.length : chin + fw * .22, chin - fw * .12, chin + fw * .5);
+  const b4 = boxBlur(m[4], w, h, Math.max(1, Math.round(fw * .035))), neckS = m[2].map((v, i) => v * clamp(1.2 - b4[i] * 3, 0, 1)); // 贴着旧衣领的皮肤带着阴影和旧颜色，不要
+  const hf = (i, y) => m[1][i] + m[3][i] + (y < chin - fw * .15 && Math.abs(i % w - fx) < fw * .9 ? m[5][i] : 0), col = (i, y) => y < chin ? 1 : clamp((nw * .55 - Math.abs(i % w - fx)) / 2, 0, 1);
+  const near = boxBlur(m[1].map((v, i) => v + m[2][i] + m[3][i]), w, h, Math.max(1, Math.round(fw * .045))), solid = i => clamp(near[i] * 7 - 1.2, 0, 1); // 旧衣服轮廓上的细线周围没有成片的头发或皮肤，去掉
+  const keep = up((i, y) => solid(i) * (of(i, hf(i, y) + neckS[i] * col(i, y)) * 1.8 - .6)), face = up(i => of(i, m[3][i]) * 1.8 - .5), hair = up((i, y) => solid(i) * (of(i, hf(i, y)) * 1.8 - .5));
+  // 补脖子：把露出来的脖子皮肤平滑地往下铺开
+  const S = 120, cw = nw * 2.6 * kx, x0 = b.x + fx * kx - cw / 2, y0 = b.y + (chin - fw * .15) * ky, ch = cw * 1.5, t = mkCanvas(S, S * 1.5), tx = t.getContext('2d', { willReadFrequently: true }), k = S / cw; tx.drawImage(fg, x0, y0, cw, ch, 0, 0, t.width, t.height);
+  const T = t.width, N = T * t.height, id = tx.getImageData(0, 0, T, t.height), c = new Float32Array(N * 3), q = new Float32Array(N), med = l => [0, 1, 2].map(j => l.map(v => v[j]).sort((u, v) => u - v)[l.length >> 1]);
+  const grab = (f, d, n, X, Y) => { const l = []; for (let i = 0; i < n; i++) if (d[i*4+3] > 245 && isSkin(d[i*4], d[i*4+1], d[i*4+2]) && f(X(i), Y(i))) l.push([d[i*4], d[i*4+1], d[i*4+2], i]); return l; };
+  const gx = i => ((i % T + .5) / k + x0 - b.x) / kx, gy = i => (((i / T | 0) + .5) / k + y0 - b.y) / ky, inM = (X, Y) => X >= 0 && X < w && Y >= 0 && Y < h;
+  let px = grab((X, Y) => inM(X, Y) && Math.abs(X - fx) < nw * .55 && Y < chin + fw * 1.5 && neckS[Math.min(h - 1, Math.round(Y)) * w + Math.min(w - 1, Math.round(X))] > .85, id.data, N, gx, gy);
+  const f = mkCanvas(64, 64), fc = f.getContext('2d'); fc.drawImage(fg, b.x + (fx - fw * .45) * kx, b.y + (chin - fw * .7) * ky, fw * .9 * kx, fw * .7 * ky, 0, 0, 64, 64); // 脸的下半部
+  const cheek = grab((X, Y) => at(3, X, Y) > .9, fc.getImageData(0, 0, 64, 64).data, 4096, i => fx + ((i % 64 + .5) / 64 - .5) * fw * .9, i => chin - fw * .7 + ((i / 64 | 0) + .5) / 64 * fw * .7);
+  if (cheek.length < 100 && px.length < 60) throw new Error('没认出脖子和脸的肤色，换一张正面、光线均匀的照片');
+  const F = med(cheek.length < 100 ? px : cheek).map(v => v * .93), M = px.length < 60 ? F : med(px), lum = v => .299 * v[0] + .587 * v[1] + .114 * v[2], LF = lum(F), own = clamp(px.length / 700, 0, 1), far = F.map((v, j) => (v * clamp(lum(M) / LF, .98, 1.04)) * (1 - own * .7) + M[j] * own * .7); // 下巴底下的皮肤在阴影里，颜色会偏暗偏黄：脖子露得少时明暗用脖子的，色调用脸的；露得多（own 接近 1）就照脖子自己的颜色
+  if (px.length < 60) px = []; // 脖子露得太少时直接用脸的肤色
+  for (const [r, g, u, i] of px) if (Math.hypot(r - M[0], g - M[1], u - M[2]) < 70) { const k = Math.max(lum([r, g, u]) / LF, .93); q[i] = 1; [r, g, u].forEach((v, j) => c[i*3+j] = v * (.25 + own * .7) + F[j] * k * (.75 - own * .7)); }
+  for (let i = 0; i < N; i++) if (!q[i] && gy(i) > chin + fw * .95) { q[i] = 1; for (let j = 0; j < 3; j++) c[i*3+j] = far[j]; } // 离脖子远的地方过渡到脸的肤色
+  fillHoles(c, q, T, t.height); for (let i = 0; i < N; i++) { for (let j = 0; j < 3; j++) id.data[i*4+j] = c[i*3+j]; id.data[i*4+3] = 255; } tx.putImageData(id, 0, 0);
+  const look = photoLook(fg, b.x + fx * kx, b.y + chin * ky, fw * kx);
+  return { fg, keep, face, hair, look, skin: { c: t, x: x0, y: y0, w: cw, h: ch }, x: b.x + fx * kx, y: b.y + ny * ky, chin: b.y + chin * ky, fw: fw * kx, nw: nw * kx };
+}
+// 照片本身的样子：清晰度（blur，合多少像素的模糊）、颗粒、最暗和最亮的程度、左右光线差。新衣服照着调，才不像贴上去的
+function photoLook(fg, cx, chin, fw) {
+  const n = Math.round(clamp(fw, 48, 480)), X = Math.round(cx - n / 2), Y = Math.round(chin - fw * .62 - n / 2), c = mkCanvas(n, n), x = c.getContext('2d'); x.drawImage(fg, X, Y, n, n, 0, 0, n, n); // 原始大小取脸中间一块
+  const d = x.getImageData(0, 0, n, n).data, I = new Float32Array(n * n); for (let i = 0; i < I.length; i++) I[i] = d[i*4+3] < 200 ? NaN : .299 * d[i*4] + .587 * d[i*4+1] + .114 * d[i*4+2];
+  const ok = [...I].filter(v => v === v), mean = ok.reduce((a, v) => a + v, 0) / (ok.length || 1); for (let i = 0; i < I.length; i++) if (I[i] !== I[i]) I[i] = mean;
+  const g1 = [], g4 = [], lap = []; for (let y = 4; y < n - 4; y++) for (let X = 4; X < n - 4; X++) { const i = y * n + X; g1.push(Math.abs(I[i+1] - I[i-1])); g4.push(Math.abs(I[i+4] - I[i-4])); lap.push(Math.abs(4 * I[i] - I[i-1] - I[i+1] - I[i-n] - I[i+n])); }
+  const top = (a, p) => a.sort((u, v) => u - v)[a.length * p | 0] || 0, sharp = top(g1, .985) / (top(g4, .985) || 1); // 最强的边缘在 2 像素内完成多少变化：越小越模糊
+  const s = ok.sort((a, b) => a - b), o = mkCanvas(64, 64), ox = o.getContext('2d'); ox.drawImage(fg, cx - fw * .42, chin - fw * .8, fw * .84, fw * .6, 0, 0, 64, 64); const e = ox.getImageData(0, 0, 64, 64).data, lr = [0, 0], ln = [0, 0];
+  for (let i = 0; i < 4096; i++) if (e[i*4+3] > 240 && isSkin(e[i*4], e[i*4+1], e[i*4+2])) { const k = i % 64 < 32 ? 0 : 1; lr[k] += .299 * e[i*4] + .587 * e[i*4+1] + .114 * e[i*4+2]; ln[k]++; }
+  return { sharp, blur: clamp((.62 - sharp) * 4.5, 0, 3), grain: clamp(top(lap, .4) / 3, 0, 9), lo: s[s.length * .01 | 0] || 0, hi: s[s.length * .995 | 0] || 255, side: ln[0] > 200 && ln[1] > 200 ? clamp(Math.log(lr[0] / ln[0] / (lr[1] / ln[1])), -.5, .5) : 0 };
+}
+// 参考图：去背景，找出领子的位置和宽度。只收没有人脸的衣服图
+async function wearLoadRef(img, st) {
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = mkCanvas(img.width * k, img.height * k), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height);
+  const M = (await personParts(c, st)).map; let n = 0; for (const v of M.m[3]) n += v > .6; if (n / M.m[3].length * (M.b.w * M.b.h) / (c.width * c.height) > .004) throw new Error('参考图里有人脸。请换成只有衣服的图（平铺、挂拍或商品图）');
+  let a = alphaOf(c), hole = 0; for (const v of a) hole += v < 20; const g = hole > a.length * .05 ? c : await removeBg(c, st); a = alphaOf(g); // 本来就是透明底的不再抠
+  const W = g.width, H = g.height, top = new Float32Array(W).fill(H); let x0 = W, x1 = -1, y1 = 0; for (let X = 0; X < W; X++) for (let Y = 0; Y < H; Y++) if (a[Y*W+X] > 128) { if (top[X] === H) { top[X] = Y; if (X < x0) x0 = X; x1 = X; } if (Y > y1) y1 = Y; }
+  const gw = x1 - x0; if (gw < W * .1) throw new Error('参考图里没找到衣服，换一张背景简单的衣服图');
+  // 领子侧面的最高点：往里走时上沿忽然下沉，或颜色从外面的布变成后领里衬。越接近常见比例（半个领宽约为衣宽的 1/8）越可信；都不明显就用这个比例
+  const D = g.getContext('2d').getImageData(0, 0, W, H).data, mid = (x0 + x1) / 2, at = v => top[clamp(Math.round(v), 0, W - 1)], e = Math.max(2, gw * .012), px = v => { const X = clamp(Math.round(v), 0, W - 1), i = (clamp(Math.round(top[X] + gw * .014), 0, H - 1) * W + X) * 4; return [D[i], D[i+1], D[i+2]]; };
+  const side = s => { let best = .6, d0 = gw * .12; for (let d = gw * .26; d > gw * .07; d--) { const p = px(mid + s * (d + e)), q = px(mid + s * (d - e)); let dip = 0; for (let j = 1; j <= e; j++) dip = Math.max(dip, at(mid + s * (d - j)) - at(mid + s * d)); const k = (Math.min(1.5, dip / (gw * .008)) + Math.min(1.5, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) / 60)) * Math.exp(-(((d / gw - .125) / .05) ** 2) / 2); if (k > best) { best = k; d0 = d; } }
+    return [mid + s * d0, at(mid + s * d0)]; };
+  const [l, tl] = side(-1), [r, tr] = side(1), cw = clamp(r - l, gw * .16, gw * .46), cx = (l + r) / 2, ty = (tl + tr) / 2; let dip = 0; for (let X = Math.round(cx - cw * .2); X < cx + cw * .2; X++) dip = Math.max(dip, top[X] - ty);
+  // 领口有多深：中线上从后领里衬到前领，颜色变化最大的地方；不明显就用常见的比例
+  const u8 = g.getContext('2d').getImageData(clamp(Math.round(cx - cw * .06), 0, W - 1), 0, Math.max(1, Math.round(cw * .12)), H), row = y => { const o = [0, 0, 0]; for (let X = 0; X < u8.width; X++) for (let j = 0; j < 3; j++) o[j] += u8.data[(clamp(Math.round(y), 0, H - 1) * u8.width + X) * 4 + j] / u8.width; return o; };
+  let cdp = 58, bd = 24; for (let y = ty + cw * .3; y < ty + cw * .85; y++) { const p = row(y - cw * .025), q = row(y + cw * .025), v = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (v > bd) { bd = v; cdp = Math.round((y - ty) / cw * 100); } }
+  const im = g.getContext('2d').getImageData(0, 0, W, H); return { g, W, H, cx, top: ty, cw, col: clothColor(im.data, a), cd: dip > cw * .25 ? 0 : cdp, cache: {} };
+}
+// 参考图当前的样子：改颜色、挖领口
+function wearRefArt() {
+  const R = wear.ref, to = $('wear-c1-m').value === 'custom' && R.col ? $('wear-c1').value : '', k1 = to, k2 = [to, $('wear-cw').value, $('wear-cd').value, $('wear-vn').value].join();
+  if (R.cache.k1 !== k1) { R.cache.k1 = k1; if (!to) R.cache.c1 = R.g; else { const c = mkCanvas(R.W, R.H), x = c.getContext('2d'); x.drawImage(R.g, 0, 0); const id = x.getImageData(0, 0, R.W, R.H); recolorCloth(id.data, alphaOf(R.g), R.W, R.H, R.col, yuvOf(to), Math.max(R.W, R.H) / 256); x.putImageData(id, 0, 0); R.cache.c1 = c; } }
+  if (R.cache.k2 !== k2) { R.cache.k2 = k2; const c = mkCanvas(R.W, R.H), x = c.getContext('2d'); x.drawImage(R.cache.c1, 0, 0); const w = R.cw * $('wear-cw').value / 200, d = R.cw * $('wear-cd').value / 100;
+    if (d > 0) { x.globalCompositeOperation = 'destination-out'; x.filter = `blur(${Math.max(.6, R.cw / 260)}px)`; x.beginPath(); x.moveTo(R.cx - w, -R.H); x.lineTo(R.cx - w, R.top); if ($('wear-vn').value === 'v') { x.quadraticCurveTo(R.cx - w * .62, R.top + d * .5, R.cx, R.top + d); x.quadraticCurveTo(R.cx + w * .62, R.top + d * .5, R.cx + w, R.top); } else x.bezierCurveTo(R.cx - w, R.top + d * 1.33, R.cx + w, R.top + d * 1.33, R.cx + w, R.top); x.lineTo(R.cx + w, -R.H); x.fill(); }
+    R.cache.c2 = c; }
+  return { front: R.cache.c2, cx: R.cx, top: R.top, u: R.cw / 236 };
+}
+// 衣服放在哪：s = 每单位多少像素
+function wearPlace() { const B = wear.body, s = clamp(B.nw * 1.04 / 200, B.fw / 300, B.fw / 222) * $('wear-size').value / 100; return { s, x: B.x + $('wear-x').value / 100 * B.fw, y: B.y + $('wear-y').value / 100 * B.fw, r: $('wear-rot').value * Math.PI / 180 }; }
+// 肩宽只拉伸领子两侧，领子本身不变形
+function wearPut(x, img, a, P, blur = 0) {
+  const mid = 170 * a.u, k = $('wear-sh').value / 100, L = Math.round(a.cx - mid), R = Math.round(a.cx + mid), W = img.width, H = img.height; let src = img, cx = a.cx;
+  if (k !== 1 && L > 0 && R < W) { const l = Math.round(L * k), r = Math.round((W - R) * k); src = mkCanvas(l + R - L + r, H); const t = src.getContext('2d'); t.imageSmoothingQuality = 'high'; t.drawImage(img, 0, 0, L, H, 0, 0, l, H); t.drawImage(img, L, 0, R - L, H, l, 0, R - L, H); t.drawImage(img, R, 0, W - R, H, l + R - L, 0, r, H); cx = l + a.cx - L; }
+  x.save(); if (blur > .2) x.filter = `blur(${blur}px)`; x.translate(P.x, P.y); x.rotate(P.r); x.scale(P.s / a.u, P.s / a.u); x.imageSmoothingQuality = 'high'; x.drawImage(src, -cx, -a.top); x.restore();
+}
+// 让衣服跟照片一致：最暗、最亮的程度，左右光线，颗粒
+function wearLook(x, W, H, B, P) {
+  const { lo, hi, side, grain } = B.look, a0 = clamp(lo * .55, 0, 40), a1 = clamp(hi + 16, 215, 250), a = 1 - (a1 - a0) / 255, v = Math.round(a0 / a); x.save(); x.globalCompositeOperation = 'source-atop'; x.fillStyle = `rgba(${v},${v},${v},${a})`; x.fillRect(0, 0, W, H);
+  if (Math.abs(side) > .04) { const r = P.s * 430, g = x.createLinearGradient(P.x - r, 0, P.x + r, 0), k = Math.min(.34, Math.abs(side) * .9), dark = `rgba(14,16,28,${k})`, none = 'rgba(14,16,28,0)'; g.addColorStop(0, side > 0 ? none : dark); g.addColorStop(.5, `rgba(14,16,28,${k * .35})`); g.addColorStop(1, side > 0 ? dark : none); x.fillStyle = g; x.fillRect(0, 0, W, H); }
+  if (grain > .4) { const t = mkCanvas(192, 192), tx = t.getContext('2d'), id = tx.createImageData(192, 192), rnd = mulberry32(11); for (let i = 0; i < 36864; i++) { const n = rnd() + rnd() + rnd() - 1.5; id.data[i*4] = id.data[i*4+1] = id.data[i*4+2] = n > 0 ? 255 : 0; id.data[i*4+3] = Math.abs(n) * grain * 2.6; } tx.putImageData(id, 0, 0); x.fillStyle = x.createPattern(t, 'repeat'); x.fillRect(0, 0, W, H); }
+  x.restore();
+}
+// 把换好衣服的人画到 ctx 上；没开换装或还没准备好时返回 false
+function drawWearOn(ctx, W, H) {
+  const B = wear.body; if (!wear.ref || B?.fg !== cut.fg) return false;
+  const P = wearPlace(), art = wearRefArt();
+  const man = mkCanvas(W, H), x = man.getContext('2d'), g = mkCanvas(W, H), y = g.getContext('2d');
+  const soft = B.look.blur + B.fw * $('wear-soft').value * .00008;
+  wearPut(y, art.front, art, P, soft);
+  wearLook(y, W, H, B, P);
+  // 脖子：补的皮肤在下，照片里的人在上
+  const K = B.skin, n = B.nw / 2, top = B.chin - B.fw * .62, low = P.y + P.s * 560; x.save(); x.filter = `blur(${Math.max(.5, B.fw / 160)}px)`; x.beginPath(); x.moveTo(B.x - n * .86, top); x.lineTo(B.x - n * .97, P.y); x.lineTo(P.x - n * 1.9, P.y + n * 1.5); x.lineTo(P.x - n * 1.9, low); x.lineTo(P.x + n * 1.9, low); x.lineTo(P.x + n * 1.9, P.y + n * 1.5); x.lineTo(B.x + n * .97, P.y); x.lineTo(B.x + n * .86, top); x.closePath(); x.fillStyle = '#000'; x.fill(); x.filter = 'none';
+  x.imageSmoothingQuality = 'high'; x.save(); x.globalCompositeOperation = 'source-atop'; x.drawImage(K.c, 0, 0, K.c.width, 1, K.x, top - 4, K.w, Math.max(1, K.y - top + 6)); x.drawImage(K.c, K.x, K.y, K.w, Math.max(K.h, low - K.y + 2)); x.restore();
+  { const v = x.createLinearGradient(B.x - n, 0, B.x + n, 0), c = a => `rgba(70,30,20,${a})`; v.addColorStop(0, c(.20)); v.addColorStop(.3, c(.02)); v.addColorStop(.7, c(.02)); v.addColorStop(1, c(.20)); x.globalCompositeOperation = 'source-atop'; x.fillStyle = v; x.fillRect(0, 0, W, H); } x.restore(); // 脖子是圆的，两侧暗一点
+  const t = mkCanvas(W, H), tx = t.getContext('2d'); tx.drawImage(cut.edged, 0, 0); tx.globalCompositeOperation = 'destination-in'; tx.drawImage(B.keep, 0, 0); x.drawImage(t, 0, 0);
+  // 衣领落在脖子上的影子：一层宽而淡，一层窄
+  for (const [r, v] of [[.10, .15], [.03, .18]]) { x.save(); x.globalCompositeOperation = 'source-atop'; x.shadowColor = `rgba(60,28,20,${v})`; x.shadowBlur = B.fw * r; x.shadowOffsetX = 3 * W; x.drawImage(g, -3 * W, 0); x.restore(); }
+  // 脸和垂在前面的头发不被衣服盖住
+  tx.globalCompositeOperation = 'source-over'; tx.clearRect(0, 0, W, H); tx.drawImage(cut.edged, 0, 0); tx.globalCompositeOperation = 'destination-in'; tx.drawImage($('wear-hair').checked ? B.hair : B.face, 0, 0); y.globalCompositeOperation = 'destination-out'; y.drawImage(t, 0, 0);
+  ctx.drawImage(man, 0, 0); ctx.drawImage(g, 0, 0); return true;
+}
+function wearUi() {
+  $('wear-opt').hidden = !wear.ref; $('wear-c1').hidden = !$('wear-c1-m').value;
+  const on = wear.ref && wear.body?.fg === cut.fg; cut.canvas.style.cursor = wear.pick ? 'crosshair' : on ? 'move' : ''; cut.canvas.style.touchAction = on || wear.pick ? 'none' : '';
+  document.querySelectorAll('[data-cutpick]').forEach(b => b.setAttribute('aria-pressed', wear.pick === b.dataset.cutpick));
+}
+// 照片或衣服变了：需要时先识别人像，再重画
+async function wearPrepare() {
+  wearUi(); if (!cut.fg || !wear.ref || wear.busy) return; const st = $('cut-status'); wear.busy = true;
+  try { while (wear.ref && wear.body?.fg !== cut.fg) { const fg = cut.fg, off = busyOn($('cut-stage'), st, '识别头发、脖子和衣服…'); try { wear.body = await wearMeasure(fg, st); } finally { off(); } } st.textContent = ''; }
+  catch (e) { $('cut-err').textContent = e.message; st.textContent = ''; }
+  finally { wear.busy = false; }
+  wearUi(); renderCut();
+}
+let wearRaf = 0; const wearDraw = () => { wearRaf ||= requestAnimationFrame(() => { wearRaf = 0; renderCut(); }); };
+['wear-c1', 'wear-c1-m', 'wear-soft', 'wear-size', 'wear-sh', 'wear-y', 'wear-x', 'wear-rot', 'wear-vn', 'wear-cw', 'wear-cd', 'wear-hair'].forEach(id => $(id).addEventListener('input', () => { wearUi(); wearDraw(); }));
+const wearDefaults = () => { for (const [k, v] of Object.entries({ 'c1-m': '', soft: 15, size: 100, sh: 100, y: 0, x: 0, rot: 0, vn: 'u', cw: 90, cd: wear.ref?.cd ?? 58 })) $('wear-' + k).value = v; $('wear-hair').checked = true; };
+$('wear-reset').onclick = () => { wearDefaults(); wearUi(); wearDraw(); };
+$('wear-off').onclick = () => { wear.ref = wear.pick = null; $('cut-err').textContent = ''; wearUi(); renderCut(); };
+bindDrop(document.querySelector('[data-input=wear-file]'), async files => {
+  if (!files[0]) return; $('cut-err').textContent = ''; const st = $('cut-status'), off = busyOn($('cut-stage'), st, '处理参考图…');
+  try { const { img, url } = await loadImg(files[0]); URL.revokeObjectURL(url); wear.ref = await wearLoadRef(img, st); st.textContent = '';
+    $('wear-thumb').replaceChildren(wear.ref.g); wearDefaults(); if (!cut.fg) st.textContent = '衣服已就绪，再上传一张人像照片'; }
+  catch (e) { $('cut-err').textContent = e.message; st.textContent = ''; } finally { off(); }
+  wearPrepare();
+});
+// 吸管：点预览图或参考图取颜色（取 5×5 像素的平均）
+function wearPickAt(c, e) {
+  const b = c.getBoundingClientRect(), X = clamp((e.clientX - b.left) * c.width / b.width | 0, 2, c.width - 3), Y = clamp((e.clientY - b.top) * c.height / b.height | 0, 2, c.height - 3), d = c.getContext('2d').getImageData(X - 2, Y - 2, 5, 5).data, s = [0, 0, 0]; let n = 0;
+  for (let i = 0; i < d.length; i += 4) if (d[i+3] > 200) { for (let j = 0; j < 3; j++) s[j] += d[i+j]; n++; } if (!n) { $('cut-status').textContent = '这里是透明的，换个地方点'; return; }
+  const el = $(wear.pick); wear.pick = null; el.value = hex(s.map(v => v / n)); if (el.id === 'wear-c1') $('wear-c1-m').value = 'custom'; if (el.id === 'cut-color') $('cut-bg').value = 'custom'; el.dispatchEvent(new Event('input')); wearUi(); $('cut-status').textContent = '已取色 ' + el.value;
+}
+document.querySelectorAll('[data-cutpick]').forEach(b => b.onclick = () => { if (!cut.fg && !wear.ref) { $('cut-status').textContent = '先上传图片，再取色'; return; } wear.pick = wear.pick === b.dataset.cutpick ? null : b.dataset.cutpick; $('cut-status').textContent = wear.pick ? '点一下预览图' + (wear.ref ? '或衣服图' : '') + '上要取的颜色（Esc 取消）' : ''; wearUi(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && wear.pick) { wear.pick = null; $('cut-status').textContent = ''; wearUi(); } });
+$('wear-thumb').addEventListener('pointerdown', e => { if (wear.pick && e.target.tagName === 'CANVAS') wearPickAt(e.target, e); });
+cut.canvas.addEventListener('pointerdown', e => { if (wear.pick) return wearPickAt(cut.canvas, e); if (e.button || !wear.ref || wear.body?.fg !== cut.fg) return; e.preventDefault(); cut.canvas.setPointerCapture(e.pointerId); wear.drag = { x: e.clientX, y: e.clientY, X: +$('wear-x').value, Y: +$('wear-y').value }; });
+cut.canvas.addEventListener('pointermove', e => { const g = wear.drag; if (!g) return; const k = cut.canvas.width / cut.canvas.getBoundingClientRect().width / wear.body.fw * 100; $('wear-x').value = g.X + (e.clientX - g.x) * k; $('wear-y').value = g.Y + (e.clientY - g.y) * k; wearDraw(); });
+['pointerup', 'pointercancel'].forEach(t => cut.canvas.addEventListener(t, () => wear.drag = null));
+wearUi();
 
 // ---------- 头像替换：修图（文字清晰化 / 擦除原字 / 添加文字 / 水印），可撤销 ----------
 // sw.items 按添加顺序保存编辑项：sharp（清晰化框）、cover（擦除框）直接改底图像素，结果缓存在 sw.baseEd；
