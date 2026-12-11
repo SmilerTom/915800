@@ -87,6 +87,12 @@
   #p-swap .side input[type=range]{width:150px;margin:2px 0 2px auto}
   #p-swap .side .btns{display:flex;gap:4px}
   #p-swap .side .btn{padding:3px 8px;font-size:13px;flex:1 0 auto}
+  .tint{display:flex;align-items:center;gap:4px}
+  .tint label{flex:1;min-width:0}
+  .tint select{flex:1;min-width:0;padding:2px 4px;font-size:13px}
+  .tint input[type=color]{width:32px;height:26px;padding:2px;flex:none}
+  #p-swap .tint .btn{flex:none;padding:3px 7px}
+  .tint [hidden]{display:none}
   #p-swap summary{font-size:12px;color:var(--muted);cursor:pointer}
   #p-swap .msg{min-height:20px}
   #p-swap .err{min-height:0}
@@ -260,6 +266,17 @@
       <label>边缘羽化 <input type="range" id="swap-feather" min="0" max="40" value="8"></label>
       <label class="row" title="AI 识别底图人物"><input type="checkbox" id="swap-clip">不超出原头像轮廓</label>
       </fieldset>
+      <fieldset><legend class="hint">背景与衣服颜色</legend>
+      <div class="tint"><label>背景 <select id="tint-bg"><option value="keep">不修改</option><option value="ref">参考原头像</option><option value="#ffffff">白底</option><option value="#438edb">蓝底</option><option value="#d9001b">红底</option><option value="custom">自定义颜色</option></select></label>
+        <input type="color" id="tint-bg-c" value="#438edb" aria-label="背景颜色" hidden><button type="button" class="btn ghost" id="tint-bg-p" title="点一下图片取颜色" hidden>吸管</button></div>
+      <div class="tint"><label>衣服 <select id="tint-cl"><option value="keep">不修改</option><option value="ref">参考原头像</option><option value="custom">自定义颜色</option></select></label>
+        <input type="color" id="tint-cl-c" value="#1f2a44" aria-label="衣服颜色" hidden><button type="button" class="btn ghost" id="tint-cl-p" title="点一下图片取颜色" hidden>吸管</button></div>
+      <label class="row"><input type="checkbox" id="tint-box" checked disabled>只改范围框内</label>
+      <label class="row"><input type="checkbox" id="tint-body" checked disabled>保留原头像的身体</label>
+      <details><summary>操作说明</summary>
+      <p class="hint"><b>参考原头像</b>：背景沿用底图里原头像的背景，并把露出来的旧头像补掉；衣服改成原头像衣服的颜色。没上传新头像时，这一项不起作用。</p>
+      <p class="hint">证件照请先在照片四周拖一个<b>范围框</b>，否则会改整张图。新头像只用头部、身体用底图的（如正装照），请勾选“保留原头像的身体”。衣服只换主色，衬衫、领带等差别大的颜色不变。首次识别衣服需下载约 26MB 组件，之后从缓存读取；图片不上传。</p></details>
+      </fieldset>
       <fieldset><legend class="hint">头像调色</legend>
       <label>亮度 <input type="range" id="swap-bri" min="50" max="150" value="100"></label>
       <label>对比度 <input type="range" id="swap-con" min="50" max="150" value="100"></label>
@@ -352,21 +369,26 @@ let gpuOk = !!navigator.gpu;
 const sessions = {};
 // 推理会短暂占用主线程：每步开始前先让出一帧，界面才能显示当前步骤
 const nextPaint = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+// 下载模型（显示进度），存进 Cache API，下次直接读取
+async function fetchModel(url, statusEl) {
+  let buf, cache;
+  try { cache = await caches.open('photo-models-v1'); const hit = await cache.match(url); if (hit) { statusEl.textContent = '模型已缓存，读取中…'; buf = await hit.arrayBuffer(); } } catch {}
+  if (!buf) {
+    const res = await fetch(url); if (!res.ok) throw new Error('模型下载失败 HTTP ' + res.status);
+    const total = +res.headers.get('content-length') || 0, reader = res.body.getReader(), parts = []; let got = 0;
+    for (;;) { const {done, value} = await reader.read(); if (done) break; parts.push(value); got += value.length;
+      statusEl.textContent = `下载模型 ${(got/1048576).toFixed(1)}${total ? ' / ' + (total/1048576).toFixed(1) : ''} MB`; }
+    buf = await new Blob(parts).arrayBuffer();
+    try { await cache?.put(url, new Response(buf)); } catch {}
+  }
+  return buf;
+}
 function getSession(url, statusEl, ep = 'wasm') {
   if (!window.ort) return Promise.reject(new Error('AI 运行库加载失败，请检查网络'));
   ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
   ort.env.logLevel = 'error'; // 屏蔽“部分节点分配到 CPU”之类的无害警告
   return sessions[url] ||= (async () => {
-    let buf, cache;
-    try { cache = await caches.open('photo-models-v1'); const hit = await cache.match(url); if (hit) { statusEl.textContent = '模型已缓存，读取中…'; buf = await hit.arrayBuffer(); } } catch {}
-    if (!buf) {
-      const res = await fetch(url); if (!res.ok) throw new Error('模型下载失败 HTTP ' + res.status);
-      const total = +res.headers.get('content-length') || 0, reader = res.body.getReader(), parts = []; let got = 0;
-      for (;;) { const {done, value} = await reader.read(); if (done) break; parts.push(value); got += value.length;
-        statusEl.textContent = `下载模型 ${(got/1048576).toFixed(1)}${total ? ' / ' + (total/1048576).toFixed(1) : ''} MB`; }
-      buf = await new Blob(parts).arrayBuffer();
-      try { await cache?.put(url, new Response(buf)); } catch {}
-    }
+    const buf = await fetchModel(url, statusEl);
     statusEl.textContent = '加载模型…'; await nextPaint();
     return ort.InferenceSession.create(buf, { executionProviders: [ep], logSeverityLevel: 3 });
   })().catch(e => { delete sessions[url]; throw e; });
@@ -387,7 +409,9 @@ async function rmbgSession(statusEl) {
   } catch (e) { console.warn('WebGPU 不可用，改用 CPU 推理', e); gpuOk = false; }
   return getSession(RMBG_URL, statusEl);
 }
-async function removeBg(img, statusEl) {
+let aiQueue = Promise.resolve(); // 同一个模型不能同时跑两次推理：排队
+const removeBg = (img, statusEl) => aiQueue = aiQueue.catch(() => {}).then(() => runRmbg(img, statusEl));
+async function runRmbg(img, statusEl) {
   const s = await rmbgSession(statusEl), S = 1024;
   statusEl.textContent = 'AI 识别主体中…'; await nextPaint();
   const c = document.createElement('canvas'); c.width = c.height = S;
@@ -484,7 +508,7 @@ async function loadBase(files) {
   $('swap-err').textContent = ''; if (!files[0]) return;
   try { const r = await loadImg(files[0]); URL.revokeObjectURL(r.url); if (r.img.width * r.img.height > MAX_PX) throw new Error('图片过大');
     sw.orig = sw.base = r.img; sw.crop = cropFull(); sw.rotOff = 0; if (sw.tool === 'crop') cropEnter();
-    sw.baseMask = null; sw.region = null; $('swap-region-clear').disabled = true; $('swap-clip').checked = false; $('swap-view').value = 100; edReset();
+    sw.baseMask = null; sw.region = null; $('swap-region-clear').disabled = true; $('swap-clip').checked = false; $('swap-view').value = 100; tintAuto = true; edReset();
     if (sw.head) { placeHead(); $('swap-status').textContent = '头像已就位：拖动头像移动，在头像外拖方框限定范围'; } renderSwap(); } catch (e) { $('swap-err').textContent = e.message; }
 }
 bindDrop(document.querySelector('[data-input=swap-base]'), loadBase);
@@ -535,6 +559,7 @@ function headLayer() {
   lx.filter = adjFilter('swap'); lx.drawImage(h, -cb.x0, 0); lx.filter = 'none';
   if (sw.gain.some(v => v !== 1)) { const id = lx.getImageData(0, 0, W, H), d = id.data;
     for (let i = 0; i < d.length; i += 4) { d[i] *= sw.gain[0]; d[i+1] *= sw.gain[1]; d[i+2] *= sw.gain[2]; } lx.putImageData(id, 0, 0); }
+  tintHead(lx, cb, W, H);
   lx.globalCompositeOperation = 'destination-in'; lx.drawImage(m, 0, 0);
   return sw.layer = l;
 }
@@ -543,7 +568,7 @@ function composeTo(ctx, W, H) {
   ctx.filter = adjFilter('swapall');
   if (sw.head) { // 先在离屏合成，再整体调色
     const t = document.createElement('canvas'); t.width = W; t.height = H; const tx = t.getContext('2d');
-    tx.drawImage(editedBase(), 0, 0);
+    tx.drawImage(tintedBase(), 0, 0);
     const s = headScale(), l = headLayer();
     const hc = document.createElement('canvas'); hc.width = W; hc.height = H; const hx = hc.getContext('2d');
     hx.translate(sw.x, sw.y); hx.rotate(headRad()); hx.scale(s, s);
@@ -556,13 +581,13 @@ function composeTo(ctx, W, H) {
     }
     tx.drawImage(hc, 0, 0);
     ctx.drawImage(t, 0, 0);
-  } else ctx.drawImage(editedBase(), 0, 0);
+  } else ctx.drawImage(tintedBase(), 0, 0);
   ctx.filter = 'none';
   sw.items.forEach(it => it.type === 'text' && drawText(ctx, it));
   drawWatermark(ctx, W, H);
 }
 function renderSwap() {
-  const ready = sw.base && sw.head; $('swap-dl').disabled = !sw.base; $('swap-match').disabled = !ready;
+  const ready = sw.base && sw.head; $('swap-dl').disabled = !sw.base || tintBusy; $('swap-match').disabled = !ready; tintUi();
   if (!sw.base) return;
   $('swap-scale-val').textContent = $('swap-scale').value + '%';
   if (sw.tool === 'crop' && sw.cp && !exporting) return renderCropView();
@@ -581,6 +606,7 @@ function renderSwap() {
       ctx.strokeStyle = '#2563eb'; ctx.lineDashOffset = lw * 3.5; ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
     }
     edOverlay(ctx, lw);
+    tintPrepare();
   }
 }
 let exporting = false;
@@ -690,7 +716,7 @@ sw.canvas.addEventListener('dblclick', e => { const [x, y] = toBase(e);
     }
     renderSwap();
   }
-  drag = null;
+  const moved = drag; drag = null; if (moved && sw.base) scheduleRender(); // 范围框定下来后再识别衣服和背景
 }));
 sw.canvas.addEventListener('keydown', e => { if (crKey(e) || edKey(e) || sw.tool !== 'head' || !sw.head) return; const st = (e.shiftKey ? 10 : 1) * Math.max(1, sw.canvas.width / 500);
   if (e.key === '+' || e.key === '=') { e.preventDefault(); return setScale(+$('swap-scale').value * 1.1); }
@@ -728,6 +754,141 @@ $('swap-clip').addEventListener('change', async () => {
   renderSwap();
 });
 $('swap-dl').onclick = () => { if (sw.tool === 'crop') cropDone(); exporting = true; renderSwap(); exporting = false; download(sw.canvas, 'composite.png'); requestAnimationFrame(renderSwap); };
+
+// ---------- 头像替换：背景与衣服颜色 ----------
+// 背景用抠图模型得到人物透明度；衣服、头发、皮肤由 MediaPipe 人像分割区分。
+// 固定用 0.10.21：更新的 1.x 会向 Google 发送使用统计，而本页所有处理都只在本地
+const MP_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/';
+const SEG_URL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
+let segP = null, tintBusy = false, tintAuto = true; // tintAuto：用户没动过“保留身体”时，按有没有范围框自动勾选
+const getSeg = statusEl => segP ||= (async () => {
+  const buf = await fetchModel(SEG_URL, statusEl); statusEl.textContent = '加载模型…'; await nextPaint();
+  const m = await import(MP_URL + 'vision_bundle.mjs'), fs = await m.FilesetResolver.forVisionTasks(MP_URL + 'wasm');
+  return m.ImageSegmenter.createFromOptions(fs, { baseOptions: { modelAssetBuffer: new Uint8Array(buf), delegate: 'CPU' }, runningMode: 'IMAGE', outputCategoryMask: false, outputConfidenceMasks: true });
+})().catch(e => { segP = null; console.warn(e); throw new Error('人像识别组件加载失败，请检查网络后重试'); });
+const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+const alphaOf = c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, a = new Uint8ClampedArray(d.length / 4); for (let i = 0; i < a.length; i++) a[i] = d[i*4+3]; return a; };
+// 识别头发 1、身体皮肤 2、脸 3、衣服 4：先看整张找到人，人较小时再放大识别一次。返回同尺寸的 cloth、body 蒙版（透明度 = 可信度）
+async function personParts(src, statusEl) {
+  const seg = await getSeg(statusEl), W = src.width, H = src.height; let b = { x: 0, y: 0, w: W, h: H }, m, c;
+  for (let pass = 0; pass < 2; pass++) {
+    const k = Math.min(1, 512 / Math.max(b.w, b.h)); c = mkCanvas(b.w * k, b.h * k); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(src, b.x, b.y, b.w, b.h, 0, 0, c.width, c.height);
+    const r = seg.segment(c); m = r.confidenceMasks.map(v => v.getAsFloat32Array().slice()); r.close();
+    let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+    for (let i = 0; i < m[0].length; i++) if (m[0][i] < .5) { const X = i % c.width, Y = i / c.width | 0; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; }
+    if (pass || x1 < 0 || (x1 - x0) * (y1 - y0) > c.width * c.height * .5) break;
+    const sx = b.w / c.width, sy = b.h / c.height, px = (x1 - x0) * .08 * sx, py = (y1 - y0) * .08 * sy, X = Math.max(0, x0 * sx - px), Y = Math.max(0, y0 * sy - py);
+    b = { x: X, y: Y, w: Math.min(W, (x1 + 1) * sx + px) - X, h: Math.min(H, (y1 + 1) * sy + py) - Y };
+  }
+  const w = c.width, h = c.height; let chin = -1, brow = -1, fw = 0, fx = 0; // 脸的最低一行 = 下巴；最高一行、最大宽度、下巴处的中线
+  for (let y = 0; y < h; y++) { let n = 0, sx = 0; for (let x = 0; x < w; x++) if (m[3][y*w+x] > .5) { n++; sx += x; } if (n <= w * .02) continue; if (brow < 0) brow = y; chin = y; fx = sx / n; if (n > fw) fw = n; }
+  const neck = (i, y) => chin < 0 ? 0 : Math.min((fw * .26 - Math.abs(i % w - fx)) / 2, (y - chin + (chin - brow) * .35) / 2); // 旧下巴中间一小块皮肤留着：新头短一点时脖子处不露背景
+  const up = f => { const t = mkCanvas(w, h), tx = t.getContext('2d'), id = tx.createImageData(w, h); for (let i = 0; i < w * h; i++) id.data[i*4+3] = clamp(f(i, i / w | 0), 0, 1) * 255; tx.putImageData(id, 0, 0);
+    const o = mkCanvas(W, H), ox = o.getContext('2d'); ox.imageSmoothingQuality = 'high'; ox.drawImage(t, b.x, b.y, b.w, b.h); return o; };
+  const of = (i, v) => v / (1.02 - m[0][i]); // 只在人身上各部分之间比较，轮廓边上不会因为混了背景而变弱
+  return { cloth: up(i => (of(i, m[4][i]) * 1.6 - .3) * clamp((1 - m[0][i]) * 6, 0, 1)), body: up((i, y) => y > chin ? 1 : Math.max(neck(i, y), of(i, m[2][i] + m[4][i]) * 1.6 - .3)) }; // body：去掉旧头时留下的部分（下巴以下，加上两侧的衣服）
+}
+// 衣服主色：亮度、色度直方图里最多的一格，再取附近像素的平均。返回 [亮度, Cb, Cr]；衣服太少时返回 null
+function clothColor(d, mask) {
+  const H = new Map(), N = mask.length, st = Math.max(1, N / 250000 | 0), px = []; let best = null, bn = 0;
+  for (let i = 0; i < N; i += st) if (mask[i] > 200 && d[i*4+3] > 200) { const r = d[i*4], g = d[i*4+1], b = d[i*4+2], y = .299 * r + .587 * g + .114 * b, u = (b - y) * .564, v = (r - y) * .713;
+    px.push([y, u, v]); const k = (y / 32 | 0) * 4096 + ((u + 128) / 16 | 0) * 64 + ((v + 128) / 16 | 0), n = (H.get(k) || 0) + 1; H.set(k, n); if (n > bn) { bn = n; best = [y, u, v]; } }
+  if (px.length < 60) return null;
+  for (let t = 0; t < 4; t++) { const s = [0, 0, 0]; let n = 0; for (const q of px) if (Math.abs(q[0] - best[0]) < 36 && Math.hypot(q[1] - best[1], q[2] - best[2]) < 20) { for (let k = 0; k < 3; k++) s[k] += q[k]; n++; } if (n) best = s.map(v => v / n); }
+  return best;
+}
+const yuvOf = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), y = .299 * r + .587 * g + .114 * b; return [y, (b - y) * .564, (r - y) * .713]; };
+// 给衣服换主色，保留褶皱明暗；颜色和主色差别大的地方（衬衫、领带、徽章）不动
+function recolorCloth(d, mask, from, to) {
+  const [Y0, U0, V0] = from, [Y1, U1, V1] = to, g = clamp((Y1 + 12) / (Y0 + 12), .35, 1.5);
+  const C0 = Math.hypot(U0, V0) || 1, hu = U0 / C0, hv = V0 / C0, sat = clamp((C0 - 10) / 15, 0, 1); // 主色越鲜艳，越按色相来认
+  for (let i = 0, o = 0; i < mask.length; i++, o += 4) { if (mask[i] < 4) continue;
+    const r = d[o], gg = d[o+1], b = d[o+2], y = .299 * r + .587 * gg + .114 * b, u = (b - y) * .564, v = (r - y) * .713, q = clamp((y + 12) / (Y0 + 12), .2, 1.4); // 阴影里颜色也会变淡，按亮度换算后再比较
+    const rel = (u * hu + v * hv) / (C0 * q), hue = Math.hypot((u * hv - v * hu) / 26, rel < 1 ? (1 - rel) * 1.7 : (rel - 1) * .4), abs = Math.hypot(u - U0 * q, v - V0 * q) / 30;
+    const e = Math.hypot((y - Y0) / (y > Y0 ? 62 : 110), hue * sat + abs * (1 - sat)), w = mask[i] / 255 * clamp((1.6 - e) / .6, 0, 1); if (w <= 0) continue;
+    const ny = Y1 + (y - Y0) * g, f = clamp((ny + 12) / (Y1 + 12), .3, 1.3), nu = U1 * f + (u - U0 * q) * .15, nv = V1 * f + (v - V0 * q) * .15;
+    const nr = ny + nv / .713, nb = ny + nu / .564, ng = (ny - .299 * nr - .114 * nb) / .587;
+    d[o] = r + (nr - r) * w; d[o+1] = gg + (ng - gg) * w; d[o+2] = b + (nb - b) * w; }
+}
+// 由周围已知的背景平滑地补出人物挡住的部分（逐级缩小再放大）。c：RGB，w：已知程度 0–1
+function fillHoles(c, w, W, H) {
+  if (W * H <= 1 || w.every(v => v >= 1)) return;
+  const W2 = (W + 1) >> 1, H2 = (H + 1) >> 1, c2 = new Float32Array(W2 * H2 * 3), w2 = new Float32Array(W2 * H2);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, j = (y >> 1) * W2 + (x >> 1); w2[j] += w[i]; for (let k = 0; k < 3; k++) c2[j*3+k] += c[i*3+k] * w[i]; }
+  for (let j = 0; j < w2.length; j++) if (w2[j]) { for (let k = 0; k < 3; k++) c2[j*3+k] /= w2[j]; w2[j] = Math.min(1, w2[j]); }
+  fillHoles(c2, w2, W2, H2);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (w[i] >= 1) continue;
+    const fx = clamp(x / 2 - .25, 0, W2 - 1), fy = clamp(y / 2 - .25, 0, H2 - 1), X = fx | 0, Y = fy | 0, X1 = Math.min(W2 - 1, X + 1), Y1 = Math.min(H2 - 1, Y + 1), a = fx - X, b = fy - Y;
+    for (let k = 0; k < 3; k++) { const v = (c2[(Y*W2+X)*3+k] * (1 - a) + c2[(Y*W2+X1)*3+k] * a) * (1 - b) + (c2[(Y1*W2+X)*3+k] * (1 - a) + c2[(Y1*W2+X1)*3+k] * a) * b; c[i*3+k] = c[i*3+k] * w[i] + v * (1 - w[i]); } }
+}
+// 当前要做什么：r 改动范围；head 有新头像；keep 旧头像的身体留着；needA / needP / needH 需要的识别结果（底图人物、底图衣服、新头像衣服）
+function tintOpts() {
+  const bg = $('tint-bg').value, cl = $('tint-cl').value, head = !!sw.head, W = sw.base.width, H = sw.base.height, g = $('tint-box').checked && sw.region;
+  const x = g ? clamp(Math.round(g.cx - g.rx), 0, W) : 0, y = g ? clamp(Math.round(g.cy - g.ry), 0, H) : 0, r = { x, y, w: g ? clamp(Math.round(g.cx + g.rx), 0, W) - x : W, h: g ? clamp(Math.round(g.cy + g.ry), 0, H) - y : H };
+  const ok = r.w > 8 && r.h > 8, bgOn = ok && bg !== 'keep' && (bg !== 'ref' || head), keep = !head || $('tint-body').checked, clBase = ok && cl === 'custom' && (keep || !bgOn), clRef = ok && cl === 'ref' && head;
+  return { r, head, keep, bgOn, clBase, clRef, bgCol: bg === 'ref' ? null : bg === 'custom' ? $('tint-bg-c').value : bg, clCol: cl === 'custom' ? $('tint-cl-c').value : null,
+    needA: bgOn && (keep || bg === 'ref'), needP: bgOn && head && keep || clBase || clRef, needH: head && cl !== 'keep' };
+}
+function tintArea(r) { // 底图上这块范围的识别结果；底图或范围变了就重新识别
+  const A = sw.area, key = [r.x, r.y, r.w, r.h].join(); if (A && A.base === sw.base && A.key === key) return A;
+  return sw.area = { base: sw.base, key, ...r };
+}
+const tintMiss = (o, A) => o.needA && !A.alpha ? 'A' : o.needP && !A.parts ? 'P' : o.needH && sw.headParts?.head !== sw.head ? 'H' : '';
+async function tintPrepare() { // 缺什么识别什么，完成后重画；拖动范围框时先不识别
+  if (tintBusy || drag || !sw.base || $('tint-bg').value === 'keep' && $('tint-cl').value === 'keep') return;
+  const next = () => { const o = tintOpts(), A = tintArea(o.r); return [tintMiss(o, A), A]; }; if (!next()[0]) return;
+  tintBusy = true; $('swap-dl').disabled = true; $('swap-err').textContent = ''; const st = $('swap-status'), off = busyOn($('swap-stage'), st, '识别背景和衣服中…'); let msg = '';
+  try {
+    for (let [m, A] = next(); m; [m, A] = next()) {
+      if (m === 'H') { const head = sw.head; sw.headParts = { head, ...await personParts(head, st) }; continue; }
+      const c = mkCanvas(A.w, A.h), cx = c.getContext('2d', { willReadFrequently: true }); cx.drawImage(A.base, -A.x, -A.y);
+      if (m === 'P') { const P = await personParts(c, st); A.cloth = clothColor(cx.getImageData(0, 0, A.w, A.h).data, alphaOf(P.cloth)); A.parts = P; }
+      else { const fg = await removeBg(c, st); // 背景：缩小后补掉人物，得到一张平滑的“没有人的背景”
+        const k = Math.min(1, 160 / Math.max(A.w, A.h)), sc = mkCanvas(A.w * k, A.h * k), w = sc.width, h = sc.height, sx = sc.getContext('2d'); sx.drawImage(c, 0, 0, w, h); const d = sx.getImageData(0, 0, w, h).data;
+        sx.clearRect(0, 0, w, h); sx.filter = 'blur(1.5px)'; sx.drawImage(fg, 0, 0, w, h); sx.filter = 'none'; const a = sx.getImageData(0, 0, w, h), q = new Float32Array(w * h * 3), kn = new Float32Array(w * h); let known = 0;
+        for (let i = 0; i < w * h; i++) { const near = clamp((a.data[i*4+3] - 6) / 30, 0, 1); kn[i] = near > 0 ? 0 : 1; known += kn[i]; for (let j = 0; j < 3; j++) q[i*3+j] = d[i*4+j]; }
+        if (known < w * h * .01) throw new Error('没识别到头像的背景，请把范围框画大一点，把背景包进去');
+        fillHoles(q, kn, w, h); const near = new Uint8ClampedArray(w * h); for (let i = 0; i < w * h; i++) near[i] = clamp((a.data[i*4+3] - 6) / 30, 0, 1) * 255;
+        const put = f => { const id = sx.createImageData(w, h); for (let i = 0; i < w * h; i++) f(id.data, i); sx.putImageData(id, 0, 0); const o = mkCanvas(A.w, A.h), ox = o.getContext('2d'); ox.imageSmoothingQuality = 'high'; ox.drawImage(sc, 0, 0, A.w, A.h); return ox.getImageData(0, 0, A.w, A.h).data; };
+        A.back = put((t, i) => { for (let j = 0; j < 3; j++) t[i*4+j] = q[i*3+j]; t[i*4+3] = 255; }); const n = put((t, i) => { t[i*4+3] = near[i]; }); A.near = new Uint8ClampedArray(A.w * A.h); for (let i = 0; i < A.near.length; i++) A.near[i] = n[i*4+3];
+        A.alpha = alphaOf(fg); }
+    }
+    const o = tintOpts(); if (o.clRef && !sw.area.cloth) msg = '原头像里没找到衣服，衣服颜色没改'; else if (o.clBase && !o.head && !sw.area.cloth) msg = '图里没找到衣服';
+    else if (o.bgOn && !sw.region) msg = '已改整张图的背景；只想改证件上的照片，请先在照片四周拖一个范围框';
+  } catch (e) { $('swap-err').textContent = e.message; $('tint-bg').value = $('tint-cl').value = 'keep'; }
+  finally { off(); tintBusy = false; st.textContent = msg; sw.layer = null; renderSwap(); }
+}
+// 改过背景、衣服颜色的底图（有缓存）；还没识别完时先用原样
+function tintedBase() {
+  const src = editedBase(); if ($('tint-bg').value === 'keep' && $('tint-cl').value === 'keep') return src;
+  const o = tintOpts(); if (!o.bgOn && !o.clBase) return src;
+  const A = tintArea(o.r), miss = tintMiss(o, A); if (miss === 'A' || miss === 'P') return src;
+  const key = [o.bgOn, o.bgCol, o.head, o.keep, o.clBase && o.clCol].join(), T = sw.tint; if (T && T.src === src && T.A === A && T.key === key) return T.c;
+  const c = mkCanvas(src.width, src.height), cx = c.getContext('2d', { willReadFrequently: true }); cx.drawImage(src, 0, 0); sw.tint = { src, A, key, c };
+  if (o.bgOn && !o.needA) { cx.fillStyle = o.bgCol; cx.fillRect(A.x, A.y, A.w, A.h); return c; } // 旧头像整个换掉、背景用纯色：不需要识别
+  const id = cx.getImageData(A.x, A.y, A.w, A.h), d = id.data, orig = o.bgOn ? d.slice() : null;
+  if (o.clBase && A.cloth) recolorCloth(d, A.m ||= alphaOf(A.parts.cloth), A.cloth, yuvOf(o.clCol));
+  if (o.bgOn) { // 人物边缘先减去旧背景的颜色，再叠到新背景上，不留旧底色的边
+    const t = o.bgCol && [1, 3, 5].map(i => parseInt(o.bgCol.slice(i, i + 2), 16)), body = o.head && o.keep ? A.b ||= alphaOf(A.parts.body) : null;
+    for (let i = 0, p = 0; i < A.alpha.length; i++, p += 4) { const a = A.alpha[i] / 255, k = !o.keep ? 0 : body ? body[i] / 255 : 1, n = A.near[i] / 255, q = 1 - a * k;
+      for (let j = 0; j < 3; j++) { const B = A.back[p+j], bg = t ? t[j] : orig[p+j] + (B - orig[p+j]) * n; d[p+j] = clamp(d[p+j] - (1 - a) * B, 0, 255 * a) * k + q * bg; } } }
+  cx.putImageData(id, A.x, A.y); return c;
+}
+// 新头像的衣服：在头像调色之后改，颜色才准
+function tintHead(lx, cb, W, H) {
+  const o = sw.base && tintOpts(); if (!o || !o.needH || sw.headParts?.head !== sw.head) return;
+  const to = o.clCol ? yuvOf(o.clCol) : o.clRef && sw.area?.cloth; if (!to) return;
+  const t = mkCanvas(W, H); t.getContext('2d').drawImage(sw.headParts.cloth, -cb.x0, 0); const mask = alphaOf(t), id = lx.getImageData(0, 0, W, H), from = clothColor(id.data, mask); if (!from) return;
+  recolorCloth(id.data, mask, from, to); lx.putImageData(id, 0, 0);
+}
+function tintUi() {
+  ['bg', 'cl'].forEach(k => { const on = $('tint-' + k).value === 'custom'; $(`tint-${k}-c`).hidden = $(`tint-${k}-p`).hidden = !on; });
+  $('tint-box').disabled = !sw.region; $('tint-body').disabled = !sw.head || $('tint-bg').value === 'keep';
+  if (tintAuto) $('tint-body').checked = !(sw.region && $('tint-box').checked);
+}
+['tint-bg', 'tint-cl', 'tint-bg-c', 'tint-cl-c', 'tint-box', 'tint-body'].forEach(id => $(id).addEventListener('input', () => {
+  if (id === 'tint-body') tintAuto = false; sw.layer = null; $('swap-err').textContent = ''; tintUi(); if (sw.base) scheduleRender(); }));
 
 // ---------- 头像替换：修图（文字清晰化 / 擦除原字 / 添加文字 / 水印），可撤销 ----------
 // sw.items 按添加顺序保存编辑项：sharp（清晰化框）、cover（擦除框）直接改底图像素，结果缓存在 sw.baseEd；
@@ -1115,7 +1276,7 @@ function pickColor(e) {
   el.value = hex([p[0], p[1], p[2]]); el.dispatchEvent(new Event('input')); el.dispatchEvent(new Event('change'));
   sw.canvas.style.cursor = TOOL_CURSOR[sw.tool]; renderSwap(); $('swap-status').textContent = '已取色 ' + el.value;
 }
-[['tx-pick', 'tx-color'], ['cv-pick', 'cv-color']].forEach(([b, id]) => $(b).onclick = () => {
+[['tx-pick', 'tx-color'], ['cv-pick', 'cv-color'], ['tint-bg-p', 'tint-bg-c'], ['tint-cl-p', 'tint-cl-c']].forEach(([b, id]) => $(b).onclick = () => {
   if (!sw.base) return; sw.pick = id; sw.canvas.style.cursor = 'crosshair'; $('swap-status').textContent = '点一下图片上要取的颜色（Esc 取消）';
 });
 $('sh-all').onclick = () => { if (!sw.base) return; setTool('sharp'); addRect({ x: 0, y: 0, w: sw.base.width, h: sw.base.height }); renderSwap(); };
