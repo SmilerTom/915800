@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>图片在线处理｜AI 抠图、头像替换、改字加水印、证件复印</title>
-<meta name="description" content="免费在线图片工具：AI 抠图、头像替换（裁剪旋转、证件圆角、文字清晰化、擦除改字、加水印）、证件复印（识别四角拉正、按实际尺寸排 A4），全部在浏览器本地处理，图片不上传。">
+<title>图片在线处理｜AI 抠图、头像替换、改字加水印、证件复印、水印提取</title>
+<meta name="description" content="免费在线图片工具：AI 抠图、头像替换（裁剪旋转、证件圆角、文字清晰化、擦除改字、加水印）、证件复印（识别四角拉正、按实际尺寸排 A4）、水印提取（框选水印去背景，导出透明 PNG），全部在浏览器本地处理，图片不上传。">
 <link rel="canonical" href="https://915800.xyz/photo/">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta property="og:type" content="website">
 <meta property="og:title" content="图片在线处理">
-<meta property="og:description" content="免费在线图片工具：AI 抠图、头像替换（裁剪旋转、证件圆角、文字清晰化、擦除改字、加水印）、证件复印（识别四角拉正、按实际尺寸排 A4），全部在浏览器本地处理，图片不上传。">
+<meta property="og:description" content="免费在线图片工具：AI 抠图、头像替换（裁剪旋转、证件圆角、文字清晰化、擦除改字、加水印）、证件复印（识别四角拉正、按实际尺寸排 A4）、水印提取（框选水印去背景，导出透明 PNG），全部在浏览器本地处理，图片不上传。">
 <meta property="og:url" content="https://915800.xyz/photo/">
 <meta property="og:image" content="https://915800.xyz/og.png">
 <script async src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.webgpu.min.js"></script>
@@ -118,17 +118,91 @@
   .chip img{height:18px;max-width:40px;object-fit:contain}
   .cr-size{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
   #cr-ratio{max-width:min(240px,60vw)}
+  /* 水印提取：左栏参数，右侧大画布 + 一条小预览 */
+  #p-wx{--wx-stage-h:clamp(360px,calc(100vh - 370px),1000px)}
+  #p-wx [hidden]{display:none!important}
+  #p-wx .side{gap:10px}
+  .wx-group{display:flex;flex-direction:column;gap:10px}
+  .wx-modes button{flex:1;justify-content:center}
+  .wx-val{display:flex;justify-content:space-between;gap:8px}
+  #p-wx output,.wx-num{color:var(--pri);font-variant-numeric:tabular-nums}
+  #p-wx .side input[type=range]{width:100%;margin:2px 0}
+  #p-wx .side label.row{color:var(--text)}
+  #p-wx fieldset{border:1px solid var(--line);border-radius:6px;padding:4px 10px 10px;margin:0;min-width:0;display:flex;flex-direction:column;gap:8px}
+  #p-wx legend{font-size:13px;color:var(--text);padding:0 4px}
+  #p-wx fieldset label.row span{margin-left:auto;font-size:12px;color:var(--muted)}
+  #p-wx details{border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+  #p-wx details>:not(summary){margin-top:8px}
+  #p-wx summary{font-size:13px;color:var(--text);cursor:pointer}
+  #p-wx .hint{margin:0}
+  .wx-btns{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end}
+  .wx-btns .btn{padding:4px 10px;font-size:13px}
+  #p-wx .btn.ghost[aria-pressed=true]{border-color:var(--pri);color:var(--pri);background:#eef3ff}
+  #p-wx textarea{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;color:var(--text);resize:vertical;min-height:56px}
+  #wx-hex{font-size:12px}
+  /* 工具栏 */
+  .wx-bar label.row{flex-direction:row;align-items:center;gap:6px;color:var(--text);font-size:13px;white-space:nowrap}
+  .wx-name{min-width:0;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:12px}
+  /* 画布：高度跟随窗口，图片按比例放进去 */
+  .wx-stage{height:var(--wx-stage-h);background:#eef0f3;border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;padding:16px}
+  .wx-stage.over{outline:2px dashed var(--pri);background:#eef3ff}
+  .wx-wrap{position:relative;line-height:0;max-width:100%;max-height:100%}
+  #wx-source{display:block;max-width:100%;max-height:calc(var(--wx-stage-h) - 34px);width:auto;height:auto;touch-action:none;cursor:crosshair}
+  #wx-overlay{position:absolute;pointer-events:none;z-index:1}
+  #wx-selection{position:absolute;z-index:2;border:1.5px solid #fff;box-shadow:0 0 0 1px var(--pri);pointer-events:none;background:rgba(37,99,235,.06)}
+  #wx-selection::after{content:"";position:absolute;inset:-4px;outline:1px dashed rgba(255,255,255,.9)}
+  #wx-selection span{position:absolute;top:-24px;left:-1px;background:var(--pri);color:#fff;white-space:nowrap;line-height:20px;font-size:11px;padding:0 7px;border-radius:3px}
+  .wx-saved{position:absolute;border:1px dashed #fff;box-shadow:0 0 0 1px rgba(37,99,235,.5);pointer-events:none;line-height:18px;font-size:11px}
+  .wx-saved span{background:#fff;color:var(--pri);padding:1px 5px}
+  .wx-hintrow{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;font-size:12px;color:var(--muted)}
+  .wx-hintrow>span{flex:1;min-width:0}
+  #p-wx .wx-coords{border:0;padding:0}
+  .wx-coords[open]{flex-basis:100%}
+  .wx-coords[open]>summary{text-align:right}
+  #p-wx .wx-coords>div{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:4px}
+  .wx-coords input{width:100%}
+  .wx-regions{display:flex;flex-wrap:wrap;gap:6px}
+  /* 提取预览：平时只占一条，擦除时临时放大 */
+  .wx-strip{display:grid;grid-template-columns:160px minmax(0,1fr);gap:12px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 8px 8px 12px}
+  .wx-info{display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-size:12px;color:var(--muted);min-width:0}
+  .wx-info b{font-size:14px;color:var(--text)}
+  .wx-info .btn{padding:4px 10px;font-size:13px}
+  .wx-preview{height:96px;border-radius:6px;display:flex;align-items:center;justify-content:center;padding:8px;position:relative;overflow:hidden;transition:height .2s}
+  .wx-strip.erasing{align-items:start}
+  .wx-strip.erasing .wx-preview{height:clamp(220px,45vh,520px)}
+  .wx-preview canvas{max-width:100%;max-height:100%}
+  .wx-empty{position:absolute;inset:6px;display:grid;place-content:center;text-align:center;font-size:12px;color:var(--muted);background:rgba(255,255,255,.9)}
+  .wx-checker{background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/16px 16px}
+  .wx-white{background:#fff}
+  .wx-dark{background:#1f2937}
+  .wx-swatches{display:flex;gap:6px;margin-top:2px}
+  .wx-swatches button{width:22px;height:22px;border:1px solid #cbd0d8;border-radius:50%;cursor:pointer;padding:0}
+  .wx-swatches button[aria-pressed=true]{outline:2px solid var(--pri);outline-offset:2px}
+  #wx-status{color:var(--pri);min-height:1.6em}
+  @media (min-width:761px){ /* 左栏单独滚动，调参数时画布和预览一直看得见 */
+    #p-wx .side{max-height:calc(var(--wx-stage-h) + 220px);overflow:auto;scrollbar-width:thin;padding-right:4px}
+  }
+  @media (max-width:760px){ /* 窄屏：画布在上，参数在下；画布贴合图片高度 */
+    #p-wx{--wx-stage-h:clamp(240px,60vh,480px)}
+    #p-wx .side{order:2}
+    .wx-stage{height:auto;min-height:200px;padding:10px}
+    .wx-name{max-width:none;flex-basis:100%}
+    .wx-strip{grid-template-columns:1fr}
+    .wx-info{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 12px}
+  }
+  @media (prefers-reduced-motion:reduce){.wx-preview{transition:none}}
 </style>
 </head>
 <body>
 <header>
   <h1>图片在线处理</h1>
-  <p>AI 抠图 · 头像替换（裁剪旋转、文字清晰化、改字、加水印）· 证件复印 —— 全部在浏览器本地完成，图片不上传（AI 模型首次使用时下载并缓存）</p>
+  <p>AI 抠图 · 头像替换（裁剪旋转、文字清晰化、改字、加水印）· 证件复印 · 水印提取 —— 全部在浏览器本地完成，图片不上传（AI 模型首次使用时下载并缓存）</p>
 </header>
 <nav role="tablist">
   <button role="tab" aria-selected="true" aria-controls="p-cut" id="t-cut">AI 抠图</button>
   <button role="tab" aria-selected="false" aria-controls="p-swap" id="t-swap">头像替换</button>
   <button role="tab" aria-selected="false" aria-controls="p-copy" id="t-copy">证件复印</button>
+  <button role="tab" aria-selected="false" aria-controls="p-wx" id="t-wx">水印提取</button>
 </nav>
 <main>
   <!-- 抠图 -->
@@ -325,6 +399,137 @@
       <p class="err" id="copy-err" role="alert"></p>
     </div>
     <div class="stage" id="copy-stage"><span class="empty">A4 预览</span></div>
+  </section>
+  <!-- 水印提取 -->
+  <section class="panel" id="p-wx" role="tabpanel" aria-labelledby="t-wx" hidden>
+    <div class="side">
+      <div class="tools wx-modes" role="group" aria-label="水印提取功能">
+        <button type="button" id="wx-tab-extract" aria-pressed="true">提取与清理</button>
+        <button type="button" id="wx-tab-rebuild" aria-pressed="false">描字与渐变</button>
+      </div>
+
+      <div id="wx-extract" class="wx-group">
+        <label>提取方式<select id="wx-method">
+          <option value="auto">自动提取 · 保留原色与渐变</option>
+          <option value="photo">照片文字 · 局部对比提取</option>
+          <option value="color">手动取色 · 精细筛选颜色</option>
+        </select></label>
+        <div id="wx-auto-controls" class="wx-group">
+          <p class="hint">框住图案并留一点背景，松手即提取。适合纯色或平滑渐变背景。</p>
+          <label><span class="wx-val">背景清除强度<output id="wx-background-value">10</output></span><input type="range" id="wx-background" min="1" max="100" value="10"></label>
+          <p class="hint">细线丢失时调小，背景残留时调大。</p>
+        </div>
+        <div id="wx-photo-controls" class="wx-group" hidden>
+          <p class="hint">紧贴文字框选。按局部明暗提取笔画，输出白色或黑色；不是原始颜色与透明度的还原。</p>
+          <label>文字明暗<select id="wx-photo-dark"><option value="light">浅色文字 → 白色</option><option value="dark">深色文字 → 黑色</option></select></label>
+          <label>背景半径（原图像素）<input id="wx-photo-radius" type="range" min="2" max="30" value="6"></label>
+          <label>去噪阈值<input id="wx-photo-threshold" type="range" min="0" max="30" value="5"></label>
+          <label>笔画增强<input id="wx-photo-gain" type="range" min="1" max="15" value="5"></label>
+        </div>
+        <div id="wx-color-controls" class="wx-group" hidden>
+          <div class="wx-btns" role="group" aria-label="水印颜色">
+            <button type="button" class="btn ghost" data-wx-color="#ffffff" aria-pressed="true">白色</button>
+            <button type="button" class="btn ghost" data-wx-color="#000000" aria-pressed="false">黑色</button>
+            <button type="button" class="btn ghost" id="wx-pick" aria-pressed="false">在图上取色</button>
+          </div>
+          <label class="row">目标颜色<input id="wx-color" type="color" value="#ffffff"><span id="wx-hex" class="wx-num">#FFFFFF</span></label>
+          <label><span class="wx-val">颜色容差<output id="wx-tolerance-value">80</output></span><input type="range" id="wx-tolerance" min="1" max="255" value="80"></label>
+          <p class="hint">调大保留更多细节，调小减少背景残留。</p>
+          <label class="row"><input id="wx-solid" type="checkbox" checked>统一为目标颜色（减少边缘杂色）</label>
+        </div>
+        <label><span class="wx-val">边缘柔和<output id="wx-softness-value">12</output></span><input type="range" id="wx-softness" min="0" max="80" value="12"></label>
+        <p id="wx-auto-feedback" class="hint" role="status"></p>
+
+        <fieldset>
+          <legend>保留的水印类别</legend>
+          <label class="row"><input type="checkbox" data-wx-type="waves" checked>波纹 / 线条<span id="wx-waves-count"></span></label>
+          <label class="row"><input type="checkbox" data-wx-type="text" checked>文本<span id="wx-text-count"></span></label>
+          <label class="row"><input type="checkbox" data-wx-type="other" checked>其他 / 未确定<span id="wx-other-count"></span></label>
+          <p class="hint">按形状估算类别，非文字识别。只勾一类可单独导出，多类合并导出。</p>
+        </fieldset>
+        <details>
+          <summary>分类不对？点击图案修正</summary>
+          <label>归到哪一类<select id="wx-correct-type"><option value="waves">波纹 / 线条</option><option value="text">文本</option><option value="other">其他 / 未确定</option></select></label>
+          <div class="wx-btns"><button type="button" class="btn ghost" id="wx-correct" aria-pressed="false">开始点击归类</button><button type="button" class="btn ghost" id="wx-reset-types">重置自动分类</button></div>
+          <p class="hint">在原图上点击一个图案，更改它的类别。相连的笔画会一起修改。</p>
+        </details>
+        <details>
+          <summary>画笔擦除背景残留</summary>
+          <label class="row"><input id="wx-erase" type="checkbox">在提取预览上擦除</label>
+          <label>笔刷直径（原图像素）<input id="wx-brush-size" type="range" min="1" max="80" value="12"></label>
+          <div class="wx-btns"><button type="button" class="btn ghost" id="wx-undo-erase" disabled>撤销一笔</button><button type="button" class="btn ghost" id="wx-clear-erase" disabled>恢复全部擦除</button></div>
+          <p class="hint">开启后提取预览会临时放大，在预览上拖动画笔。改变选区或参数会清空擦除记录。</p>
+        </details>
+      </div>
+
+      <div id="wx-rebuild" class="wx-group" hidden>
+        <p class="hint">照着原图输入确认的文字并调整样式。这是新生成的文字，不是从原图提取；不会猜测模糊内容。</p>
+        <label>文字内容<textarea id="wx-rebuild-text" rows="2" maxlength="200" placeholder="输入你确认的文字，可换行"></textarea></label>
+        <label>字体<select id="wx-rebuild-font"><option value="sans-serif">无衬线</option><option value="serif">衬线</option><option value="monospace">等宽</option><option value="cursive">手写</option></select></label>
+        <div class="wx-btns"><label class="row"><input id="wx-rebuild-bold" type="checkbox" checked>粗体</label><label class="row"><input id="wx-rebuild-italic" type="checkbox">斜体</label></div>
+        <label>字号（像素）<input id="wx-rebuild-size" type="range" min="10" max="160" value="32"></label>
+        <label>不透明度<input id="wx-rebuild-opacity" type="range" min="1" max="100" value="65"></label>
+        <label class="row">文字颜色<input id="wx-rebuild-color" type="color" value="#ffffff"></label>
+        <fieldset>
+          <legend>渐变</legend>
+          <label class="row"><input id="wx-rebuild-gradient" type="checkbox" checked>使用渐变颜色</label>
+          <label>渐变方向<select id="wx-gradient-direction"><option value="horizontal">从左到右</option><option value="vertical">从上到下</option></select></label>
+          <div class="wx-btns"><label>起点<input id="wx-gradient-start" type="color" value="#d6deb3"></label><label>中间<input id="wx-gradient-middle" type="color" value="#c2d6ce"></label><label>终点<input id="wx-gradient-end" type="color" value="#e4dfb5"></label></div>
+          <button type="button" class="btn ghost" id="wx-sample-gradient">从当前水印选区匹配渐变</button>
+          <p id="wx-gradient-note" class="hint">默认颜色仅作示意。先紧贴水印框选再匹配；半透明文字会混入照片底色，可手动修正。</p>
+        </fieldset>
+        <fieldset>
+          <legend>对齐原水印并补齐</legend>
+          <button type="button" class="btn" id="wx-fit">对齐选区并自动吸色</button>
+          <label class="row"><input id="wx-overlay-enabled" type="checkbox">叠在原水印位置对照</label>
+          <label class="row"><input id="wx-auto-sample" type="checkbox">随对齐自动匹配原图渐变</label>
+          <label><span class="wx-val">水平偏移<output id="wx-aligned-x-value">0%</output></span><input id="wx-aligned-x" type="range" min="-50" max="50" value="0"></label>
+          <label><span class="wx-val">垂直偏移<output id="wx-aligned-y-value">0%</output></span><input id="wx-aligned-y" type="range" min="-50" max="50" value="0"></label>
+          <label><span class="wx-val">文字宽度<output id="wx-aligned-width-value">90%</output></span><input id="wx-aligned-width" type="range" min="20" max="150" value="90"></label>
+          <label><span class="wx-val">文字高度<output id="wx-aligned-height-value">70%</output></span><input id="wx-aligned-height" type="range" min="20" max="150" value="70"></label>
+          <p id="wx-aligned-note" class="hint">框住用户名后输入准确文字，再对齐吸色。颜色来自可见笔画的近似采样，不会修复照片中的原水印。</p>
+          <button type="button" class="btn ghost" id="wx-save-aligned" disabled>下载对齐补齐 PNG</button>
+        </fieldset>
+      </div>
+    </div>
+
+    <div class="work">
+      <div class="tools wx-bar" role="toolbar" aria-label="水印提取工具">
+        <div class="drop mini" role="button" tabindex="0" data-input="wx-file" title="PNG、JPG、WebP，最大 20 MB；也可把图片拖到下方画布">上传图片</div>
+        <input type="file" id="wx-file" accept="image/png,image/jpeg,image/webp" hidden>
+        <button type="button" id="wx-all">选择全图</button>
+        <label class="row"><input id="wx-multi" type="checkbox">保留多个选区</label>
+        <span class="bar" aria-hidden="true"></span>
+        <button type="button" id="wx-demo">原始示例</button>
+        <button type="button" id="wx-layer-demo">分类示例</button>
+        <span class="sep"></span>
+        <span class="wx-name"><span id="wx-filename">示例设计图</span> <span id="wx-dimensions" class="wx-num"></span></span>
+        <button type="button" class="go" id="wx-save">下载 PNG</button>
+      </div>
+      <div id="wx-stage" class="wx-stage"><div class="wx-wrap"><canvas id="wx-source" aria-label="原图，拖动框选水印；也可展开“精确调整选区”输入坐标"></canvas><canvas id="wx-overlay" aria-label="重建文字在原水印位置的叠加对照" hidden></canvas><div id="wx-selection" hidden><span>水印选区</span></div></div></div>
+      <div class="wx-hintrow">
+        <span id="wx-instruction">在图片上拖动，框选水印所在区域</span>
+        <details class="wx-coords"><summary>精确调整选区</summary><div><label>X<input id="wx-x" type="number" min="0" value="0"></label><label>Y<input id="wx-y" type="number" min="0" value="0"></label><label>宽度<input id="wx-w" type="number" min="1" value="1"></label><label>高度<input id="wx-h" type="number" min="1" value="1"></label></div></details>
+      </div>
+      <div id="wx-regions" class="wx-regions" aria-label="已选水印" hidden></div>
+      <div id="wx-preview" class="wx-strip" aria-label="提取预览">
+        <div class="wx-info">
+          <b>提取预览</b>
+          <span id="wx-result-size" class="wx-num"></span>
+          <div class="wx-swatches" role="group" aria-label="预览背景"><button type="button" class="wx-checker" data-wx-bg="wx-checker" aria-label="透明棋盘背景" aria-pressed="true"></button><button type="button" class="wx-white" data-wx-bg="wx-white" aria-label="白色预览背景" aria-pressed="false"></button><button type="button" class="wx-dark" data-wx-bg="wx-dark" aria-label="深色预览背景" aria-pressed="false"></button></div>
+        </div>
+        <div id="wx-preview-bg" class="wx-preview wx-checker"><canvas id="wx-result" aria-label="提取后的透明水印预览"></canvas><span id="wx-empty" class="wx-empty" hidden></span></div>
+      </div>
+      <div id="wx-rebuild-preview" class="wx-strip" aria-label="描字重建预览" hidden>
+        <div class="wx-info">
+          <b>描字重建预览</b>
+          <span id="wx-rebuild-note"></span>
+          <button type="button" class="btn" id="wx-save-rebuilt" disabled>下载重建 PNG</button>
+        </div>
+        <div class="wx-preview wx-checker"><canvas id="wx-rebuilt" aria-label="重新生成的文字水印预览"></canvas></div>
+      </div>
+      <p class="hint" id="wx-status" aria-live="polite">已载入示例。上传你的图片，或直接体验提取。</p>
+    </div>
   </section>
 </main>
 
@@ -1745,6 +1950,616 @@ $('copy-print').onclick = () => {
   w.document.write(`<!doctype html><title>证件复印 A4</title><style>@page{size:A4;margin:0}html,body{margin:0}img{width:210mm;height:297mm;display:block}</style><img src="${url}" onload="setTimeout(()=>print(),100)">`);
   w.document.close();
 };
+</script>
+<script>
+// ---------- 水印提取：框选水印 → 去背景 → 透明 PNG；另可描字重建 ----------
+// 自成一体，放在函数里，避免和上面几个功能的变量、函数重名。元素 id 统一以 wx- 开头。
+(() => {
+const q = id => document.getElementById('wx-' + id);
+const panel = document.getElementById('p-wx');
+
+// ----- 提取算法（纯函数，只处理像素数组） -----
+// 按颜色抠取：近似值，不是还原原水印图层。
+function extractWatermark(data, target, tolerance, softness, solid) {
+  let visible = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    const distance = Math.max(Math.abs(data[i] - target[0]), Math.abs(data[i + 1] - target[1]), Math.abs(data[i + 2] - target[2]));
+    const alpha = softness === 0 ? Number(distance <= tolerance) : Math.max(0, Math.min(1, (tolerance - distance) / softness));
+    data[i + 3] = Math.round(data[i + 3] * alpha);
+    if (data[i + 3]) visible++;
+    if (solid) { data[i] = target[0]; data[i + 1] = target[1]; data[i + 2] = target[2]; }
+  }
+  return visible;
+}
+// 用选区边缘估计一个平滑（平面）背景，剔除前景离群点；照片纹理背景请改用手动取色。
+function extractAutomatic(data, width, height, threshold = 10, softness = 8) {
+  const samples = [];
+  const step = Math.max(1, Math.floor((width + height) / 600));
+  const add = (x, y) => {
+    const i = (y * width + x) * 4;
+    samples.push({ p: [1, width > 1 ? x / (width - 1) - .5 : 0, height > 1 ? y / (height - 1) - .5 : 0], rgb: Array.from(data.subarray(i, i + 3)), alpha: data[i + 3] });
+  };
+  for (let x = 0; x < width; x += step) { add(x, 0); if (height > 1) add(x, height - 1); }
+  for (let y = 1; y < height - 1; y += step) { add(0, y); if (width > 1) add(width - 1, y); }
+  if (samples.filter(s => s.alpha < 16).length > samples.length * .5) {
+    let count = 0;
+    for (let i = 3; i < data.length; i += 4) if (data[i]) count++;
+    return { count, uncertain: false };
+  }
+  const opaque = samples.filter(s => s.alpha >= 128);
+  if (!opaque.length) return { count: 0, uncertain: true };
+  const median = values => values.sort((a, b) => a - b)[Math.floor(values.length / 2)];
+  let model = [0, 1, 2].map(c => [median(opaque.map(s => s.rgb[c])), 0, 0]);
+  const error = s => Math.max(...model.map((row, c) => Math.abs(s.rgb[c] - row.reduce((sum, v, j) => sum + v * s.p[j], 0))));
+  for (let iteration = 0; iteration < 4; iteration++) {
+    const cutoff = Math.max(4, median(opaque.map(error)) * 2.5);
+    const inliers = opaque.filter(s => error(s) <= cutoff);
+    model = model.map((fallback, c) => {
+      const matrix = Array.from({ length: 3 }, (_, r) => [...Array.from({ length: 3 }, (_, col) => inliers.reduce((sum, s) => sum + s.p[r] * s.p[col], 0) + (r === col ? 1e-8 : 0)), inliers.reduce((sum, s) => sum + s.p[r] * s.rgb[c], 0)]);
+      for (let k = 0; k < 3; k++) {
+        let pivot = k;
+        for (let r = k + 1; r < 3; r++) if (Math.abs(matrix[r][k]) > Math.abs(matrix[pivot][k])) pivot = r;
+        [matrix[k], matrix[pivot]] = [matrix[pivot], matrix[k]];
+        if (Math.abs(matrix[k][k]) < 1e-12) return fallback;
+        const divisor = matrix[k][k];
+        for (let j = k; j < 4; j++) matrix[k][j] /= divisor;
+        for (let r = 0; r < 3; r++) if (r !== k) {
+          const factor = matrix[r][k];
+          for (let j = k; j < 4; j++) matrix[r][j] -= factor * matrix[k][j];
+        }
+      }
+      return matrix.map(row => row[3]);
+    });
+  }
+  let count = 0;
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const i = (y * width + x) * 4;
+    const nx = width > 1 ? x / (width - 1) - .5 : 0, ny = height > 1 ? y / (height - 1) - .5 : 0;
+    let distance = 0;
+    for (let c = 0; c < 3; c++) distance = Math.max(distance, Math.abs(data[i + c] - Math.max(0, Math.min(255, model[c][0] + model[c][1] * nx + model[c][2] * ny))));
+    const alpha = softness ? Math.max(0, Math.min(1, (distance - threshold) / softness)) : Number(distance > threshold);
+    data[i + 3] = Math.round(data[i + 3] * alpha);
+    if (data[i + 3]) count++;
+  }
+  return { count, uncertain: median(opaque.map(error)) > 12 || count > width * height * .75 };
+}
+function sampleWatermarkGradient(original, mask, width, height, vertical = false) {
+  let min = Infinity, max = -Infinity;
+  for (let i = 0; i < mask.length; i += 4) if (mask[i + 3] >= 32) { const p = vertical ? Math.floor(i / 4 / width) : i / 4 % width; min = Math.min(min, p); max = Math.max(max, p); }
+  if (!Number.isFinite(min)) return null;
+  const bins = Array.from({ length: 3 }, () => [0, 0, 0, 0]);
+  for (let i = 0; i < mask.length; i += 4) {
+    if (mask[i + 3] < 32) continue;
+    const p = vertical ? Math.floor(i / 4 / width) : i / 4 % width;
+    const bin = bins[Math.min(2, Math.floor((p - min) / Math.max(1, max - min + 1) * 3))], weight = mask[i + 3] / 255;
+    for (let c = 0; c < 3; c++) bin[c] += original[i + c] * weight;
+    bin[3] += weight;
+  }
+  return bins.map((bin, index) => {
+    if (!bin[3]) bin = bins.map((value, i) => ({ value, distance: Math.abs(i - index) })).filter(item => item.value[3]).sort((a, b) => a.distance - b.distance)[0].value;
+    return '#' + bin.slice(0, 3).map(value => Math.round(value / bin[3]).toString(16).padStart(2, '0')).join('');
+  });
+}
+// 局部对比：估算出的是遮罩，不是水印原本的透明度。
+function extractPhotoText(data, width, height, radius = 6, threshold = 5, gain = 5, dark = false) {
+  const stride = width + 1, integral = new Float64Array(stride * (height + 1));
+  for (let y = 0; y < height; y++) {
+    let row = 0;
+    for (let x = 0; x < width; x++) { const i = (y * width + x) * 4; row += .2126 * data[i] + .7152 * data[i + 1] + .0722 * data[i + 2]; integral[(y + 1) * stride + x + 1] = integral[y * stride + x + 1] + row; }
+  }
+  let count = 0;
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const i = (y * width + x) * 4;
+    const left = Math.max(0, x - radius), right = Math.min(width, x + radius + 1), top = Math.max(0, y - radius), bottom = Math.min(height, y + radius + 1);
+    const mean = (integral[bottom * stride + right] - integral[top * stride + right] - integral[bottom * stride + left] + integral[top * stride + left]) / ((right - left) * (bottom - top));
+    const luminance = .2126 * data[i] + .7152 * data[i + 1] + .0722 * data[i + 2];
+    const alpha = Math.max(0, Math.min(255, ((dark ? mean - luminance : luminance - mean) - threshold) * gain));
+    data[i + 3] = Math.round(data[i + 3] * alpha / 255);
+    if (data[i + 3]) count++;
+    data[i] = data[i + 1] = data[i + 2] = dark ? 0 : 255;
+  }
+  return { count, uncertain: true };
+}
+// 按形状分组，不是语义识别；相连的文字和线条会分在一起。大图降采样分析，取最大值保留细笔画。
+function classifyWatermarks(data, width, height) {
+  const scale = Math.max(1, Math.ceil(Math.sqrt(width * height / 1500000)));
+  const w = Math.ceil(width / scale), h = Math.ceil(height / scale);
+  const mask = new Uint8Array(w * h), labels = new Uint32Array(w * h);
+  for (let y = 0; y < height; y++) {
+    const row = Math.floor(y / scale) * w;
+    for (let x = 0, i = y * width * 4 + 3; x < width; x++, i += 4) if (data[i]) mask[row + Math.floor(x / scale)] = 1;
+  }
+  const queue = new Uint32Array(w * h), components = [{ type: 'other', count: 0 }];
+  for (let seed = 0; seed < mask.length; seed++) {
+    if (!mask[seed] || labels[seed]) continue;
+    const id = components.length;
+    let head = 0, tail = 1, minX = seed % w, maxX = minX, minY = Math.floor(seed / w), maxY = minY;
+    queue[0] = seed; labels[seed] = id;
+    while (head < tail) {
+      const p = queue[head++], x = p % w, y = Math.floor(p / w);
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+      for (let ny = Math.max(0, y - 1); ny <= Math.min(h - 1, y + 1); ny++) for (let nx = Math.max(0, x - 1); nx <= Math.min(w - 1, x + 1); nx++) {
+        const n = ny * w + nx;
+        if (mask[n] && !labels[n]) { labels[n] = id; queue[tail++] = n; }
+      }
+    }
+    const cw = maxX - minX + 1, ch = maxY - minY + 1, extent = Math.max(cw, ch), density = tail / (cw * ch);
+    const line = tail >= 6 && ((extent >= 24 && density < .18) || (extent >= 32 && extent / Math.min(cw, ch) > 7));
+    // 紧凑的笔画算文本候选；拿不准的实心形状归“其他”。
+    const text = tail >= 4 && ch >= 4 && density >= .18 && density < .8 && cw / ch < 12;
+    components.push({ type: line ? 'waves' : text ? 'text' : 'other', count: tail, minX, minY, maxX, maxY });
+  }
+  return { labels, components, width: w, height: h, scale };
+}
+function filterWatermarkTypes(data, width, height, grouping, selected) {
+  const { labels, components, scale } = grouping, keep = new Uint8Array(components.length);
+  for (let id = 0; id < components.length; id++) keep[id] = selected.has(components[id].type) ? 1 : 0;
+  let count = 0;
+  for (let y = 0; y < height; y++) {
+    const row = Math.floor(y / scale) * grouping.width;
+    for (let x = 0, i = y * width * 4 + 3; x < width; x++, i += 4) {
+      if (!keep[labels[row + Math.floor(x / scale)]]) data[i] = 0;
+      if (data[i]) count++;
+    }
+  }
+  return count;
+}
+
+// ----- 界面状态 -----
+const source = q('source'), ctx = source.getContext('2d', { willReadFrequently: true });
+const result = q('result'), out = result.getContext('2d', { willReadFrequently: true });
+const rebuilt = q('rebuilt'), rebuiltContext = rebuilt.getContext('2d', { willReadFrequently: true });
+const alignedOverlay = q('overlay'), alignedContext = alignedOverlay.getContext('2d', { willReadFrequently: true });
+const typeNames = { waves: '波纹', text: '文本', other: '其他' };
+const typeKeys = Object.keys(typeNames);
+const instructions = {
+  select: '在图片上拖动，框选水印所在区域',
+  pick: '点击原图中的水印文字或图案来取色（Esc 取消）',
+  correct: '点击原图中的笔画修正类别，Esc 退出',
+};
+let rect = { x: 0, y: 0, w: 1, h: 1 }, start = null, beforeDrag = null;
+let picking = false, correcting = false;
+let generation = 0, baseName = '水印', pending = 0;
+// layerCache：当前选区和参数的提取结果（耗时）；filtered：隐藏未勾类别后的结果，擦除等重绘直接复用
+let layerCache = null, filtered = null, typesVersion = 0;
+let eraseStrokes = [], drawingErase = null;
+let regions = [], activeRegion = -1;
+
+const status = message => { q('status').textContent = message; };
+function placeBox(element, box) {
+  Object.assign(element.style, {
+    left: `${box.x / source.width * 100}%`, top: `${box.y / source.height * 100}%`,
+    width: `${box.w / source.width * 100}%`, height: `${box.h / source.height * 100}%`,
+  });
+}
+function countVisible(data) { let count = 0; for (let i = 3; i < data.length; i += 4) if (data[i]) count++; return count; }
+function hasVisible(data) { for (let i = 3; i < data.length; i += 4) if (data[i]) return true; return false; }
+// 改 width/height 会重新分配画布内存，尺寸没变就不动
+function resizeCanvas(canvas, width, height) {
+  if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; return true; }
+  return false;
+}
+function downloadPng(canvas, name, done, failed) {
+  canvas.toBlob(blob => {
+    if (!blob) { status(failed); return; }
+    const url = URL.createObjectURL(blob), link = document.createElement('a');
+    link.href = url; link.download = name; document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    status(done);
+  }, 'image/png');
+}
+function syncModes() {
+  q('pick').setAttribute('aria-pressed', String(picking));
+  q('correct').setAttribute('aria-pressed', String(correcting)); q('correct').textContent = correcting ? '结束点击归类' : '开始点击归类';
+  q('instruction').textContent = picking ? instructions.pick : correcting ? instructions.correct : instructions.select;
+}
+function stopPicking() { picking = false; syncModes(); }
+function setCorrecting(on) { correcting = on; syncModes(); }
+
+// ----- 多个选区 -----
+function resetRegions() { regions = []; activeRegion = -1; start = null; beforeDrag = null; layerCache = null; setCorrecting(false); }
+// 换新图时从头开始：对齐叠加属于上一张图的水印
+function resetForNewImage() { resetRegions(); stopPicking(); q('overlay-enabled').checked = false; }
+function drawRegions() {
+  const list = q('regions'), multi = q('multi').checked;
+  list.replaceChildren(); list.hidden = !multi;
+  panel.querySelectorAll('.wx-saved').forEach(box => box.remove());
+  if (!multi) return;
+  regions.forEach((region, index) => {
+    const chip = document.createElement('span'); chip.className = 'chip' + (index === activeRegion ? ' on' : '');
+    const choose = document.createElement('button'); choose.type = 'button';
+    choose.textContent = `选区 ${index + 1}`; choose.setAttribute('aria-pressed', String(index === activeRegion));
+    choose.onclick = () => { activeRegion = index; rect = { ...regions[index] }; render(); };
+    const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'x';
+    remove.textContent = '×'; remove.setAttribute('aria-label', `移除选区 ${index + 1}`);
+    remove.onclick = () => {
+      if (regions.length === 1) { status('至少保留一个选区；可以重新框选替换，或取消多选。'); return; }
+      regions.splice(index, 1);
+      if (index < activeRegion) activeRegion--; else if (index === activeRegion) activeRegion = Math.min(index, regions.length - 1);
+      rect = { ...regions[activeRegion] }; render();
+    };
+    chip.append(choose, remove); list.append(chip);
+    if (index !== activeRegion) {
+      const box = document.createElement('div'); box.className = 'wx-saved'; placeBox(box, region);
+      const label = document.createElement('span'); label.textContent = index + 1; box.append(label);
+      source.parentElement.append(box);
+    }
+  });
+}
+q('multi').onchange = () => {
+  if (q('multi').checked) { regions = [{ ...rect }]; activeRegion = 0; status('多选已开启。继续框选可添加水印；选择编号后分别下载。提取参数共用。'); }
+  else { resetRegions(); status('已切回单选，保留当前水印。'); }
+  render();
+};
+
+// ----- 提取与预览 -----
+function drawErase(stroke, from = 0) {
+  const points = stroke.points;
+  out.save(); out.globalCompositeOperation = 'destination-out'; out.lineCap = 'round'; out.lineJoin = 'round'; out.lineWidth = stroke.size;
+  out.beginPath();
+  if (points.length === 1) { out.arc(points[0].x, points[0].y, stroke.size / 2, 0, Math.PI * 2); out.fill(); }
+  else {
+    const first = points[Math.max(0, from - 1)]; out.moveTo(first.x, first.y);
+    for (let i = Math.max(1, from); i < points.length; i++) out.lineTo(points[i].x, points[i].y);
+    out.stroke();
+  }
+  out.restore();
+}
+function render() {
+  cancelAnimationFrame(pending);
+  rect.x = Math.max(0, Math.min(source.width - 1, Math.round(rect.x)));
+  rect.y = Math.max(0, Math.min(source.height - 1, Math.round(rect.y)));
+  rect.w = Math.max(1, Math.min(source.width - rect.x, Math.round(rect.w)));
+  rect.h = Math.max(1, Math.min(source.height - rect.y, Math.round(rect.h)));
+  if (q('multi').checked) {
+    if (activeRegion < 0) { activeRegion = 0; regions = [{ ...rect }]; }
+    regions[activeRegion] = { ...rect };
+  }
+  drawRegions();
+  for (const key of ['x', 'y', 'w', 'h']) q(key).value = rect[key];
+  const box = q('selection'); box.hidden = false; placeBox(box, rect);
+  resizeCanvas(result, rect.w, rect.h);
+
+  const method = q('method').value, automatic = method === 'auto', photo = method === 'photo';
+  const key = JSON.stringify([generation, rect, method, q('color').value, q('background').value, q('softness').value, q('tolerance').value, q('solid').checked, ...['photo-radius', 'photo-threshold', 'photo-gain', 'photo-dark'].map(id => q(id).value)]);
+  if (!layerCache || layerCache.key !== key) {
+    eraseStrokes = []; drawingErase = null;
+    const pixels = ctx.getImageData(rect.x, rect.y, rect.w, rect.h);
+    let analysis = null, visible;
+    if (automatic) analysis = extractAutomatic(pixels.data, rect.w, rect.h, +q('background').value, +q('softness').value);
+    else if (photo) analysis = extractPhotoText(pixels.data, rect.w, rect.h, +q('photo-radius').value, +q('photo-threshold').value, +q('photo-gain').value, q('photo-dark').value === 'dark');
+    else {
+      const target = q('color').value.match(/[a-f\d]{2}/gi).map(value => parseInt(value, 16));
+      visible = extractWatermark(pixels.data, target, +q('tolerance').value, +q('softness').value, q('solid').checked);
+    }
+    if (analysis) visible = analysis.count;
+    layerCache = { key, pixels, analysis, visible, grouping: classifyWatermarks(pixels.data, rect.w, rect.h) };
+  }
+
+  const selected = new Set([...panel.querySelectorAll('[data-wx-type]:checked')].map(input => input.dataset.wxType));
+  const filterKey = [...selected].sort().join() + '|' + typesVersion;
+  if (!filtered || filtered.layer !== layerCache || filtered.key !== filterKey) {
+    const { grouping } = layerCache;
+    let pixels = layerCache.pixels, count = layerCache.visible;
+    // 三类全勾时过滤不改变任何像素，省掉整层复制
+    if (typeKeys.some(type => !selected.has(type))) {
+      pixels = new ImageData(new Uint8ClampedArray(pixels.data), rect.w, rect.h);
+      count = filterWatermarkTypes(pixels.data, rect.w, rect.h, grouping, selected);
+    }
+    filtered = { layer: layerCache, key: filterKey, pixels, count };
+    const amounts = { waves: 0, text: 0, other: 0 };
+    for (let id = 1; id < grouping.components.length; id++) amounts[grouping.components[id].type]++;
+    for (const type of typeKeys) q(type + '-count').textContent = amounts[type] ? `${amounts[type]} 个片段` : '未检出';
+  }
+
+  const { analysis } = layerCache;
+  q('auto-feedback').textContent = automatic
+    ? (analysis.uncertain ? '背景较复杂，自动结果可能有残留。请缩小选区，或切换手动取色。' : '已自动分离背景，保留图案原色。请检查预览后下载。')
+    : photo ? '局部对比估算结果：衣服纹理也可能被保留，请用擦除画笔清理。模糊或消失的笔画不能凭空恢复。' : '';
+
+  out.putImageData(filtered.pixels, 0, 0);
+  let count = filtered.count;
+  if (eraseStrokes.length) {
+    for (const stroke of eraseStrokes) drawErase(stroke);
+    count = countVisible(out.getImageData(0, 0, result.width, result.height).data);
+  }
+  q('empty').textContent = !layerCache.visible
+    ? (automatic ? '未找到图案，请调小清除强度或重新框选' : photo ? '未找到笔画，请调小去噪阈值或重新框选' : '未提取到水印，请调大容差或重新选色')
+    : !filtered.count ? '所选类别没有内容，请勾选其他类别或点击图案修正归类' : '已全部擦除，可撤销一笔或恢复全部擦除';
+  q('undo-erase').disabled = q('clear-erase').disabled = !eraseStrokes.length;
+  q('result-size').textContent = `${rect.w} × ${rect.h} px`;
+  q('empty').hidden = count > 0; q('save').disabled = count === 0;
+  renderRebuilt();
+}
+function queueRender() { cancelAnimationFrame(pending); pending = requestAnimationFrame(render); }
+
+// ----- 在原图上框选 -----
+function setColor(color) {
+  q('color').value = color; q('hex').textContent = color.toUpperCase();
+  panel.querySelectorAll('[data-wx-color]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.wxColor === color)));
+  queueRender();
+}
+function point(event) {
+  const bounds = source.getBoundingClientRect();
+  return {
+    x: Math.max(0, Math.min(source.width - 1, (event.clientX - bounds.left) / bounds.width * source.width)),
+    y: Math.max(0, Math.min(source.height - 1, (event.clientY - bounds.top) / bounds.height * source.height)),
+  };
+}
+source.addEventListener('pointerdown', event => {
+  if (event.button !== 0) return;
+  const p = point(event);
+  if (correcting && layerCache) {
+    if (p.x < rect.x || p.y < rect.y || p.x >= rect.x + rect.w || p.y >= rect.y + rect.h) { status('请点击当前选区内的图案。'); return; }
+    const g = layerCache.grouping, x = Math.floor((p.x - rect.x) / g.scale), y = Math.floor((p.y - rect.y) / g.scale);
+    let id = 0, nearest = Infinity;
+    const radius = Math.max(2, Math.ceil(4 * source.width / source.getBoundingClientRect().width / g.scale));
+    for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || nx >= g.width || ny < 0 || ny >= g.height) continue;
+      const label = g.labels[ny * g.width + nx], distance = dx * dx + dy * dy;
+      if (label && distance < nearest) { nearest = distance; id = label; }
+    }
+    if (!id) { status('这里是透明背景，请点击图案的笔画。'); return; }
+    g.components[id].type = q('correct-type').value; typesVersion++; render();
+    status(`已将点击的连通图案归到「${typeNames[q('correct-type').value]}」。可继续点击，Esc 退出。`); return;
+  }
+  if (picking) {
+    const pixel = ctx.getImageData(Math.floor(p.x), Math.floor(p.y), 1, 1).data;
+    setColor('#' + [...pixel].slice(0, 3).map(n => n.toString(16).padStart(2, '0')).join(''));
+    stopPicking(); status('已采样水印颜色，可继续调整容差。'); return;
+  }
+  cancelAnimationFrame(pending); beforeDrag = { ...rect }; start = p; source.setPointerCapture(event.pointerId);
+});
+source.addEventListener('pointermove', event => {
+  if (!start) return;
+  const p = point(event);
+  rect = { x: Math.min(p.x, start.x), y: Math.min(p.y, start.y), w: Math.abs(p.x - start.x) + 1, h: Math.abs(p.y - start.y) + 1 };
+  const box = q('selection'); box.hidden = false; placeBox(box, rect);
+});
+source.addEventListener('pointerup', event => {
+  if (!start) return;
+  const end = point(event), moved = Math.abs(end.x - start.x) >= 2 && Math.abs(end.y - start.y) >= 2;
+  if (moved) {
+    rect = { x: Math.min(start.x, end.x), y: Math.min(start.y, end.y), w: Math.abs(end.x - start.x) + 1, h: Math.abs(end.y - start.y) + 1 };
+    if (q('multi').checked) { activeRegion = regions.length; regions.push({ ...rect }); }
+  } else rect = beforeDrag;
+  start = null; beforeDrag = null; render();
+});
+function cancelSelection() { if (!beforeDrag) return; rect = beforeDrag; start = null; beforeDrag = null; render(); }
+source.addEventListener('pointercancel', cancelSelection);
+for (const key of ['x', 'y', 'w', 'h']) q(key).addEventListener('change', () => { const value = Number(q(key).value); if (Number.isFinite(value)) rect[key] = value; render(); });
+q('all').onclick = () => { rect = { x: 0, y: 0, w: source.width, h: source.height }; render(); };
+q('pick').onclick = () => {
+  correcting = false;
+  if (picking) { stopPicking(); return; }
+  picking = true; syncModes(); status('取色模式：请点击水印本身，避免点击背景。');
+};
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || panel.hidden) return;
+  picking = false; setCorrecting(false); cancelSelection();
+});
+
+// ----- 提取参数 -----
+panel.querySelectorAll('[data-wx-type]').forEach(input => input.onchange = render);
+q('correct').onclick = () => { picking = false; setCorrecting(!correcting); };
+q('reset-types').onclick = () => { layerCache = null; render(); status('已恢复自动分类。'); };
+panel.querySelectorAll('[data-wx-color]').forEach(button => button.onclick = () => { stopPicking(); setColor(button.dataset.wxColor); });
+q('color').addEventListener('input', () => { stopPicking(); setColor(q('color').value); });
+for (const name of ['tolerance', 'softness', 'background']) q(name).addEventListener('input', () => { q(name + '-value').textContent = q(name).value; queueRender(); });
+function updateMethodControls() { const method = q('method').value; q('auto-controls').hidden = method !== 'auto'; q('color-controls').hidden = method !== 'color'; q('photo-controls').hidden = method !== 'photo'; }
+q('method').onchange = () => { stopPicking(); updateMethodControls(); panel.querySelectorAll('[data-wx-type]').forEach(input => input.checked = true); render(); };
+for (const id of ['photo-radius', 'photo-threshold', 'photo-gain', 'photo-dark']) q(id).addEventListener('input', queueRender);
+q('solid').onchange = queueRender;
+
+// ----- 在预览上擦除：拖动时只画最新一段，松手后再完整重绘并重新计数 -----
+function erasePoint(event) { const box = result.getBoundingClientRect(); return { x: (event.clientX - box.left) * result.width / box.width, y: (event.clientY - box.top) * result.height / box.height }; }
+result.addEventListener('pointerdown', event => {
+  if (!q('erase').checked || event.button !== 0) return;
+  event.preventDefault();
+  drawingErase = { size: +q('brush-size').value, points: [erasePoint(event)] };
+  eraseStrokes.push(drawingErase); result.setPointerCapture(event.pointerId);
+  drawErase(drawingErase);
+  q('undo-erase').disabled = q('clear-erase').disabled = false;
+});
+result.addEventListener('pointermove', event => {
+  if (!drawingErase) return;
+  drawingErase.points.push(erasePoint(event)); drawErase(drawingErase, drawingErase.points.length - 1);
+});
+function finishErase() { if (!drawingErase) return; drawingErase = null; render(); }
+result.addEventListener('pointerup', finishErase);
+result.addEventListener('pointercancel', finishErase);
+q('erase').onchange = () => {
+  const on = q('erase').checked;
+  finishErase();
+  result.style.cursor = on ? 'crosshair' : 'default'; result.style.touchAction = on ? 'none' : 'auto';
+  q('preview').classList.toggle('erasing', on);
+  if (on) q('preview').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+};
+q('undo-erase').onclick = () => { eraseStrokes.pop(); render(); };
+q('clear-erase').onclick = () => { eraseStrokes = []; render(); };
+panel.querySelectorAll('[data-wx-bg]').forEach(button => button.onclick = () => {
+  q('preview-bg').className = 'wx-preview ' + button.dataset.wxBg;
+  panel.querySelectorAll('[data-wx-bg]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+});
+
+// ----- 载入图片 -----
+async function loadFile(file) {
+  const ticket = ++generation;
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) { status('格式不支持，请选择 PNG、JPG 或 WebP 图片。'); return; }
+  if (file.size > 20 * 1024 * 1024) { status('图片超过 20 MB，请压缩后重试。'); return; }
+  status('正在读取图片…');
+  const url = URL.createObjectURL(file), image = new Image();
+  try {
+    image.src = url; await image.decode();
+    if (ticket !== generation) return;
+    if (image.naturalWidth * image.naturalHeight > 24000000 || Math.max(image.naturalWidth, image.naturalHeight) > 16000) throw new Error('图片尺寸过大，请缩小到 2400 万像素以内，且单边不超过 16000 像素。');
+    resetForNewImage(); source.width = image.naturalWidth; source.height = image.naturalHeight; ctx.drawImage(image, 0, 0);
+    q('filename').textContent = file.name; baseName = file.name.replace(/\.[^.]+$/, '');
+    q('dimensions').textContent = `${source.width} × ${source.height}`;
+    rect = { x: 0, y: 0, w: source.width, h: source.height }; render();
+    status('图片已载入。框住需要的图案并留一点背景，松手后自动提取。');
+  } catch (error) { if (ticket === generation) status(error.message.startsWith('图片尺寸') ? error.message : '无法读取这张图片，请尝试其他 PNG、JPG 或 WebP 文件。'); }
+  finally { URL.revokeObjectURL(url); }
+}
+bindDrop(panel.querySelector('.drop.mini'), files => { if (files[0]) loadFile(files[0]); });
+const stage = q('stage');
+for (const type of ['dragenter', 'dragover']) stage.addEventListener(type, event => { event.preventDefault(); stage.classList.add('over'); });
+stage.addEventListener('dragleave', event => { if (!stage.contains(event.relatedTarget)) stage.classList.remove('over'); });
+stage.addEventListener('drop', event => { event.preventDefault(); stage.classList.remove('over'); if (event.dataTransfer.files[0]) loadFile(event.dataTransfer.files[0]); });
+
+q('save').onclick = () => {
+  render(); if (q('save').disabled) return;
+  const types = [...panel.querySelectorAll('[data-wx-type]:checked')].map(input => typeNames[input.dataset.wxType]).join('-');
+  const name = baseName + '-' + types + (q('method').value === 'photo' ? '-局部对比提取' : '-透明水印') + (q('multi').checked ? `-${activeRegion + 1}` : '') + '.png';
+  downloadPng(result, name, '透明 PNG 已生成，已请求浏览器下载。', '导出失败，请缩小选区后重试。');
+};
+
+// ----- 示例图 -----
+function demo() {
+  ++generation; resetForNewImage(); source.width = 1200; source.height = 820;
+  ctx.fillStyle = '#414e3e'; ctx.fillRect(0, 0, 1200, 820);
+  ctx.strokeStyle = '#718166'; ctx.lineWidth = 1;
+  for (let r = 100; r < 700; r += 70) { ctx.beginPath(); ctx.arc(1010, 130, r, 0, 2 * Math.PI); ctx.stroke(); }
+  ctx.fillStyle = '#c5d0b2'; ctx.font = '20px sans-serif'; ctx.fillText('A STUDY IN STILLNESS', 85, 105);
+  ctx.fillStyle = '#dbe2ce'; ctx.font = '112px Georgia'; ctx.fillText('Less, but', 80, 325); ctx.fillText('with meaning.', 80, 455);
+  ctx.fillStyle = '#aab89b'; ctx.font = '19px sans-serif'; ctx.fillText('MAKE ROOM FOR WHAT MATTERS.', 85, 540);
+  ctx.fillStyle = '#303d30'; ctx.fillRect(0, 650, 1200, 170);
+  ctx.fillStyle = '#b4c0a4'; ctx.font = '17px sans-serif'; ctx.fillText('STUDIO NOTES / 2026', 85, 742);
+  ctx.fillStyle = '#ffffff'; ctx.font = 'italic 38px Georgia'; ctx.fillText('the quiet studio', 840, 745);
+  rect = { x: 815, y: 688, w: 320, h: 85 }; baseName = '示例'; q('filename').textContent = '示例设计图';
+  q('dimensions').textContent = '1200 × 820'; q('tolerance').value = 80; q('softness').value = 12; q('tolerance-value').textContent = '80'; q('softness-value').textContent = '12'; q('solid').checked = true;
+  setColor('#ffffff'); render(); status('已载入示例。上传你的图片，或直接体验提取。');
+}
+q('demo').onclick = demo;
+q('layer-demo').onclick = () => {
+  ++generation; resetForNewImage(); source.width = 1000; source.height = 500;
+  ctx.fillStyle = '#414e3e'; ctx.fillRect(0, 0, 1000, 500);
+  const gradient = ctx.createLinearGradient(0, 0, 1000, 500); gradient.addColorStop(0, '#c4deb5'); gradient.addColorStop(1, '#dfb48c');
+  ctx.strokeStyle = gradient; ctx.lineWidth = 3;
+  for (const radius of [55, 95, 135, 175]) { ctx.beginPath(); ctx.arc(235, 250, radius, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.fillStyle = gradient; ctx.font = '48px Georgia'; ctx.fillText('STUDIO', 530, 235); ctx.font = '30px Georgia'; ctx.fillText('Watermark notes', 530, 295);
+  rect = { x: 25, y: 35, w: 950, h: 430 }; baseName = '分类示例'; q('filename').textContent = '波纹 + 渐变文字 · 分类示例'; q('dimensions').textContent = '1000 × 500';
+  q('method').value = 'auto'; updateMethodControls(); q('background').value = 10; q('background-value').textContent = '10'; q('softness').value = 12; q('softness-value').textContent = '12';
+  panel.querySelectorAll('[data-wx-type]').forEach(input => input.checked = true); render(); status('分类示例已载入。取消文本或波纹勾选，查看每一类独立的透明图层。');
+};
+
+// ----- 两组设置切换 -----
+function showSettings(rebuilding) {
+  q('extract').hidden = rebuilding; q('rebuild').hidden = !rebuilding;
+  q('preview').hidden = rebuilding; q('rebuild-preview').hidden = !rebuilding;
+  q('tab-extract').setAttribute('aria-pressed', String(!rebuilding)); q('tab-rebuild').setAttribute('aria-pressed', String(rebuilding));
+  q('save').hidden = rebuilding;
+  if (rebuilding) renderRebuilt();
+}
+q('tab-extract').onclick = () => showSettings(false);
+q('tab-rebuild').onclick = () => showSettings(true);
+
+// ----- 描字重建（新生成的文字，不是从原图提取） -----
+function renderRebuilt() {
+  const text = q('rebuild-text').value.trim(), lines = text.split('\n'), size = +q('rebuild-size').value;
+  const font = `${q('rebuild-italic').checked ? 'italic' : 'normal'} ${q('rebuild-bold').checked ? 'bold' : 'normal'} ${size}px ${q('rebuild-font').value}`;
+  rebuiltContext.font = font;
+  const widths = lines.map(line => { const m = rebuiltContext.measureText(line); return Math.max(m.width, m.actualBoundingBoxLeft + m.actualBoundingBoxRight); });
+  const width = Math.ceil(Math.max(1, ...widths) + size * 2), height = Math.ceil(lines.length * size * 1.5 + size * 2);
+  const tooLarge = width > 16000 || height > 16000 || width * height > 16000000;
+  rebuilt.width = tooLarge ? 1 : width; rebuilt.height = tooLarge ? 1 : height;
+  if (!tooLarge && text) {
+    rebuiltContext.font = font;
+    let fill = q('rebuild-color').value;
+    if (q('rebuild-gradient').checked) {
+      const vertical = q('gradient-direction').value === 'vertical';
+      // 渐变只覆盖文字本身，不含四周透明留白
+      fill = rebuiltContext.createLinearGradient(size, size, vertical ? size : Math.max(size + 1, width - size), vertical ? Math.max(size + 1, height - size - size * .5) : size);
+      fill.addColorStop(0, q('gradient-start').value); fill.addColorStop(.5, q('gradient-middle').value); fill.addColorStop(1, q('gradient-end').value);
+    }
+    rebuiltContext.fillStyle = fill; rebuiltContext.globalAlpha = +q('rebuild-opacity').value / 100; rebuiltContext.textBaseline = 'top';
+    lines.forEach((line, index) => rebuiltContext.fillText(line, size, size + index * size * 1.5));
+  }
+  q('save-rebuilt').disabled = !text || tooLarge;
+  q('rebuild-note').textContent = tooLarge ? '内容过大，请减小字号或缩短文字。' : text ? `${width} × ${height} px · 重新生成，非原图提取` : '输入文字后预览；模糊的字请自行确认。';
+  renderAligned(!text || tooLarge);
+}
+function renderAligned(empty) {
+  const overlay = q('overlay-enabled').checked;
+  q('save-aligned').disabled = true;
+  // 没有文字，或叠加和描字面板都看不见时不用算
+  if (empty || (!overlay && q('rebuild').hidden)) { alignedOverlay.hidden = true; return; }
+  if (!resizeCanvas(alignedOverlay, rect.w, rect.h)) alignedContext.clearRect(0, 0, rect.w, rect.h);
+  placeBox(alignedOverlay, rect);
+  alignedOverlay.hidden = !overlay;
+  const pixels = rebuiltContext.getImageData(0, 0, rebuilt.width, rebuilt.height).data;
+  let left = rebuilt.width, top = rebuilt.height, right = -1, bottom = -1;
+  for (let y = 0; y < rebuilt.height; y++) for (let x = 0; x < rebuilt.width; x++) if (pixels[(y * rebuilt.width + x) * 4 + 3]) { left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y); }
+  if (right < left) return;
+  const width = rect.w * +q('aligned-width').value / 100, height = rect.h * +q('aligned-height').value / 100;
+  const x = (rect.w - width) / 2 + rect.w * +q('aligned-x').value / 100, y = (rect.h - height) / 2 + rect.h * +q('aligned-y').value / 100;
+  alignedContext.drawImage(rebuilt, left, top, right - left + 1, bottom - top + 1, x, y, width, height);
+  // 只读取文字所在范围的像素，不读整个选区
+  const bx = Math.max(0, Math.floor(x)), by = Math.max(0, Math.floor(y));
+  const bw = Math.min(rect.w, Math.ceil(x + width)) - bx, bh = Math.min(rect.h, Math.ceil(y + height)) - by;
+  const drawn = bw > 0 && bh > 0 ? alignedContext.getImageData(bx, by, bw, bh).data : null;
+  const visible = !!drawn && hasVisible(drawn);
+  if (q('auto-sample').checked) {
+    let colors = null;
+    if (visible) {
+      const original = ctx.getImageData(rect.x + bx, rect.y + by, bw, bh).data;
+      const extracted = out.getImageData(bx, by, bw, bh).data;
+      // 只在重建笔画和提取笔画重合的位置采原图颜色
+      for (let i = 3; i < drawn.length; i += 4) drawn[i] = drawn[i] ? extracted[i] : 0;
+      colors = sampleWatermarkGradient(original, drawn, bw, bh, q('gradient-direction').value === 'vertical');
+    }
+    if (colors) {
+      ['gradient-start', 'gradient-middle', 'gradient-end'].forEach((id, index) => q(id).value = colors[index]);
+      const vertical = q('gradient-direction').value === 'vertical';
+      const fill = alignedContext.createLinearGradient(x, y, vertical ? x : x + width, vertical ? y + height : y);
+      colors.forEach((color, index) => fill.addColorStop(index / 2, color));
+      alignedContext.save(); alignedContext.globalCompositeOperation = 'source-in'; alignedContext.fillStyle = fill; alignedContext.fillRect(0, 0, rect.w, rect.h); alignedContext.restore();
+      q('aligned-note').textContent = '已用对齐笔画与提取结果重合的位置采样，插值补齐整段文字颜色。有双影时调整字体、位置、宽高。采样含照片底色，非原始颜色还原。';
+    } else q('aligned-note').textContent = '没有足够的重合笔画可吸色，暂时保留手动颜色。请调整对齐位置或提取参数，不会猜测颜色。';
+  }
+  q('save-aligned').disabled = !visible;
+  if (overlay) {
+    // 重建预览就是将要导出的透明图层
+    rebuilt.width = rect.w; rebuilt.height = rect.h; rebuiltContext.drawImage(alignedOverlay, 0, 0);
+    q('rebuild-note').textContent = `${rect.w} × ${rect.h} px · 选区对齐补齐（重建），不含照片背景`;
+    q('save-rebuilt').disabled = !visible;
+  }
+}
+for (const id of ['aligned-x', 'aligned-y', 'aligned-width', 'aligned-height']) q(id).addEventListener('input', () => { q(id + '-value').textContent = q(id).value + '%'; renderRebuilt(); });
+q('overlay-enabled').onchange = renderRebuilt;
+q('auto-sample').onchange = renderRebuilt;
+q('fit').onclick = () => {
+  if (!q('rebuild-text').value.trim()) { status('请先输入准确的文字，再对齐原水印。'); q('rebuild-text').focus(); return; }
+  for (const [id, value] of [['aligned-x', 0], ['aligned-y', 0], ['aligned-width', 90], ['aligned-height', 70]]) { q(id).value = value; q(id + '-value').textContent = value + '%'; }
+  q('overlay-enabled').checked = true; q('auto-sample').checked = true; q('rebuild-gradient').checked = true; render();
+  status('已将文字放入当前选区。调整字体和宽高消除双影，可取消叠加对比原图。');
+};
+q('save-aligned').onclick = () => {
+  renderRebuilt(); if (q('save-aligned').disabled) return;
+  downloadPng(alignedOverlay, baseName + '-对齐补齐-重建.png', '已下载选区大小的透明水印，文件标注为对齐补齐重建，不包含原照片。', '导出失败，请缩小选区后重试。');
+};
+for (const id of ['rebuild-text', 'rebuild-font', 'rebuild-bold', 'rebuild-italic', 'rebuild-size', 'rebuild-opacity', 'rebuild-color', 'rebuild-gradient', 'gradient-direction', 'gradient-start', 'gradient-middle', 'gradient-end']) q(id).addEventListener('input', () => {
+  if (['gradient-start', 'gradient-middle', 'gradient-end', 'rebuild-gradient', 'rebuild-color'].includes(id)) { q('auto-sample').checked = false; q('aligned-note').textContent = '已使用手动颜色。重新勾选自动匹配可继续从原水印吸色。'; }
+  renderRebuilt();
+});
+q('sample-gradient').onclick = () => {
+  render();
+  const original = ctx.getImageData(rect.x, rect.y, rect.w, rect.h).data;
+  const mask = out.getImageData(0, 0, result.width, result.height).data;
+  const colors = sampleWatermarkGradient(original, mask, rect.w, rect.h, q('gradient-direction').value === 'vertical');
+  if (!colors) { q('gradient-note').textContent = '选区中没有足够的水印像素。请调整提取参数、勾选需要的类别，或手动设置渐变颜色。'; return; }
+  ['gradient-start', 'gradient-middle', 'gradient-end'].forEach((id, i) => q(id).value = colors[i]);
+  q('rebuild-gradient').checked = true; renderRebuilt();
+  q('gradient-note').textContent = '已从当前保留的水印像素采样三段渐变（近似）。照片底色与原始透明度无法从单张图完全分开；请对照原图修正。';
+};
+q('save-rebuilt').onclick = () => {
+  renderRebuilt(); if (q('save-rebuilt').disabled) return;
+  downloadPng(rebuilt, baseName + '-描字重建-非提取.png', '已生成描字重建 PNG，文件名已标注非提取。', '重建导出失败，请缩短文字后重试。');
+};
+
+demo();
+})();
 </script>
 </body>
 </html>
