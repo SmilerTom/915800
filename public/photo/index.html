@@ -93,6 +93,7 @@
   .tint input[type=color]{width:32px;height:26px;padding:2px;flex:none}
   #p-swap .tint .btn{flex:none;padding:3px 7px}
   .tint [hidden]{display:none}
+  #tint-fix:not([hidden]){display:flex;flex-direction:column;gap:4px}
   #p-swap summary{font-size:12px;color:var(--muted);cursor:pointer}
   #p-swap .msg{min-height:20px}
   #p-swap .err{min-height:0}
@@ -271,11 +272,20 @@
         <input type="color" id="tint-bg-c" value="#438edb" aria-label="背景颜色" hidden><button type="button" class="btn ghost" id="tint-bg-p" title="点一下图片取颜色" hidden>吸管</button></div>
       <div class="tint"><label>衣服 <select id="tint-cl"><option value="keep">不修改</option><option value="ref">参考原头像</option><option value="custom">自定义颜色</option></select></label>
         <input type="color" id="tint-cl-c" value="#1f2a44" aria-label="衣服颜色" hidden><button type="button" class="btn ghost" id="tint-cl-p" title="点一下图片取颜色" hidden>吸管</button></div>
+      <div id="tint-fix" hidden>
+      <label title="−：衣服往回收，露出更多皮肤；＋：衣服往外扩，盖住衣领上没换到的边">衣领边缘 <span id="tint-edge-v">0</span><input type="range" id="tint-edge" min="-100" max="100" step="5" value="0"></label>
+      <label title="衣领和脖子交界处的过渡，锯齿明显时调大">边缘柔和 <span id="tint-soft-v">0</span><input type="range" id="tint-soft" min="0" max="100" step="5" value="0"></label>
+      <label title="多接近主色才算衣服：衣领、袖口颜色不同没换到时调大；不该变的地方变色时调小">颜色范围 <span id="tint-tol-v">100</span><input type="range" id="tint-tol" min="30" max="300" step="5" value="100"></label>
+      <label title="衣领、褶皱和衣身的深浅差别；衣领比衣身深或浅时调小，0 为一样深">明暗差 <span id="tint-lum-v">100</span><input type="range" id="tint-lum" min="0" max="150" step="5" value="100"></label>
+      <div class="btns"><button type="button" class="btn ghost" id="tint-reset">恢复默认参数</button></div>
+      </div>
       <label class="row"><input type="checkbox" id="tint-box" checked disabled>只改范围框内</label>
       <label class="row"><input type="checkbox" id="tint-body" checked disabled>保留原头像的身体</label>
       <details><summary>操作说明</summary>
       <p class="hint"><b>参考原头像</b>：背景沿用底图里原头像的背景，并把露出来的旧头像补掉；衣服改成原头像衣服的颜色。没上传新头像时，这一项不起作用。</p>
-      <p class="hint">证件照请先在照片四周拖一个<b>范围框</b>，否则会改整张图。新头像只用头部、身体用底图的（如正装照），请勾选“保留原头像的身体”。衣服只换主色，衬衫、领带等差别大的颜色不变。首次识别衣服需下载约 26MB 组件，之后从缓存读取；图片不上传。</p></details>
+      <p class="hint">证件照请先在照片四周拖一个<b>范围框</b>，否则会改整张图。新头像只用头部、身体用底图的（如正装照），请勾选“保留原头像的身体”。衣服只换主色，衬衫、领带等差别大的颜色不变。</p>
+      <p class="hint"><b>衣领没换干净</b>：交界处有残留的边，把“衣领边缘”往右调；染到脖子上了就往左调。整条衣领或袖口没变色，把“颜色范围”调大。衣领比衣身深或浅，把“明暗差”调小。边上有锯齿，把“边缘柔和”调大。</p>
+      <p class="hint">首次识别衣服需下载约 26MB 组件，之后从缓存读取；图片不上传。</p></details>
       </fieldset>
       <fieldset><legend class="hint">头像调色</legend>
       <label>亮度 <input type="range" id="swap-bri" min="50" max="150" value="100"></label>
@@ -787,7 +797,7 @@ async function personParts(src, statusEl) {
   const up = f => { const t = mkCanvas(w, h), tx = t.getContext('2d'), id = tx.createImageData(w, h); for (let i = 0; i < w * h; i++) id.data[i*4+3] = clamp(f(i, i / w | 0), 0, 1) * 255; tx.putImageData(id, 0, 0);
     const o = mkCanvas(W, H), ox = o.getContext('2d'); ox.imageSmoothingQuality = 'high'; ox.drawImage(t, b.x, b.y, b.w, b.h); return o; };
   const of = (i, v) => v / (1.02 - m[0][i]); // 只在人身上各部分之间比较，轮廓边上不会因为混了背景而变弱
-  return { cloth: up(i => (of(i, m[4][i]) * 1.6 - .3) * clamp((1 - m[0][i]) * 6, 0, 1)), body: up((i, y) => y > chin ? 1 : Math.max(neck(i, y), of(i, m[2][i] + m[4][i]) * 1.6 - .3)) }; // body：去掉旧头时留下的部分（下巴以下，加上两侧的衣服）
+  return { cell: Math.max(b.w, b.h) / 256, cloth: up(i => (of(i, m[4][i]) * 1.6 - .3) * clamp((1 - m[0][i]) * 6, 0, 1)), body: up((i, y) => y > chin ? 1 : Math.max(neck(i, y), of(i, m[2][i] + m[4][i]) * 1.6 - .3)) }; // body：去掉旧头时留下的部分（下巴以下，加上两侧的衣服）
 }
 // 衣服主色：亮度、色度直方图里最多的一格，再取附近像素的平均。返回 [亮度, Cb, Cr]；衣服太少时返回 null
 function clothColor(d, mask) {
@@ -799,17 +809,64 @@ function clothColor(d, mask) {
   return best;
 }
 const yuvOf = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), y = .299 * r + .587 * g + .114 * b; return [y, (b - y) * .564, (r - y) * .713]; };
-// 给衣服换主色，保留褶皱明暗；颜色和主色差别大的地方（衬衫、领带、徽章）不动
-function recolorCloth(d, mask, from, to) {
-  const [Y0, U0, V0] = from, [Y1, U1, V1] = to, g = clamp((Y1 + 12) / (Y0 + 12), .35, 1.5);
+// 把选中的像素向外铺开成局部平均色，返回 RGBA（A = 附近有没有选中的像素）
+function spreadColor(W, H, R, put, levels = [4, 1.5]) {
+  const c = mkCanvas(W, H), cx = c.getContext('2d'), id = cx.createImageData(W, H), o = mkCanvas(W, H), ox = o.getContext('2d', { willReadFrequently: true }); put(id.data); cx.putImageData(id, 0, 0); ox.imageSmoothingQuality = 'high';
+  for (const v of levels) { const k = v * R, t = mkCanvas(W / k, H / k), tx = t.getContext('2d'); tx.imageSmoothingQuality = 'high'; tx.drawImage(c, 0, 0, t.width, t.height); ox.drawImage(t, 0, 0, W, H); } // 先粗后细，细的盖在上面
+  return ox.getImageData(0, 0, W, H).data;
+}
+// 大图上的平滑：半径大时先缩小再模糊，结果一样但快得多
+function smoothField(A, W, H, r) {
+  const f = Math.max(1, r / 3 | 0); if (f < 2) return boxBlur(A, W, H, r);
+  const w = Math.ceil(W / f), h = Math.ceil(H / f), s = new Float32Array(w * h), n = new Float32Array(w * h), o = new Float32Array(W * H);
+  for (let y = 0, i = 0; y < H; y++) { const j = (y / f | 0) * w; for (let x = 0; x < W; x++, i++) { const k = j + (x / f | 0); s[k] += A[i]; n[k]++; } }
+  for (let k = 0; k < s.length; k++) s[k] /= n[k]; const b = boxBlur(s, w, h, Math.max(1, Math.round(r / f)));
+  for (let y = 0, i = 0; y < H; y++) { const v = clamp((y + .5) / f - .5, 0, h - 1), Y = v | 0, q = v - Y, r0 = Y * w, r1 = Math.min(h - 1, Y + 1) * w;
+    for (let x = 0; x < W; x++, i++) { const u = clamp((x + .5) / f - .5, 0, w - 1), X = u | 0, p = u - X, X1 = Math.min(w - 1, X + 1); o[i] = (b[r0+X] * (1 - p) + b[r0+X1] * p) * (1 - q) + (b[r1+X] * (1 - p) + b[r1+X1] * p) * q; } }
+  return o;
+}
+// 给衣服换主色，保留褶皱明暗；颜色和主色差别大的地方（衬衫、领带、徽章）不动。
+// 衣领、肩线这些交界处的像素是“衣服 + 旁边的皮肤或背景”混出来的：先按两边的局部颜色算出衣服占多少，只换衣服那一份，不留旧颜色的边。
+// cell：分割模型一格合多少像素（决定交界带多宽）；edge −1～1 收放边缘，soft 0～1 过渡宽度，tol 颜色范围
+function recolorCloth(d, mask, W, H, from, to, cell, { edge = 0, soft = 0, tol = 1, lum = 1 } = {}) {
+  const [Y0, U0, V0] = from, [Y1, U1, V1] = to, g = clamp((Y1 + 12) / (Y0 + 12), .35, 1.5), N = W * H, R = Math.max(2, Math.ceil(cell * 2));
+  let x0 = W, y0 = H, x1 = -1, y1 = -1; for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) if (mask[i] > 2) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; }
+  if (x1 < 0) return; x0 = Math.max(0, x0 - 6 * R); y0 = Math.max(0, y0 - 6 * R); const w0 = Math.min(W, x1 + 1 + 6 * R) - x0, h0 = Math.min(H, y1 + 1 + 6 * R) - y0;
+  if (w0 * h0 < N * .9) { const e = new Uint8ClampedArray(w0 * h0 * 4), n = new Uint8ClampedArray(w0 * h0); // 只处理衣服所在的矩形，大图快很多
+    for (let y = 0; y < h0; y++) { const j = (y + y0) * W + x0; e.set(d.subarray(j * 4, (j + w0) * 4), y * w0 * 4); n.set(mask.subarray(j, j + w0), y * w0); }
+    recolorCloth(e, n, w0, h0, from, to, cell, { edge, soft, tol, lum }); for (let y = 0; y < h0; y++) d.set(e.subarray(y * w0 * 4, (y + 1) * w0 * 4), ((y + y0) * W + x0) * 4); return; }
   const C0 = Math.hypot(U0, V0) || 1, hu = U0 / C0, hv = V0 / C0, sat = clamp((C0 - 10) / 15, 0, 1); // 主色越鲜艳，越按色相来认
-  for (let i = 0, o = 0; i < mask.length; i++, o += 4) { if (mask[i] < 4) continue;
-    const r = d[o], gg = d[o+1], b = d[o+2], y = .299 * r + .587 * gg + .114 * b, u = (b - y) * .564, v = (r - y) * .713, q = clamp((y + 12) / (Y0 + 12), .2, 1.4); // 阴影里颜色也会变淡，按亮度换算后再比较
+  const gate = (r, gg, b) => { const y = .299 * r + .587 * gg + .114 * b, u = (b - y) * .564, v = (r - y) * .713, q = clamp((y + 12) / (Y0 + 12), .2, 1.4); // 阴影里颜色也会变淡，按亮度换算后再比较
     const rel = (u * hu + v * hv) / (C0 * q), hue = Math.hypot((u * hv - v * hu) / 26, rel < 1 ? (1 - rel) * 1.7 : (rel - 1) * .4), abs = Math.hypot(u - U0 * q, v - V0 * q) / 30;
-    const e = Math.hypot((y - Y0) / (y > Y0 ? 62 : 110), hue * sat + abs * (1 - sat)), w = mask[i] / 255 * clamp((1.6 - e) / .6, 0, 1); if (w <= 0) continue;
-    const ny = Y1 + (y - Y0) * g, f = clamp((ny + 12) / (Y1 + 12), .3, 1.3), nu = U1 * f + (u - U0 * q) * .15, nv = V1 * f + (v - V0 * q) * .15;
-    const nr = ny + nv / .713, nb = ny + nu / .564, ng = (ny - .299 * nr - .114 * nb) / .587;
-    d[o] = r + (nr - r) * w; d[o+1] = gg + (ng - gg) * w; d[o+2] = b + (nb - b) * w; }
+    return clamp((1.6 - Math.hypot((y - Y0) / (y > Y0 ? 62 : 110), hue * sat + abs * (1 - sat)) / tol) / .6, 0, 1); };
+  const cap = (250 - Y1) * .5 + 8, M = [0, 0, 0], map = (r, gg, b, yl) => { const y = .299 * r + .587 * gg + .114 * b, q = clamp((y + 12) / (Y0 + 12), .2, 1.4); // yl：这一带衣服的平均亮度
+    let dy = (y - Y0) * lum * g; if (lum < 1) dy += clamp(y - yl, -10, 10) * (1 - lum) * .6 * g; if (dy > 0) dy = cap * (1 - Math.exp(-dy / cap)); // 明暗差调小时只压平整块的深浅，保留布料纹理；亮部缓缓收住，不过曝
+    const ny = Y1 + dy, f = clamp((ny + 12) / (Y1 + 12), .3, 1.3), nu = U1 * f + clamp((b - y) * .564 - U0 * q, -60, 60) * .15, nv = V1 * f + clamp((r - y) * .713 - V0 * q, -60, 60) * .15; M[0] = ny + nv / .713; M[2] = ny + nu / .564; M[1] = (ny - .299 * M[0] - .114 * M[2]) / .587; };
+  const yK = o => K[o+3] > 20 ? .299 * K[o] + .587 * K[o+1] + .114 * K[o+2] : Y0;
+  const G = new Uint8ClampedArray(N); for (let i = 0, o = 0; i < N; i++, o += 4) G[i] = gate(d[o], d[o+1], d[o+2]) * 255;
+  const near = spreadColor(W, H, R, t => { for (let i = 0; i < N; i++) t[i*4+3] = mask[i]; }); // 蒙版向两侧铺开：0 远离衣服，255 衣服深处，中间是交界带
+  const F = tol >= 3 ? near : spreadColor(W, H, R, t => { for (let i = 0; i < N; i++) t[i*4+3] = mask[i] * G[i] / 255; });
+  const K = spreadColor(W, H, R, t => { for (let i = 0, o = 0; i < N; i++, o += 4) if (mask[i] > 225 && G[i] > 180 && d[o+3] > 240) { t[o] = d[o]; t[o+1] = d[o+1]; t[o+2] = d[o+2]; t[o+3] = 255; } }, [12, 4, 1.5]);
+  const S = spreadColor(W, H, R, t => { for (let i = 0, o = 0; i < N; i++, o += 4) if (mask[i] < 30 && near[o+3] && (G[i] < 128 || near[o+3] < 40) && d[o+3] > 240) { t[o] = d[o]; t[o+1] = d[o+1]; t[o+2] = d[o+2]; t[o+3] = 255; } }, [12, 4, 1.5]);
+  const T0 = new Float32Array(N), P = new Uint8ClampedArray(N), Q = new Uint8ClampedArray(N); let T1 = T0; // P 按颜色算出的皮肤（或背景）份额，T0 去掉阴影影响后的，T1 调整后的，Q 用交界算法的程度
+  for (let i = 0, o = 0; i < N; i++, o += 4) { const n = near[o+3] / 255; if (d[o+3] < 250) continue; /* 抠图的外轮廓不是衣领，不收放 */ if (n >= .99 || n < .01 || K[o+3] < 20 || S[o+3] < 20) { T0[i] = n > .5 ? 0 : 1; continue; }
+    const a = S[o] - K[o], b = S[o+1] - K[o+1], c = S[o+2] - K[o+2], D = a * a + b * b + c * c, p = d[o] - K[o], q = d[o+1] - K[o+1], r = d[o+2] - K[o+2], raw = (p * a + q * b + r * c) / (D || 1);
+    let t = clamp(raw, 0, 1); P[i] = t * 255; const off = Math.hypot(p - t * a, q - t * b, r - t * c); if (t > .5) t = Math.min(1, .5 + (t - .5) * 1.6); // 只比旁边暗一点的是皮肤上的阴影，不算衣服
+    T0[i] = 1 - (1 - t) * clamp(n / .03, 0, 1); Q[i] = 255 * clamp((Math.sqrt(D) - 15) / 30, 0, 1) * clamp((Math.sqrt(D) * .5 + 60 - off) / 50, 0, 1) * clamp((.99 - n) / .07, 0, 1) * clamp((F[o+3] / near[o+3] - .3) / .3, 0, 1); } // 最后一项：紧挨着的衣领颜色不同、没被选中时，不当成衣服边缘
+  // 把真实边缘模糊成一条缓坡 B：离边缘远的阴影不算衣服；换个高度切，边缘就平滑地外扩或内收。滑块在 0 时也略微外扩（约 1 像素），盖住残留的旧颜色
+  const e1 = edge + .12, B = smoothField(T0, W, H, R), cut = .5 + e1 * .32, mix = Math.min(1, Math.abs(e1) * 6); T1 = new Float32Array(N);
+  for (let i = 0; i < N; i++) { if (T0[i] < 1) T0[i] = 1 - (1 - T0[i]) * clamp((.97 - B[i]) / .12, 0, 1);
+    const t = clamp((B[i] - cut) * R / .8 + .5, 0, 1); T1[i] = T0[i] + ((e1 > 0 ? Math.min(T0[i], t) : Math.max(T0[i], t)) - T0[i]) * mix; }
+  if (soft) T1 = smoothField(T1, W, H, Math.max(1, Math.round(soft * R * .6)));
+  for (let i = 0, o = 0; i < N; i++, o += 4) { const q = Q[i] / 255, w = clamp((mask[i] / 255 - .4) * 2, 0, 1) * G[i] / 255; if (!q && w < .01) continue;
+    const r = d[o], gg = d[o+1], b = d[o+2]; let o0 = r, o1 = gg, o2 = b;
+    if (q < 1 && w) { map(r, gg, b, yK(o)); o0 += (M[0] - r) * w; o1 += (M[1] - gg) * w; o2 += (M[2] - b) * w;
+      if (d[o+3] < 250 && K[o+3] > 20) { const e = (250 - d[o+3]) / 250 * mask[i] / 255; map(K[o], K[o+1], K[o+2], yK(o)); o0 += (M[0] - o0) * e; o1 += (M[1] - o1) * e; o2 += (M[2] - o2) * e; } } // 抠图的半透明边：混进了旧背景，用旁边衣服的颜色
+    // s：外扩时去掉皮肤色、内收时补上皮肤色
+    if (q) { const t0 = T0[i], t1 = T1[i], pr = P[i] / 255, s = e1 < 0 ? (1 - pr) * t1 * mix * clamp((.97 - B[i]) / .12, 0, 1) : t0 ? -pr * (1 - t1 / t0) : 0, k = 1 - t1; map(K[o], K[o+1], K[o+2], yK(o));
+      const y0 = r + s * (S[o] - K[o]) + k * (M[0] - K[o]), y1 = gg + s * (S[o+1] - K[o+1]) + k * (M[1] - K[o+1]), y2 = b + s * (S[o+2] - K[o+2]) + k * (M[2] - K[o+2]);
+      o0 += (y0 - o0) * q; o1 += (y1 - o1) * q; o2 += (y2 - o2) * q; }
+    d[o] = o0; d[o+1] = o1; d[o+2] = o2; }
 }
 // 由周围已知的背景平滑地补出人物挡住的部分（逐级缩小再放大）。c：RGB，w：已知程度 0–1
 function fillHoles(c, w, W, H) {
@@ -827,7 +884,7 @@ function tintOpts() {
   const bg = $('tint-bg').value, cl = $('tint-cl').value, head = !!sw.head, W = sw.base.width, H = sw.base.height, g = $('tint-box').checked && sw.region;
   const x = g ? clamp(Math.round(g.cx - g.rx), 0, W) : 0, y = g ? clamp(Math.round(g.cy - g.ry), 0, H) : 0, r = { x, y, w: g ? clamp(Math.round(g.cx + g.rx), 0, W) - x : W, h: g ? clamp(Math.round(g.cy + g.ry), 0, H) - y : H };
   const ok = r.w > 8 && r.h > 8, bgOn = ok && bg !== 'keep' && (bg !== 'ref' || head), keep = !head || $('tint-body').checked, clBase = ok && cl === 'custom' && (keep || !bgOn), clRef = ok && cl === 'ref' && head;
-  return { r, head, keep, bgOn, clBase, clRef, bgCol: bg === 'ref' ? null : bg === 'custom' ? $('tint-bg-c').value : bg, clCol: cl === 'custom' ? $('tint-cl-c').value : null,
+  return { r, head, keep, bgOn, clBase, clRef, bgCol: bg === 'ref' ? null : bg === 'custom' ? $('tint-bg-c').value : bg, clCol: cl === 'custom' ? $('tint-cl-c').value : null, fix: { edge: $('tint-edge').value / 100, soft: $('tint-soft').value / 100, tol: $('tint-tol').value / 100, lum: $('tint-lum').value / 100 },
     needA: bgOn && (keep || bg === 'ref'), needP: bgOn && head && keep || clBase || clRef, needH: head && cl !== 'keep' };
 }
 function tintArea(r) { // 底图上这块范围的识别结果；底图或范围变了就重新识别
@@ -864,11 +921,11 @@ function tintedBase() {
   const src = editedBase(); if ($('tint-bg').value === 'keep' && $('tint-cl').value === 'keep') return src;
   const o = tintOpts(); if (!o.bgOn && !o.clBase) return src;
   const A = tintArea(o.r), miss = tintMiss(o, A); if (miss === 'A' || miss === 'P') return src;
-  const key = [o.bgOn, o.bgCol, o.head, o.keep, o.clBase && o.clCol].join(), T = sw.tint; if (T && T.src === src && T.A === A && T.key === key) return T.c;
+  const key = [o.bgOn, o.bgCol, o.head, o.keep, o.clBase && o.clCol + Object.values(o.fix)].join(), T = sw.tint; if (T && T.src === src && T.A === A && T.key === key) return T.c;
   const c = mkCanvas(src.width, src.height), cx = c.getContext('2d', { willReadFrequently: true }); cx.drawImage(src, 0, 0); sw.tint = { src, A, key, c };
   if (o.bgOn && !o.needA) { cx.fillStyle = o.bgCol; cx.fillRect(A.x, A.y, A.w, A.h); return c; } // 旧头像整个换掉、背景用纯色：不需要识别
   const id = cx.getImageData(A.x, A.y, A.w, A.h), d = id.data, orig = o.bgOn ? d.slice() : null;
-  if (o.clBase && A.cloth) recolorCloth(d, A.m ||= alphaOf(A.parts.cloth), A.cloth, yuvOf(o.clCol));
+  if (o.clBase && A.cloth) recolorCloth(d, A.m ||= alphaOf(A.parts.cloth), A.w, A.h, A.cloth, yuvOf(o.clCol), A.parts.cell, o.fix);
   if (o.bgOn) { // 人物边缘先减去旧背景的颜色，再叠到新背景上，不留旧底色的边
     const t = o.bgCol && [1, 3, 5].map(i => parseInt(o.bgCol.slice(i, i + 2), 16)), body = o.head && o.keep ? A.b ||= alphaOf(A.parts.body) : null;
     for (let i = 0, p = 0; i < A.alpha.length; i++, p += 4) { const a = A.alpha[i] / 255, k = !o.keep ? 0 : body ? body[i] / 255 : 1, n = A.near[i] / 255, q = 1 - a * k;
@@ -880,15 +937,19 @@ function tintHead(lx, cb, W, H) {
   const o = sw.base && tintOpts(); if (!o || !o.needH || sw.headParts?.head !== sw.head) return;
   const to = o.clCol ? yuvOf(o.clCol) : o.clRef && sw.area?.cloth; if (!to) return;
   const t = mkCanvas(W, H); t.getContext('2d').drawImage(sw.headParts.cloth, -cb.x0, 0); const mask = alphaOf(t), id = lx.getImageData(0, 0, W, H), from = clothColor(id.data, mask); if (!from) return;
-  recolorCloth(id.data, mask, from, to); lx.putImageData(id, 0, 0);
+  recolorCloth(id.data, mask, W, H, from, to, sw.headParts.cell, o.fix); lx.putImageData(id, 0, 0);
 }
 function tintUi() {
   ['bg', 'cl'].forEach(k => { const on = $('tint-' + k).value === 'custom'; $(`tint-${k}-c`).hidden = $(`tint-${k}-p`).hidden = !on; });
+  $('tint-fix').hidden = $('tint-cl').value === 'keep'; ['edge', 'soft', 'tol', 'lum'].forEach(k => $(`tint-${k}-v`).textContent = (k === 'edge' && $('tint-edge').value > 0 ? '+' : '') + $('tint-' + k).value);
   $('tint-box').disabled = !sw.region; $('tint-body').disabled = !sw.head || $('tint-bg').value === 'keep';
   if (tintAuto) $('tint-body').checked = !(sw.region && $('tint-box').checked);
 }
-['tint-bg', 'tint-cl', 'tint-bg-c', 'tint-cl-c', 'tint-box', 'tint-body'].forEach(id => $(id).addEventListener('input', () => {
-  if (id === 'tint-body') tintAuto = false; sw.layer = null; $('swap-err').textContent = ''; tintUi(); if (sw.base) scheduleRender(); }));
+let tintT = 0; // 大图重算要一两秒：拖滑块、选颜色时停手后再算
+['tint-bg', 'tint-cl', 'tint-bg-c', 'tint-cl-c', 'tint-box', 'tint-body', 'tint-edge', 'tint-soft', 'tint-tol', 'tint-lum'].forEach(id => $(id).addEventListener('input', () => {
+  if (id === 'tint-body') tintAuto = false; sw.layer = null; $('swap-err').textContent = ''; tintUi(); if (!sw.base) return;
+  clearTimeout(tintT); if (sw.base.width * sw.base.height < 3e6) scheduleRender(); else tintT = setTimeout(scheduleRender, 200); }));
+$('tint-reset').onclick = () => { $('tint-edge').value = $('tint-soft').value = 0; $('tint-tol').value = $('tint-lum').value = 100; $('tint-tol').dispatchEvent(new Event('input')); };
 
 // ---------- 头像替换：修图（文字清晰化 / 擦除原字 / 添加文字 / 水印），可撤销 ----------
 // sw.items 按添加顺序保存编辑项：sharp（清晰化框）、cover（擦除框）直接改底图像素，结果缓存在 sw.baseEd；
