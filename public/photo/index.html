@@ -16,6 +16,7 @@
 <style>
   :root{--bg:#f5f6f8;--card:#fff;--line:#e3e5ea;--text:#1d2129;--muted:#6b7280;--pri:#2563eb;--pri-d:#1d4ed8}
   *{box-sizing:border-box}
+  html{scrollbar-gutter:stable} /* 滚动条出现时页面宽度不变，预览图不用重新量 */
   body{margin:0;font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text)}
   header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 20px}
   header h1{margin:0;font-size:18px}
@@ -54,18 +55,50 @@
   @media (prefers-reduced-motion:reduce){.busy,.reveal{animation:none}.busy .spin{animation-duration:2.4s}}
   /* 头像替换：修图工具栏 + 工具选项栏（类似 PS） */
   .work{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .topbar{grid-column:1/-1;min-width:0;display:flex;flex-direction:column;gap:6px;background:var(--card)}
   .tools{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-  .tools button{border:1px solid var(--line);background:var(--card);color:var(--text);padding:6px 12px;border-radius:6px;cursor:pointer;font:inherit}
-  .tools button[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}
+  .tools button,.tools .drop.mini{--h:28px;height:var(--h);display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--card);color:var(--text);padding:0 9px;border-radius:6px;cursor:pointer;font:inherit;font-size:13px;line-height:1;white-space:nowrap}
+  .tools .drop.mini{border-style:dashed;border-color:#9aa3b2}
+  .tools .drop.mini.over{border-color:var(--pri);background:#eef3ff}
+  .tools button[aria-pressed=true],.tools button.go{background:var(--pri);border-color:var(--pri);color:#fff}
   .tools button:disabled{opacity:.45;cursor:not-allowed}
   .tools .sep{flex:1}
-  .opts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:#f9fafb;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .tools .bar{width:1px;height:18px;background:var(--line);margin:0 4px}
+  .tools .view{flex-direction:row;align-items:center;gap:6px;color:var(--text)}
+  .tools .view input{width:80px}
+  #swap-view-fit{min-width:52px;justify-content:center;font-variant-numeric:tabular-nums}
+  .opts{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;background:#f9fafb;border:1px solid var(--line);border-radius:8px;padding:5px 10px}
   .opts[hidden]{display:none}
   .opts label{flex-direction:row;align-items:center;gap:6px;color:var(--text)}
-  .opts input[type=range]{width:100px}
-  .opts input[type=number]{width:64px}
-  .opts textarea{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px;min-width:180px;resize:vertical;color:var(--text)}
-  .opts .btn{padding:6px 10px}
+  .opts input[type=range]{width:80px}
+  .opts input[type=number]{width:58px}
+  #tx-font{max-width:96px}
+  .opts input:not([type=range]),.opts select{padding:2px 6px}
+  .opts input[type=color]{width:34px;height:26px;padding:2px}
+  .opts textarea{font:inherit;padding:2px 6px;border:1px solid var(--line);border-radius:6px;width:140px;height:27px;min-height:27px;resize:both;color:var(--text)}
+  .opts .btn{padding:3px 9px;font-size:13px}
+  /* 说明平时只占一行，点“说明”展开全文 */
+  .opts>.hint{order:9;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar.help .opts>.hint{white-space:normal}
+  #p-swap{gap:10px 16px;padding-top:10px}
+  #p-swap .side{gap:8px}
+  #p-swap .side fieldset{border:1px solid var(--line);border-radius:6px;padding:2px 8px 6px;margin:0;min-width:0;display:flex;flex-direction:column;gap:4px}
+  #p-swap .side label{flex-direction:row;align-items:center;gap:6px}
+  #p-swap .side input[type=range]{width:150px;margin:2px 0 2px auto}
+  #p-swap .side .btns{display:flex;gap:4px}
+  #p-swap .side .btn{padding:3px 8px;font-size:13px;flex:1 0 auto}
+  #p-swap summary{font-size:12px;color:var(--muted);cursor:pointer}
+  #p-swap .msg{min-height:20px}
+  #p-swap .err{min-height:0}
+  #swap-stage{scrollbar-gutter:stable}
+  #swap-stage:has(.empty){cursor:pointer}
+  @media (min-width:761px){ /* 顶部工具栏固定；左栏和预览区各自滚动，调参数时预览图一直看得见 */
+    .topbar{position:sticky;top:0;z-index:5;margin:-10px -16px 0;padding:10px 16px 8px;border-bottom:1px solid var(--line);border-radius:0 8px 0 0}
+    #swap-stage,#p-swap .side{max-height:max(360px,calc(100vh - var(--bar,110px) - 52px))} /* --bar：工具栏实际高度，滚到底时预览图不被它盖住 */
+    #p-swap .side{overflow:auto;scrollbar-width:thin;padding-right:4px}
+  }
+  @media (max-width:760px){#p-swap .side{order:3}.tools .sep,.tools .bar{display:none}} /* 窄屏：预览图紧跟工具栏，头像参数放到下面 */
+  @media (pointer:coarse){.tools button,.tools .drop.mini{--h:34px}.opts .btn{padding:6px 10px}}
   .opts .hint{flex-basis:100%}
   .opts [hidden]{display:none}
   .wm-presets{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -112,44 +145,13 @@
 
   <!-- 头像替换 -->
   <section class="panel" id="p-swap" role="tabpanel" aria-labelledby="t-swap" hidden>
-    <div class="side">
-      <div class="drop" role="button" tabindex="0" data-input="swap-base">① 底图（身体/正装/场景，或要改字、加水印的图）</div>
-      <input type="file" id="swap-base" accept="image/*" hidden>
-      <div class="drop" role="button" tabindex="0" data-input="swap-head">② 头像照片（自动抠出人物）</div>
-      <input type="file" id="swap-head" accept="image/*" hidden>
-      <fieldset style="border:1px solid var(--line);border-radius:6px;padding:8px;display:flex;flex-direction:column;gap:8px"><legend class="hint">头像位置与范围</legend>
-      <p class="hint"><b>拖动头像</b>移动；<b>在头像外拖一个方框</b>限定范围（Shift 为正方形），框外整齐裁掉。有了框之后：拖任意位置都是移动头像，拖框的<b>边或角</b>调整范围；要重画先点“清除范围框”。方向键微调位置，+/− 键缩放。</p>
-      <button class="btn ghost" id="swap-region-clear" disabled>清除范围框</button>
-      <label>视图缩放 <span id="swap-view-val">适应</span><input type="range" id="swap-view" min="25" max="400" value="100" step="25"></label>
-      <button class="btn ghost" id="swap-view-fit">适应窗口</button>
-      <p class="hint">视图缩放只影响预览，不影响导出；也可按住 ⌘/Ctrl 滚动滚轮缩放。</p>
-      </fieldset>
-      <label>头像缩放 <span id="swap-scale-val">100%</span><input type="range" id="swap-scale" min="20" max="400" value="100"></label>
-      <div style="display:flex;gap:6px"><button class="btn ghost" id="swap-zoom-out" aria-label="缩小头像" style="flex:1">−</button><button class="btn ghost" id="swap-zoom-in" aria-label="放大头像" style="flex:1">＋</button><button class="btn ghost" id="swap-zoom-fit" style="flex:2">适配大小</button></div>
-      <p class="hint">也可在预览图上滚动鼠标滚轮缩放头像（以鼠标处为中心），双击头像恢复适配大小。</p>
-      <label>旋转 <input type="range" id="swap-rot" min="-45" max="45" value="0"></label>
-      <fieldset style="border:1px solid var(--line);border-radius:6px;padding:8px;display:flex;flex-direction:column;gap:8px"><legend class="hint">头像裁剪（自动识别脸部，放大不再带出肩膀/背景）</legend>
-      <label>裁剪宽度（脸宽的 %）<input type="range" id="swap-cw" min="80" max="300" value="150"></label>
-      <label>下边缘（头高的 %，100=下巴）<input type="range" id="swap-cut" min="80" max="250" value="120"></label>
-      <label>边缘羽化 <input type="range" id="swap-feather" min="0" max="40" value="8"></label>
-      <label class="row"><input type="checkbox" id="swap-clip">不超出原头像轮廓（AI 识别底图人物）</label>
-      </fieldset>
-      <fieldset style="border:1px solid var(--line);border-radius:6px;padding:8px;display:flex;flex-direction:column;gap:8px"><legend class="hint">头像调色</legend>
-      <label>亮度 <input type="range" id="swap-bri" min="50" max="150" value="100"></label>
-      <label>对比度 <input type="range" id="swap-con" min="50" max="150" value="100"></label>
-      <label>饱和度 <input type="range" id="swap-sat" min="0" max="200" value="100"></label>
-      <button class="btn ghost" id="swap-match" disabled>自动匹配肤色</button></fieldset>
-      <fieldset style="border:1px solid var(--line);border-radius:6px;padding:8px;display:flex;flex-direction:column;gap:8px"><legend class="hint">整体调色</legend>
-      <label>亮度 <input type="range" id="swapall-bri" min="50" max="150" value="100"></label>
-      <label>对比度 <input type="range" id="swapall-con" min="50" max="150" value="100"></label>
-      <label>饱和度 <input type="range" id="swapall-sat" min="0" max="200" value="100"></label>
-      </fieldset>
-      <button class="btn" id="swap-dl" disabled>下载 PNG</button>
-      <p class="hint" id="swap-status" aria-live="polite"></p>
-      <p class="err" id="swap-err" role="alert"></p>
-    </div>
-    <div class="work">
+    <div class="topbar" id="swap-bar">
       <div class="tools" role="toolbar" aria-label="修图工具">
+        <div class="drop mini" role="button" tabindex="0" data-input="swap-base" title="身体、正装、场景照，或要改字、加水印的图；可点击，也可把图片拖上来">① 上传底图</div>
+        <input type="file" id="swap-base" accept="image/*" hidden>
+        <div class="drop mini" role="button" tabindex="0" data-input="swap-head" title="自动抠出人物；可点击，也可把图片拖上来">② 上传头像</div>
+        <input type="file" id="swap-head" accept="image/*" hidden>
+        <span class="bar" aria-hidden="true"></span>
         <button type="button" data-tool="crop" aria-pressed="false" title="裁剪、旋转底图，可按证件比例裁成圆角卡片（快捷键 C）">裁剪旋转</button>
         <button type="button" data-tool="head" aria-pressed="true" title="移动、缩放头像（快捷键 V）">头像</button>
         <button type="button" data-tool="sharp" aria-pressed="false" title="框选模糊的文字，让它变清晰（快捷键 S）">文字清晰化</button>
@@ -160,6 +162,11 @@
         <button type="button" id="ed-undo" disabled title="撤销（⌘/Ctrl+Z）">撤销</button>
         <button type="button" id="ed-redo" disabled title="重做（⇧⌘Z / Ctrl+Y）">重做</button>
         <button type="button" id="ed-del" disabled title="删除选中的框或文字（Delete）">删除选中</button>
+        <span class="bar" aria-hidden="true"></span>
+        <label class="view" title="只影响预览，不影响导出；也可按住 ⌘/Ctrl 滚动滚轮缩放">视图 <input type="range" id="swap-view" min="25" max="400" value="100" step="25"></label>
+        <button type="button" id="swap-view-fit" title="点一下恢复到适应窗口"><span id="swap-view-val">适应</span></button>
+        <button type="button" id="ed-help" aria-pressed="false" title="展开或收起当前工具的完整说明">说明</button>
+        <button type="button" class="go" id="swap-dl" disabled>下载 PNG</button>
       </div>
       <div class="opts" data-for="crop" hidden>
         <p class="hint">拖动方框选择要保留的部分：拖框内移动，拖边或角改大小，在框外拖重新画框。<b>在框的四个角外侧按住拖动</b>可以任意角度旋转（按住 Shift 每 15° 一档），也可以拖“旋转”滑块或直接输入角度；微调时在角度框里按 ↑↓ 每次 0.1°（Shift 每次 1°），或在图上按 [ ] 键。裁剪后默认带身份证圆角，“圆角”拉到 0 就是直角。选好后点<b>完成裁剪</b>（或按 Enter、双击框内），Esc 放弃这次修改；之后随时可以回来重新调整或还原。</p>
@@ -180,9 +187,9 @@
           </optgroup>
         </select></label>
         <button type="button" class="btn ghost" id="cr-flip" title="横版、竖版互换">横竖互换</button>
-        <button type="button" class="btn ghost" id="cr-left">↺ 左转 90°</button>
-        <button type="button" class="btn ghost" id="cr-right">↻ 右转 90°</button>
-        <label>旋转 / 拉直 <input type="range" id="cr-rot" min="-180" max="180" step="0.1" value="0"><input type="number" id="cr-rot-n" min="-180" max="180" step="0.1" value="0" aria-label="旋转角度（度）">°</label>
+        <button type="button" class="btn ghost" id="cr-left" aria-label="左转 90°" title="左转 90°">↺ 90°</button>
+        <button type="button" class="btn ghost" id="cr-right" aria-label="右转 90°" title="右转 90°">↻ 90°</button>
+        <label title="任意角度旋转、拉直">旋转 <input type="range" id="cr-rot" min="-180" max="180" step="0.1" value="0"><input type="number" id="cr-rot-n" min="-180" max="180" step="0.1" value="0" aria-label="旋转角度（度）">°</label>
         <label title="裁剪后默认是身份证圆角，拉到 0 是直角；导出的 PNG 四角透明">圆角 <input type="range" id="cr-round" min="0" max="25" step="0.1" value="0"></label>
         <span id="cr-size" class="cr-size"></span>
         <button type="button" class="btn ghost" id="cr-reset">还原</button>
@@ -219,7 +226,7 @@
         <label>旋转 <input type="range" id="tx-rot" min="-180" max="180" value="0"></label>
       </div>
       <div class="opts" data-for="wm" hidden>
-        <p class="hint">在图上拖动可以移动水印位置；改下面任意一项会自动打开水印。设好后点“保存为预设”，以后点一下预设就加上，再点一下去掉（预设保存在本机浏览器里）。</p>
+        <p class="hint"><b>拖四个角</b>或滚动滚轮缩放（也可按 +/−），<b>拖圆点</b>或角的外侧旋转（Shift 每 15° 一档，也可按 [ ] 或直接输入角度），拖其他地方移动位置；改下面任意一项会自动打开水印。设好后点“保存为预设”，以后点一下预设就加上，再点一下去掉（预设保存在本机浏览器里）。</p>
         <div class="wm-presets" id="wm-presets" aria-label="我的水印预设"></div>
         <label><input type="checkbox" id="wm-on">添加水印</label>
         <label>类型 <select id="wm-kind"><option value="text">文字</option><option value="image">图片 / Logo</option></select></label>
@@ -229,14 +236,44 @@
         <input type="file" id="wm-file" accept="image/*" hidden>
         <label data-wm="image" hidden><input type="checkbox" id="wm-knock" checked>去掉白底</label>
         <label>样式 <select id="wm-mode"><option value="tile">斜向平铺</option><option value="single">单个</option></select></label>
-        <label>大小 <input type="range" id="wm-size" min="1" max="20" value="5"></label>
+        <label>大小 <input type="range" id="wm-size" min="1" max="60" step="0.1" value="5"></label>
         <label>间距 <input type="range" id="wm-gap" min="20" max="400" value="150"></label>
         <label>不透明度 <input type="range" id="wm-op" min="5" max="100" value="35"></label>
-        <label>角度 <input type="range" id="wm-rot" min="-90" max="90" value="30"></label>
+        <label>角度 <input type="range" id="wm-rot" min="-180" max="180" step="0.1" value="30"><input type="number" id="wm-rot-n" min="-180" max="180" value="30" aria-label="水印角度（度）">°</label>
         <label data-wm="text">颜色 <input type="color" id="wm-color" value="#888888"></label>
         <button type="button" class="btn ghost" id="wm-save">保存为预设</button>
       </div>
-      <div class="stage" id="swap-stage" style="justify-content:safe center"><span class="empty">预览区</span></div>
+    </div>
+    <div class="side">
+      <div class="msg"><p class="hint" id="swap-status" aria-live="polite"></p><p class="err" id="swap-err" role="alert"></p></div>
+      <fieldset><legend class="hint">头像位置与范围</legend>
+      <label>缩放 <span id="swap-scale-val">100%</span><input type="range" id="swap-scale" min="20" max="400" value="100"></label>
+      <label>旋转 <input type="range" id="swap-rot" min="-45" max="45" value="0"></label>
+      <div class="btns"><button class="btn ghost" id="swap-zoom-out" aria-label="缩小头像">−</button><button class="btn ghost" id="swap-zoom-in" aria-label="放大头像">＋</button><button class="btn ghost" id="swap-zoom-fit">适配大小</button><button class="btn ghost" id="swap-region-clear" disabled>清除范围框</button></div>
+      <details><summary>操作说明</summary>
+      <p class="hint"><b>拖动头像</b>移动；<b>在头像外拖一个方框</b>限定范围（Shift 为正方形），框外整齐裁掉。有了框之后：拖任意位置都是移动头像，拖框的<b>边或角</b>调整范围；要重画先点“清除范围框”。方向键微调位置，+/− 键缩放。</p>
+      <p class="hint">也可在预览图上滚动鼠标滚轮缩放头像（以鼠标处为中心），双击头像恢复适配大小。</p></details>
+      </fieldset>
+      <fieldset><legend class="hint" title="自动识别脸部，放大不再带出肩膀和背景">头像裁剪（自动识别脸部）</legend>
+      <label title="占脸宽的百分比">裁剪宽度 <input type="range" id="swap-cw" min="80" max="300" value="150"></label>
+      <label title="占头高的百分比，100 是下巴">下边缘 <input type="range" id="swap-cut" min="80" max="250" value="120"></label>
+      <label>边缘羽化 <input type="range" id="swap-feather" min="0" max="40" value="8"></label>
+      <label class="row" title="AI 识别底图人物"><input type="checkbox" id="swap-clip">不超出原头像轮廓</label>
+      </fieldset>
+      <fieldset><legend class="hint">头像调色</legend>
+      <label>亮度 <input type="range" id="swap-bri" min="50" max="150" value="100"></label>
+      <label>对比度 <input type="range" id="swap-con" min="50" max="150" value="100"></label>
+      <label>饱和度 <input type="range" id="swap-sat" min="0" max="200" value="100"></label>
+      <div class="btns"><button class="btn ghost" id="swap-match" disabled>自动匹配肤色</button></div>
+      </fieldset>
+      <fieldset><legend class="hint">整体调色</legend>
+      <label>亮度 <input type="range" id="swapall-bri" min="50" max="150" value="100"></label>
+      <label>对比度 <input type="range" id="swapall-con" min="50" max="150" value="100"></label>
+      <label>饱和度 <input type="range" id="swapall-sat" min="0" max="200" value="100"></label>
+      </fieldset>
+    </div>
+    <div class="work">
+      <div class="stage" id="swap-stage" style="justify-content:safe center"><span class="empty">把底图拖到这里，或点一下选择图片</span></div>
     </div>
   </section>
   <!-- 证件复印 -->
@@ -443,13 +480,19 @@ const adjFilter = k => `brightness(${$(k+'-bri').value}%) contrast(${$(k+'-con')
 const sw = { base: null, head: null, x: 0, y: 0, gain: [1,1,1], canvas: document.createElement('canvas') };
 sw.canvas.tabIndex = 0; sw.canvas.setAttribute('aria-label', '合成预览，可拖动或用方向键移动头像');
 sw.canvas.style.cursor = 'move'; sw.canvas.style.touchAction = 'none';
-bindDrop(document.querySelector('[data-input=swap-base]'), async files => {
+async function loadBase(files) {
   $('swap-err').textContent = ''; if (!files[0]) return;
   try { const r = await loadImg(files[0]); URL.revokeObjectURL(r.url); if (r.img.width * r.img.height > MAX_PX) throw new Error('图片过大');
     sw.orig = sw.base = r.img; sw.crop = cropFull(); sw.rotOff = 0; if (sw.tool === 'crop') cropEnter();
     sw.baseMask = null; sw.region = null; $('swap-region-clear').disabled = true; $('swap-clip').checked = false; $('swap-view').value = 100; edReset();
     if (sw.head) { placeHead(); $('swap-status').textContent = '头像已就位：拖动头像移动，在头像外拖方框限定范围'; } renderSwap(); } catch (e) { $('swap-err').textContent = e.message; }
-});
+}
+bindDrop(document.querySelector('[data-input=swap-base]'), loadBase);
+// 预览区还空着时也能点击、拖入来上传底图；已有底图时拖进来不替换（会丢掉已做的编辑），也不让浏览器跳去打开那张图片
+$('swap-stage').addEventListener('click', () => { if (!sw.base) $('swap-base').click(); });
+$('swap-stage').addEventListener('dragover', e => e.preventDefault());
+$('swap-stage').addEventListener('drop', e => { e.preventDefault();
+  if (sw.base) $('swap-status').textContent = '要换底图或头像，请拖到顶部的“上传”按钮上'; else loadBase([...e.dataTransfer.files]); });
 bindDrop(document.querySelector('[data-input=swap-head]'), async files => {
   const fg = await loadForAI(files, $('swap-err'), $('swap-status'), '头像处理中…'); if (!fg) return;
   // 裁到主体包围盒
@@ -557,6 +600,7 @@ $('swap-stage').addEventListener('wheel', e => {
   const el = $('swap-view'); el.value = Math.min(400, Math.max(25, +el.value + (e.deltaY < 0 ? 25 : -25))); applyView();
 }, { passive: false });
 addEventListener('resize', applyView);
+new ResizeObserver(() => { const h = $('swap-bar').offsetHeight; if (h) { $('p-swap').style.setProperty('--bar', h + 'px'); if (sw.tool === 'crop') applyView(); } }).observe($('swap-bar')); // 换工具时选项行高度不同
 const headScale = () => (sw.fit || 1) * $('swap-scale').value / 100;
 // 头像角度 = 滑块 + 底图旋转带过来的角度（裁剪时底图转了多少，头像跟着转多少，仍贴在原位）
 const headRad = () => (+$('swap-rot').value + (sw.rotOff || 0)) * Math.PI / 180;
@@ -594,7 +638,7 @@ function fitHeadToRegion() {
 $('swap-region-clear').onclick = () => { sw.region = null; sw.layer = null; $('swap-region-clear').disabled = true; renderSwap(); };
 ['swap-scale','swap-rot','swapall-bri','swapall-con','swapall-sat'].forEach(id => $(id).addEventListener('input', renderSwap));
 ['swap-cw','swap-cut','swap-feather','swap-bri','swap-con','swap-sat'].forEach(id => $(id).addEventListener('input', () => { sw.layer = null; renderSwap(); }));
-let drag = null;
+let drag = null, wmWheel = null, wmWheelT = 0;
 const toBase = e => { const r = sw.canvas.getBoundingClientRect(), k = sw.canvas.width / r.width; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k, k]; };
 sw.canvas.addEventListener('pointerdown', e => {
   if (!sw.base) return; if (sw.pick) return pickColor(e); if (sw.tool === 'crop') return crDown(e); if (sw.tool !== 'head') return edDown(e);
@@ -628,6 +672,7 @@ sw.canvas.addEventListener('pointermove', e => {
 sw.canvas.addEventListener('wheel', e => { // 滚轮缩放头像（文字工具下缩放文字）；⌘/Ctrl+滚轮仍是视图缩放
   if (e.ctrlKey || e.metaKey) return;
   if (sw.tool === 'text') return textWheel(e);
+  if (sw.tool === 'wm' && sw.base && wmGeom(sw.canvas.width, sw.canvas.height)) { e.preventDefault(); wmWheel = clamp((wmWheel ?? +$('wm-size').value) * Math.exp(-e.deltaY * .0015), 1, 60); wmSetSize(wmWheel); clearTimeout(wmWheelT); wmWheelT = setTimeout(() => wmWheel = null, 400); return; } // 累计小数，触控板慢滚也能动
   if (sw.tool !== 'head' || !sw.head) return; e.preventDefault();
   const [x, y] = toBase(e); setScale(+$('swap-scale').value * Math.exp(-e.deltaY * .0015), x, y);
 }, { passive: false });
@@ -816,24 +861,51 @@ function hitText(x, y) {
 }
 // 水印：文字或图片。平铺时以 sw.wm 为原点斜向铺满整张图（隔行错开半格）；单个时画在 sw.wm 处。
 // sw.wm.fx / fy 是相对图片宽高的位置（0–1），换一张图或套用预设时位置不变
-function drawWatermark(ctx, W, H) {
-  if (!$('wm-on').checked) return;
+function wmGeom(W, H) { // 水印的中心、角度和单个水印的宽高；没开水印或没内容时返回 null
+  if (!$('wm-on').checked) return null;
   const logo = $('wm-kind').value === 'image' ? wmLogoImg() : null, t = $('wm-text').value.trim();
-  if ($('wm-kind').value === 'image' ? !logo : !t) return;
-  const fs = Math.max(8, Math.min(W, H) * $('wm-size').value / 100), cx = (sw.wm.fx ?? .5) * W, cy = (sw.wm.fy ?? .5) * H;
+  if ($('wm-kind').value === 'image' ? !logo : !t) return null;
+  const fs = Math.max(8, Math.min(W, H) * $('wm-size').value / 100), lh = fs * 2; // 图片高 = 2 倍字号
+  mctx.font = `${fs}px ${FONTS.hei}`;
+  return { logo, t, fs, cx: (sw.wm.fx ?? .5) * W, cy: (sw.wm.fy ?? .5) * H, a: -$('wm-rot').value * Math.PI / 180,
+    w: logo ? lh * logo.width / logo.height : mctx.measureText(t).width, h: logo ? lh : fs };
+}
+function drawWatermark(ctx, W, H) {
+  const g = wmGeom(W, H); if (!g) return; const { logo, t, fs, cx, cy, w, h } = g;
   ctx.save(); ctx.globalAlpha = $('wm-op').value / 100; ctx.fillStyle = $('wm-color').value; ctx.imageSmoothingQuality = 'high';
   ctx.font = `${fs}px ${FONTS.hei}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.translate(cx, cy); ctx.rotate(-$('wm-rot').value * Math.PI / 180);
-  const lh = fs * 2, w = logo ? lh * logo.width / logo.height : ctx.measureText(t).width, h = logo ? lh : fs; // 图片高 = 2 倍字号
+  ctx.translate(cx, cy); ctx.rotate(g.a);
   const one = (x, y) => logo ? ctx.drawImage(logo, x - w / 2, y - h / 2, w, h) : ctx.fillText(t, x, y);
   if ($('wm-mode').value === 'single') one(0, 0);
   else {
-    const g = $('wm-gap').value / 100, gx = w + fs * g, gy = h + fs * g;
+    const gap = $('wm-gap').value / 100, gx = w + fs * gap, gy = h + fs * gap;
     const R = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)) + gx, nx = Math.ceil(R / gx) + 1, ny = Math.ceil(R / gy);
     for (let j = -ny; j <= ny; j++) for (let i = -nx; i <= nx; i++) one(i * gx + (j % 2 ? gx / 2 : 0), j * gy);
   }
   ctx.restore();
 }
+// 在图上缩放水印：水印框（平铺时是中间那一个）四角的位置、鼠标是否在角上、设置大小
+const wmPad = g => g.fs * .25;
+function wmCorners(g) { const u = g.w / 2 + wmPad(g), v = g.h / 2 + wmPad(g), C = Math.cos(g.a), S = Math.sin(g.a);
+  return [[-u, -v], [u, -v], [u, v], [-u, v]].map(([x, y]) => [g.cx + x * C - y * S, g.cy + x * S + y * C]); }
+function wmCornerAt(x, y, k) { // 返回 { g, dx, dy }（角相对中心的方向，用来选光标）
+  const g = wmGeom(sw.canvas.width, sw.canvas.height); if (!g) return null;
+  const c = wmCorners(g).find(([X, Y]) => Math.hypot(x - X, y - Y) < 14 * k); return c ? { g, dx: c[0] - g.cx, dy: c[1] - g.cy } : null;
+}
+// 旋转手柄：框上边中点外侧的圆点，超出图片时改到下边；u：一个屏幕像素合多少画布像素
+function wmKnob(g, u, side) {
+  const at = d => { const v = d * (g.h / 2 + wmPad(g)), q = v + d * 24 * u, C = Math.cos(g.a), S = Math.sin(g.a); return { side: d, x: g.cx - q * S, y: g.cy + q * C, x0: g.cx - v * S, y0: g.cy + v * C }; };
+  const inside = o => o.x > 0 && o.y > 0 && o.x < sw.canvas.width && o.y < sw.canvas.height, up = at(-1), dn = at(1);
+  return side ? (side < 0 ? up : dn) : !inside(up) && inside(dn) ? dn : up;
+}
+function wmRotAt(x, y, k) { // 鼠标在圆点上，或在框外、紧挨着某个角
+  const g = wmGeom(sw.canvas.width, sw.canvas.height); if (!g) return null;
+  const o = wmKnob(g, Math.max(1, k)); if (Math.hypot(x - o.x, y - o.y) < 14 * k) return { g, side: o.side };
+  const C = Math.cos(g.a), S = Math.sin(g.a), dx = x - g.cx, dy = y - g.cy, u = Math.abs(dx * C + dy * S) - g.w / 2 - wmPad(g), v = Math.abs(dy * C - dx * S) - g.h / 2 - wmPad(g);
+  return (u > 0 || v > 0) && Math.hypot(u, v) < 34 * k ? { g, side: o.side } : null;
+}
+function wmSetRot(v) { $('wm-rot').value = normAng(v); $('wm-rot').dispatchEvent(new Event('input')); }
+function wmSetSize(v) { const el = $('wm-size'); el.value = clamp(v, +el.min, +el.max); el.dispatchEvent(new Event('input')); } // 走滑块的 input：同步预设状态并重画
 // 图片水印：上传时缩到长边 1024 以内；“去掉白底”把接近白色的像素变透明，并按白底反推边缘原色，没有白边
 function wmLogoImg() {
   const L = sw.wmLogo; if (!L) return null; if (!$('wm-knock').checked) return L.canvas;
@@ -861,6 +933,12 @@ function edOverlay(ctx, lw) {
     if (on) { const s = lw * 2.5; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#2563eb'; ctx.lineWidth = lw / 2;
       [[it.x, it.y], [it.x + it.w, it.y], [it.x, it.y + it.h], [it.x + it.w, it.y + it.h]].forEach(([px, py]) => { ctx.fillRect(px - s, py - s, 2 * s, 2 * s); ctx.strokeRect(px - s, py - s, 2 * s, 2 * s); }); }
   });
+  const g = t === 'wm' && wmGeom(ctx.canvas.width, ctx.canvas.height);
+  if (g) { const p = wmPad(g), s = lw * 2.5; ctx.save(); ctx.translate(g.cx, g.cy); ctx.rotate(g.a); dash(-g.w / 2 - p, -g.h / 2 - p, g.w + 2 * p, g.h + 2 * p, true); ctx.restore();
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#2563eb'; ctx.lineWidth = lw / 2;
+    wmCorners(g).forEach(([X, Y]) => { ctx.fillRect(X - s, Y - s, 2 * s, 2 * s); ctx.strokeRect(X - s, Y - s, 2 * s, 2 * s); });
+    const o = wmKnob(g, lw / 2, ed?.wmRot && ed.side); ctx.lineWidth = lw * .75; ctx.beginPath(); ctx.moveTo(o.x0, o.y0); ctx.lineTo(o.x, o.y); ctx.stroke();
+    ctx.beginPath(); ctx.arc(o.x, o.y, lw * 3, 0, 7); ctx.fill(); ctx.stroke(); }
   if (sw.drawRect) dash(sw.drawRect.x, sw.drawRect.y, sw.drawRect.w, sw.drawRect.h, true);
 }
 
@@ -919,6 +997,7 @@ function setTool(t) {
   sw.canvas.style.cursor = TOOL_CURSOR[t]; if (sw.base) renderSwap();
 }
 document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+$('ed-help').onclick = () => $('ed-help').setAttribute('aria-pressed', $('swap-bar').classList.toggle('help'));
 $('ed-undo').onclick = () => histGo(-1); $('ed-redo').onclick = () => histGo(1); $('ed-del').onclick = delSel;
 
 // 画布上的鼠标操作（非“头像”工具）
@@ -942,6 +1021,10 @@ function addRect(r) {
 let ed = null;
 function edDown(e) {
   const [x, y, k] = toBase(e), t = sw.tool; sw.canvas.setPointerCapture(e.pointerId);
+  const wc = t === 'wm' && wmCornerAt(x, y, k);
+  if (wc) { ed = { wmScale: true, cx: wc.g.cx, cy: wc.g.cy, d: Math.hypot(x - wc.g.cx, y - wc.g.cy) || 1, size: +$('wm-size').value }; return; }
+  const wr = t === 'wm' && wmRotAt(x, y, k);
+  if (wr) { ed = { wmRot: true, side: wr.side, cx: wr.g.cx, cy: wr.g.cy, a0: Math.atan2(y - wr.g.cy, x - wr.g.cx), rot: +$('wm-rot').value }; return; }
   if (t === 'wm') { const c = sw.canvas; ed = { wm: true, sx: x, sy: y, ox: (sw.wm.fx ?? .5) * c.width, oy: (sw.wm.fy ?? .5) * c.height };
     if (!$('wm-on').checked) { $('wm-on').checked = true; renderSwap(); } return; }
   if (t === 'text') {
@@ -959,7 +1042,7 @@ function edDown(e) {
   selItem(-1); ed = { draw: true, x, y }; sw.drawRect = normRect(x, y, x, y); renderSwap();
 }
 function edCursor(x, y, k) {
-  const t = sw.tool; if (t === 'wm') return 'move';
+  const t = sw.tool; if (t === 'wm') { const c = wmCornerAt(x, y, k); return c ? (c.dx * c.dy > 0 ? 'nwse-resize' : 'nesw-resize') : wmRotAt(x, y, k) ? ROT_CURSOR : 'move'; }
   if (t === 'text') return hitText(x, y) >= 0 ? 'move' : 'text';
   const sel = sw.items[sw.sel], edge = sel?.type === t ? rectEdge(sel, x, y, k) : '';
   return edge ? EDGE_CURSOR[edge] : hitRect(t, x, y) >= 0 ? 'move' : 'crosshair';
@@ -967,6 +1050,8 @@ function edCursor(x, y, k) {
 function edMove(e) {
   const [x, y, k] = toBase(e), W = sw.canvas.width, H = sw.canvas.height;
   if (!ed) { sw.canvas.style.cursor = edCursor(x, y, k); return; }
+  if (ed.wmRot) { const st = e.shiftKey ? 15 : 1, r = ed.rot - (Math.atan2(y - ed.cy, x - ed.cx) - ed.a0) * 180 / Math.PI; return wmSetRot(Math.round(r / st) * st); } // 角度逆时针为正
+  if (ed.wmScale) return wmSetSize(ed.size * Math.hypot(x - ed.cx, y - ed.cy) / ed.d); // 绕水印中心缩放
   if (ed.wm) { sw.wm.fx = (ed.ox + x - ed.sx) / W; sw.wm.fy = (ed.oy + y - ed.sy) / H; return scheduleRender(); }
   if (ed.draw) { sw.drawRect = normRect(ed.x, ed.y, clamp(x, 0, W), clamp(y, 0, H)); return scheduleRender(); }
   const it = sw.items[ed.edge ? ed.i : ed.move]; if (!it) return;
@@ -980,6 +1065,7 @@ function edMove(e) {
 function edUp() {
   if (!ed) return; const d = ed; ed = null;
   if (d.draw) { const r = sw.drawRect; sw.drawRect = null; if (r && r.w > 4 && r.h > 4) addRect(r); renderSwap(); }
+  if (d.wmRot) renderSwap(); // 松手后圆点回到看得见的一侧
   if (d.changed) histCommit();
   if (d.focusText) { $('tx-text').focus(); $('tx-text').select(); }
 }
@@ -1002,7 +1088,7 @@ function edKey(e) { // 画布上的键盘：Esc 取消选中/取色，Delete 删
   if (!mv) return false; e.preventDefault(); moveItem(it, it.x + mv[0], it.y + mv[1]); scheduleRender();
   clearTimeout(keyT); keyT = setTimeout(histCommit, 400); return true;
 }
-// 整个面板的快捷键（焦点不在输入框里时）：⌘/Ctrl+Z 撤销、⇧⌘Z / Ctrl+Y 重做、Delete 删除选中、C/V/S/E/T/W 切换工具；裁剪时 Enter 完成、Esc 放弃、[ ] 微调角度
+// 整个面板的快捷键（焦点不在输入框里时）：⌘/Ctrl+Z 撤销、⇧⌘Z / Ctrl+Y 重做、Delete 删除选中、C/V/S/E/T/W 切换工具；裁剪时 Enter 完成、Esc 放弃、[ ] 微调角度；水印时 +/− 缩放、[ ] 旋转
 $('p-swap').addEventListener('keydown', e => {
   if (e.defaultPrevented || e.target.closest('input,textarea,select')) return;
   const k = e.key.toLowerCase();
@@ -1016,6 +1102,8 @@ $('p-swap').addEventListener('keydown', e => {
   if (sw.tool === 'crop' && sw.cp && br && e.key.length === 1) { // [ ] 微调角度 0.1°，Shift 1°（中文输入法下的【】也行）
     e.preventDefault(); return crSetAngle(sw.cp.ang + br * (e.shiftKey ? 1 : .1)); }
   if ((e.key === 'Delete' || e.key === 'Backspace') && sw.sel >= 0) { e.preventDefault(); return delSel(); }
+  if (sw.tool === 'wm' && sw.base && br && e.key.length === 1) { e.preventDefault(); return wmSetRot(+$('wm-rot').value - br * (e.shiftKey ? 10 : 1)); } // ] 顺时针，和裁剪一致
+  if (sw.tool === 'wm' && sw.base && '+=-'.includes(e.key) && e.key.length === 1) { e.preventDefault(); return wmSetSize(+$('wm-size').value * (e.key === '-' ? 1 / 1.1 : 1.1)); }
   const t = { c: 'crop', v: 'head', s: 'sharp', e: 'cover', t: 'text', w: 'wm' }[k];
   if (t) { e.preventDefault(); setTool(t); }
 });
@@ -1243,6 +1331,10 @@ let wmActive = null; // 当前套用的预设 id
   if (id !== 'wm-on') $('wm-on').checked = true; if (id === 'wm-kind') syncWmKind();
   wmActive = null; renderPresets(); if (sw.base) scheduleRender();
 }));
+$('wm-rot').addEventListener('input', () => { if (document.activeElement !== $('wm-rot-n')) syncWmRot(); });
+$('wm-rot-n').addEventListener('input', () => { const v = $('wm-rot-n').value.trim(); if (v !== '') wmSetRot(+v); });
+$('wm-rot-n').addEventListener('blur', syncWmRot); // 输完把显示规整到 −180～180
+function syncWmRot() { $('wm-rot-n').value = +$('wm-rot').value; }
 function syncWmKind() {
   const k = $('wm-kind').value; document.querySelectorAll('[data-wm]').forEach(el => el.hidden = el.dataset.wm !== k);
   $('wm-logo-name').textContent = sw.wmLogo ? sw.wmLogo.name : '未选择图片';
@@ -1307,7 +1399,7 @@ async function togglePreset(p) {
   if (p.kind === 'image') { try { sw.wmLogo = await logoFromUrl(p.logo, p.logoName || p.name); } catch (e) { $('swap-err').textContent = e.message; return; } }
   for (const [k, id] of Object.entries(WM_FIELDS)) if (p[k] !== undefined) { const el = $(id); if (el.type === 'checkbox') el.checked = p[k]; else el.value = p[k]; }
   sw.wm = p.fx != null ? { fx: p.fx, fy: p.fy } : {};
-  $('wm-on').checked = true; wmActive = p.id; syncWmKind(); renderPresets(); if (sw.base) renderSwap();
+  $('wm-on').checked = true; wmActive = p.id; syncWmKind(); syncWmRot(); renderPresets(); if (sw.base) renderSwap();
   $('swap-status').textContent = `已加上水印“${p.name}”，再点一下预设可去掉`;
 }
 $('wm-save').onclick = () => {
@@ -1323,7 +1415,7 @@ $('wm-save').onclick = () => {
   wmActive = p.id; $('wm-on').checked = true; renderPresets(); if (sw.base) scheduleRender();
   $('swap-status').textContent = saved === 'ok' ? `已保存水印预设“${name}”` : `已添加预设“${name}”，但浏览器禁止保存数据（可能是隐私模式），关闭页面后会丢失`;
 };
-renderPresets(); syncWmKind();
+renderPresets(); syncWmKind(); syncWmRot();
 
 // ---------- 证件复印：识别四角 → 透视拉正 → 按实际尺寸放到 A4 ----------
 const cp = { slots: [null, null], canvas: document.createElement('canvas') };
