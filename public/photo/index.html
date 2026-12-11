@@ -191,8 +191,8 @@
   .wx-info b{font-size:14px;color:var(--text)}
   .wx-info .btn{padding:4px 10px;font-size:13px}
   .wx-preview{height:96px;border-radius:6px;display:flex;align-items:center;justify-content:center;padding:8px;position:relative;overflow:hidden;transition:height .2s}
-  .wx-strip.erasing{align-items:start}
-  .wx-strip.erasing .wx-preview{height:clamp(220px,45vh,520px)}
+  .wx-strip.erasing,.wx-strip.large{align-items:start}
+  .wx-strip.erasing .wx-preview,.wx-strip.large .wx-preview{height:clamp(220px,45vh,520px)}
   .wx-preview canvas{max-width:100%;max-height:100%}
   .wx-empty{position:absolute;inset:6px;display:grid;place-content:center;text-align:center;font-size:12px;color:var(--muted);background:rgba(255,255,255,.9)}
   .wx-checker{background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/16px 16px}
@@ -506,7 +506,9 @@
           <p class="hint">调大保留更多细节，调小减少背景残留。</p>
           <label class="row"><input id="wx-solid" type="checkbox" checked>统一为目标颜色（减少边缘杂色）</label>
         </div>
+        <label>输出大小<select id="wx-scale"><option value="auto">自动（小水印放大，边缘更清晰）</option><option value="1">原图大小</option><option value="2">放大 2 倍</option><option value="4">放大 4 倍</option></select></label>
         <label><span class="wx-val">边缘柔和<output id="wx-softness-value">12</output></span><input type="range" id="wx-softness" min="0" max="80" value="12"></label>
+        <p class="hint">调小笔画更利落，调大更接近原图的虚边。</p>
         <p id="wx-auto-feedback" class="hint" role="status"></p>
 
         <fieldset>
@@ -585,6 +587,7 @@
         <div class="wx-info">
           <b>提取预览</b>
           <span id="wx-result-size" class="wx-num"></span>
+          <button type="button" class="btn ghost" id="wx-enlarge" aria-pressed="false">放大查看</button>
           <div class="wx-swatches" role="group" aria-label="预览背景"><button type="button" class="wx-checker" data-wx-bg="wx-checker" aria-label="透明棋盘背景" aria-pressed="true"></button><button type="button" class="wx-white" data-wx-bg="wx-white" aria-label="白色预览背景" aria-pressed="false"></button><button type="button" class="wx-dark" data-wx-bg="wx-dark" aria-label="深色预览背景" aria-pressed="false"></button></div>
         </div>
         <div id="wx-preview-bg" class="wx-preview wx-checker"><canvas id="wx-result" aria-label="提取后的透明水印预览"></canvas><span id="wx-empty" class="wx-empty" hidden></span></div>
@@ -2278,7 +2281,7 @@ function extractAutomatic(data, width, height, threshold = 10, softness = 8) {
   if (samples.filter(s => s.alpha < 16).length > samples.length * .5) {
     let count = 0;
     for (let i = 3; i < data.length; i += 4) if (data[i]) count++;
-    return { count, uncertain: false };
+    return { count, uncertain: false, transparent: true };
   }
   const opaque = samples.filter(s => s.alpha >= 128);
   if (!opaque.length) return { count: 0, uncertain: true };
@@ -2315,7 +2318,8 @@ function extractAutomatic(data, width, height, threshold = 10, softness = 8) {
     data[i + 3] = Math.round(data[i + 3] * alpha);
     if (data[i + 3]) count++;
   }
-  return { count, uncertain: median(opaque.map(error)) > 12 || count > width * height * .75 };
+  const background = (x, y) => model.map(row => Math.max(0, Math.min(255, row[0] + row[1] * (width > 1 ? x / (width - 1) - .5 : 0) + row[2] * (height > 1 ? y / (height - 1) - .5 : 0))));
+  return { count, uncertain: median(opaque.map(error)) > 12 || count > width * height * .75, background };
 }
 function sampleWatermarkGradient(original, mask, width, height, vertical = false) {
   let min = Infinity, max = -Infinity;
@@ -2353,6 +2357,115 @@ function extractPhotoText(data, width, height, radius = 6, threshold = 5, gain =
     data[i] = data[i + 1] = data[i + 2] = dark ? 0 : 255;
   }
   return { count, uncertain: true };
+}
+// 方框求和（滑动窗口，画面外当 0），给下面的局部平均用
+function boxSum(a, w, h, r) {
+  const t = new Float32Array(a.length), o = new Float32Array(a.length), col = new Float64Array(w);
+  for (let y = 0; y < h; y++) { const p = y * w; let z = 0;
+    for (let x = 0; x < Math.min(r, w); x++) z += a[p + x];
+    for (let x = 0; x < w; x++) { if (x + r < w) z += a[p + x + r]; if (x - r - 1 >= 0) z -= a[p + x - r - 1]; t[p + x] = z; } }
+  for (let y = 0; y < Math.min(r, h); y++) for (let x = 0; x < w; x++) col[x] += t[y * w + x];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (y + r < h) col[x] += t[(y + r) * w + x]; if (y - r - 1 >= 0) col[x] -= t[(y - r - 1) * w + x]; o[y * w + x] = col[x]; }
+  return o;
+}
+function boxExtreme(a, w, h, r, pick) {
+  const t = new Float32Array(a.length), o = new Float32Array(a.length);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = a[y * w + x]; for (let k = Math.max(0, x - r); k <= Math.min(w - 1, x + r); k++) v = pick(v, a[y * w + k]); t[y * w + x] = v; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = t[y * w + x]; for (let k = Math.max(0, y - r); k <= Math.min(h - 1, y + r); k++) v = pick(v, t[k * w + x]); o[y * w + x] = v; }
+  return o;
+}
+// 精修：边缘像素 = 笔画色和背景色按比例混合。从附近估出两种颜色，反推比例当透明度，并去掉混进来的背景色。
+// original 是原像素，data 的 alpha 是粗提取结果；background(x, y) 可选，给出已知背景；fixed 为统一输出的颜色。
+// photo 为照片文字模式的参数：估出背景后重新判断哪些是笔画，补上粗笔画中间的空洞。
+function refineMatte(original, data, w, h, background, fixed, photo) {
+  const n = w * h, seed = new Float32Array(n), strong = new Float32Array(n), faint = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const a = original[i * 4 + 3] ? data[i * 4 + 3] / original[i * 4 + 3] : 0; seed[i] = a; strong[i] = a > .5 ? 1 : 0; faint[i] = a > .02 ? 1 : 0; }
+  const B = [0, 1, 2].map(() => new Float32Array(n)), F = [0, 1, 2].map(() => new Float32Array(n));
+  if (background) for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) { const b = background(x, y); B[0][i] = b[0]; B[1][i] = b[1]; B[2][i] = b[2]; }
+  else {
+    // 背景取附近没有笔画的像素平均，附近不够就放大范围
+    const estimate = () => {
+      const near = boxSum(faint, w, h, 2), weight = new Float32Array(n), done = new Uint8Array(n), total = [0, 0, 0, 0];
+      for (let i = 0; i < n; i++) if (near[i] < .5) { weight[i] = 1; total[3]++; for (let c = 0; c < 3; c++) total[c] += original[i * 4 + c]; }
+      if (!total[3]) return false;
+      for (const radius of [5, 12, 30]) {
+        const sum = boxSum(weight, w, h, radius), parts = [0, 1, 2].map(c => { const t = new Float32Array(n); for (let i = 0; i < n; i++) t[i] = original[i * 4 + c] * weight[i]; return boxSum(t, w, h, radius); });
+        for (let i = 0; i < n; i++) if (!done[i] && sum[i] >= 10) { done[i] = 1; for (let c = 0; c < 3; c++) B[c][i] = parts[c][i] / sum[i]; }
+      }
+      for (let i = 0; i < n; i++) if (!done[i]) for (let c = 0; c < 3; c++) B[c][i] = total[c] / total[3];
+      return true;
+    };
+    if (!estimate()) return false;
+    if (photo) for (let pass = 0; pass < 2; pass++) {
+      const diff = new Float32Array(n), values = [];
+      for (let i = 0, j = 0; i < n; i++, j += 4) { diff[i] = (.2126 * (original[j] - B[0][i]) + .7152 * (original[j + 1] - B[1][i]) + .0722 * (original[j + 2] - B[2][i])) * (photo.dark ? -1 : 1); if (strong[i]) values.push(diff[i]); }
+      if (!values.length) return false;
+      values.sort((x, y) => x - y);
+      const typical = values[Math.floor(values.length * .7)], cut = Math.max(photo.threshold, typical * Math.max(.15, Math.min(.9, 2.25 / photo.gain)));
+      for (let i = 0; i < n; i++) { strong[i] = diff[i] > cut ? 1 : 0; faint[i] = diff[i] > cut * .5 ? 1 : 0; seed[i] = strong[i]; }
+      if (!estimate()) return false;
+    }
+  }
+  const D = new Float32Array(n), inside = new Float32Array(n);
+  for (let i = 0; i < n; i++) { D[i] = Math.max(Math.abs(original[i * 4] - B[0][i]), Math.abs(original[i * 4 + 1] - B[1][i]), Math.abs(original[i * 4 + 2] - B[2][i])); inside[i] = D[i] * strong[i]; }
+  // 去噪点：压缩图在清晰边缘旁会有零星杂点，面积很小又比附近的图案淡得多
+  {
+    const around = boxExtreme(D, w, h, 8, Math.max), seen = new Uint8Array(n), stack = [];
+    for (let i = 0; i < n; i++) {
+      if (!strong[i] || seen[i]) continue;
+      const spot = [i]; seen[i] = 1; stack.push(i); let top = 0, near = 0;
+      while (stack.length) { const k = stack.pop(), x = k % w; top = Math.max(top, D[k]); near = Math.max(near, around[k]);
+        for (let dy = -w; dy <= w; dy += w) for (let dx = -1; dx <= 1; dx++) { const m = k + dy + dx; if (m < 0 || m >= n || x + dx < 0 || x + dx >= w || seen[m] || !strong[m]) continue; seen[m] = 1; stack.push(m); spot.push(m); } }
+      if (spot.length < 3 && photo || spot.length < 40 && top < near * .35) for (const k of spot) strong[k] = seed[k] = inside[k] = 0;
+    }
+  }
+  // 笔画色取附近离背景最远的那些像素，它们混进的背景最少
+  const peak = boxExtreme(inside, w, h, 2, Math.max), high = boxExtreme(D, w, h, 1, Math.max), low = boxExtreme(D, w, h, 1, Math.min), core = new Float32Array(n);
+  for (let i = 0; i < n; i++) core[i] = strong[i] && D[i] >= .8 * peak[i] ? 1 : 0;
+  const coreSum = boxSum(core, w, h, 3);
+  for (let c = 0; c < 3; c++) { const t = new Float32Array(n); for (let i = 0; i < n; i++) t[i] = original[i * 4 + c] * core[i]; const sum = boxSum(t, w, h, 3); for (let i = 0; i < n; i++) F[c][i] = coreSum[i] > .5 ? sum[i] / coreSum[i] : original[i * 4 + c]; }
+  for (let i = 0, j = 0; i < n; i++, j += 4) {
+    if (!peak[i] || !original[j + 3]) { data[j + 3] = 0; continue; }
+    let dot = 0, size = 0;
+    for (let c = 0; c < 3; c++) { const d = F[c][i] - B[c][i]; dot += (original[j + c] - B[c][i]) * d; size += d * d; }
+    // 附近找不到笔画主色时，按离背景的远近算
+    let a = coreSum[i] < .5 ? Math.min(1, D[i] / peak[i]) : size > 16 ? Math.max(0, Math.min(1, dot / size / .92)) : seed[i];
+    if (seed[i] > .9 && D[i] > .25 * peak[i]) {
+      // 颜色不在“背景—笔画”的连线上，或处在平坦区域：是另一块颜色，不是混合出来的边缘
+      let off = 0; for (let c = 0; c < 3; c++) off = Math.max(off, Math.abs(original[j + c] - B[c][i] - a * (F[c][i] - B[c][i])));
+      if (off > 28 || high[i] - low[i] < .08 * peak[i]) a = 1;
+    }
+    a = a < .06 ? 0 : a;
+    const own = Math.max(0, Math.min(1, (a - .5) / .4)); // 实心处用自己的颜色，边缘用附近笔画的颜色
+    for (let c = 0; c < 3; c++) data[j + c] = fixed ? fixed[c] : F[c][i] * (1 - own) + Math.max(0, Math.min(255, B[c][i] + (original[j + c] - B[c][i]) / Math.max(a, .5))) * own;
+    data[j + 3] = Math.round(original[j + 3] * a);
+  }
+  return true;
+}
+// 放大并收紧边缘。按透明度加权插值，透明处的颜色不会渗进来；sharp 越大边缘越利落
+function enlargeMatte(data, w, h, scale, sharp) {
+  const W = w * scale, H = h * scale, big = new ImageData(W, H), o = big.data;
+  const cubic = t => { t = Math.abs(t); return t < 1 ? (7 * t * t * t - 12 * t * t + 16 / 3) / 6 : t < 2 ? (-7 / 3 * t * t * t + 12 * t * t - 20 * t + 32 / 3) / 6 : 0; };
+  const taps = Array.from({ length: scale }, (_, k) => { const u = (k + .5) / scale - .5, base = Math.floor(u); return { base, weights: [-1, 0, 1, 2].map(j => cubic(u - base - j)) }; });
+  const slope = 1 + sharp * (scale === 1 ? .35 : scale * .5), tighten = a => Math.max(0, Math.min(1, (a - .45) * slope + .45));
+  const rows = new Map(), line = y => { // 一行横向插值的结果，只留着附近几行
+    y = Math.max(0, Math.min(h - 1, y)); let row = rows.get(y); if (row) return row;
+    row = new Float32Array(W * 4);
+    for (let x = 0; x < W; x++) { const { base, weights } = taps[x % scale], sx = (x / scale | 0) + base;
+      for (let j = 0; j < 4; j++) { const i = (y * w + Math.max(0, Math.min(w - 1, sx - 1 + j))) * 4, a = data[i + 3] * weights[j]; if (a) { row[x * 4] += data[i] * a; row[x * 4 + 1] += data[i + 1] * a; row[x * 4 + 2] += data[i + 2] * a; row[x * 4 + 3] += a; } } }
+    rows.set(y, row); if (rows.size > 8) rows.delete(rows.keys().next().value); return row; };
+  for (let y = 0; y < H; y++) {
+    const { base, weights } = taps[y % scale], sy = (y / scale | 0) + base, four = scale === 1 ? null : [0, 1, 2, 3].map(j => line(sy - 1 + j));
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4; let R, G, B, A;
+      if (scale === 1) { A = data[i + 3]; R = data[i] * A; G = data[i + 1] * A; B = data[i + 2] * A; }
+      else { R = G = B = A = 0; for (let j = 0; j < 4; j++) { const v = weights[j], row = four[j]; R += row[x * 4] * v; G += row[x * 4 + 1] * v; B += row[x * 4 + 2] * v; A += row[x * 4 + 3] * v; } }
+      if (A <= 1) continue;
+      o[i] = R / A; o[i + 1] = G / A; o[i + 2] = B / A; o[i + 3] = tighten(A / 255) * 255;
+    }
+  }
+  return big;
 }
 // 按形状分组，不是语义识别；相连的文字和线条会分在一起。大图降采样分析，取最大值保留细笔画。
 function classifyWatermarks(data, width, height) {
@@ -2489,7 +2602,7 @@ q('multi').onchange = () => {
 // ----- 提取与预览 -----
 function drawErase(stroke, from = 0) {
   const points = stroke.points;
-  out.save(); out.globalCompositeOperation = 'destination-out'; out.lineCap = 'round'; out.lineJoin = 'round'; out.lineWidth = stroke.size;
+  out.save(); out.scale(outScale, outScale); out.globalCompositeOperation = 'destination-out'; out.lineCap = 'round'; out.lineJoin = 'round'; out.lineWidth = stroke.size;
   out.beginPath();
   if (points.length === 1) { out.arc(points[0].x, points[0].y, stroke.size / 2, 0, Math.PI * 2); out.fill(); }
   else {
@@ -2499,8 +2612,24 @@ function drawErase(stroke, from = 0) {
   }
   out.restore();
 }
+const REFINE_MAX = 1200000; // 选区像素太多时不精修（每次要算好几秒），提示框小一点
+let waiting = 0;
+let outScale = 1; // 提取预览相对原图选区的倍数
+function pickScale() {
+  const area = rect.w * rect.h, want = q('scale').value, long = Math.max(rect.w, rect.h);
+  let scale = want === 'auto' ? (long <= 700 ? 4 : long <= 1600 ? 2 : 1) : +want;
+  while (scale > 1 && area * scale * scale > 12000000) scale /= 2;
+  return scale;
+}
+// 提取预览缩回选区原尺寸的像素，给吸色和对齐用
+function nativeResult() {
+  if (outScale === 1) return out.getImageData(0, 0, rect.w, rect.h);
+  const c = document.createElement('canvas'); c.width = rect.w; c.height = rect.h;
+  const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(result, 0, 0, rect.w, rect.h);
+  return x.getImageData(0, 0, rect.w, rect.h);
+}
 function render() {
-  cancelAnimationFrame(pending);
+  cancelAnimationFrame(pending); clearTimeout(waiting);
   rect.x = Math.max(0, Math.min(source.width - 1, Math.round(rect.x)));
   rect.y = Math.max(0, Math.min(source.height - 1, Math.round(rect.y)));
   rect.w = Math.max(1, Math.min(source.width - rect.x, Math.round(rect.w)));
@@ -2512,21 +2641,23 @@ function render() {
   drawRegions();
   for (const key of ['x', 'y', 'w', 'h']) q(key).value = rect[key];
   const box = q('selection'); box.hidden = false; placeBox(box, rect);
-  resizeCanvas(result, rect.w, rect.h);
+  outScale = pickScale(); resizeCanvas(result, rect.w * outScale, rect.h * outScale);
 
   const method = q('method').value, automatic = method === 'auto', photo = method === 'photo';
-  const key = JSON.stringify([generation, rect, method, q('color').value, q('background').value, q('softness').value, q('tolerance').value, q('solid').checked, ...['photo-radius', 'photo-threshold', 'photo-gain', 'photo-dark'].map(id => q(id).value)]);
+  const key = JSON.stringify([generation, rect, method, q('color').value, q('background').value, q('tolerance').value, q('solid').checked, ...['photo-radius', 'photo-threshold', 'photo-gain', 'photo-dark'].map(id => q(id).value)]);
   if (!layerCache || layerCache.key !== key) {
     eraseStrokes = []; drawingErase = null;
-    const pixels = ctx.getImageData(rect.x, rect.y, rect.w, rect.h);
-    let analysis = null, visible;
-    if (automatic) analysis = extractAutomatic(pixels.data, rect.w, rect.h, +q('background').value, +q('softness').value);
-    else if (photo) analysis = extractPhotoText(pixels.data, rect.w, rect.h, +q('photo-radius').value, +q('photo-threshold').value, +q('photo-gain').value, q('photo-dark').value === 'dark');
+    const pixels = ctx.getImageData(rect.x, rect.y, rect.w, rect.h), refine = rect.w * rect.h <= REFINE_MAX, original = refine ? pixels.data.slice() : null;
+    let analysis = null, visible, fixed = null;
+    if (automatic) analysis = extractAutomatic(pixels.data, rect.w, rect.h, +q('background').value, 8);
+    else if (photo) analysis = extractPhotoText(pixels.data, rect.w, rect.h, +q('photo-radius').value, +q('photo-threshold').value, +q('photo-gain').value, q('photo-dark').value === 'dark'), fixed = q('photo-dark').value === 'dark' ? [0, 0, 0] : [255, 255, 255];
     else {
       const target = q('color').value.match(/[a-f\d]{2}/gi).map(value => parseInt(value, 16));
-      visible = extractWatermark(pixels.data, target, +q('tolerance').value, +q('softness').value, q('solid').checked);
+      visible = extractWatermark(pixels.data, target, +q('tolerance').value, 12, q('solid').checked);
+      if (q('solid').checked) fixed = target;
     }
     if (analysis) visible = analysis.count;
+    if (refine && visible && !analysis?.transparent && refineMatte(original, pixels.data, rect.w, rect.h, analysis?.background, fixed, photo && { dark: q('photo-dark').value === 'dark', threshold: +q('photo-threshold').value, gain: +q('photo-gain').value })) visible = countVisible(pixels.data);
     layerCache = { key, pixels, analysis, visible, grouping: classifyWatermarks(pixels.data, rect.w, rect.h) };
   }
 
@@ -2550,8 +2681,11 @@ function render() {
   q('auto-feedback').textContent = automatic
     ? (analysis.uncertain ? '背景较复杂，自动结果可能有残留。请缩小选区，或切换手动取色。' : '已自动分离背景，保留图案原色。请检查预览后下载。')
     : photo ? '局部对比估算结果：衣服纹理也可能被保留，请用擦除画笔清理。模糊或消失的笔画不能凭空恢复。' : '';
+  if (rect.w * rect.h > REFINE_MAX && !analysis?.transparent) q('auto-feedback').textContent += '选区较大，未做边缘精修：只框住水印会更清晰。';
 
-  out.putImageData(filtered.pixels, 0, 0);
+  const softness = +q('softness').value, bigKey = outScale + '|' + softness;
+  if (filtered.bigKey !== bigKey) { filtered.big = enlargeMatte(filtered.pixels.data, rect.w, rect.h, outScale, 1 - softness / 80); filtered.bigKey = bigKey; }
+  out.putImageData(filtered.big, 0, 0);
   let count = filtered.count;
   if (eraseStrokes.length) {
     for (const stroke of eraseStrokes) drawErase(stroke);
@@ -2561,11 +2695,15 @@ function render() {
     ? (automatic ? '未找到图案，请调小清除强度或重新框选' : photo ? '未找到笔画，请调小去噪阈值或重新框选' : '未提取到水印，请调大容差或重新选色')
     : !filtered.count ? '所选类别没有内容，请勾选其他类别或点击图案修正归类' : '已全部擦除，可撤销一笔或恢复全部擦除';
   q('undo-erase').disabled = q('clear-erase').disabled = !eraseStrokes.length;
-  q('result-size').textContent = `${rect.w} × ${rect.h} px`;
+  q('result-size').textContent = `${result.width} × ${result.height} px` + (outScale > 1 ? `（原图 ${outScale} 倍）` : '');
   q('empty').hidden = count > 0; q('save').disabled = count === 0;
   renderRebuilt();
 }
-function queueRender() { cancelAnimationFrame(pending); pending = requestAnimationFrame(render); }
+// 选区较大时等滑块停一下再算，免得拖动卡顿
+function queueRender() {
+  cancelAnimationFrame(pending); clearTimeout(waiting);
+  if (rect.w * rect.h > 250000) waiting = setTimeout(render, 160); else pending = requestAnimationFrame(render);
+}
 
 // ----- 在原图上框选 -----
 function setColor(color) {
@@ -2603,7 +2741,7 @@ source.addEventListener('pointerdown', event => {
     setColor('#' + [...pixel].slice(0, 3).map(n => n.toString(16).padStart(2, '0')).join(''));
     stopPicking(); status('已采样水印颜色，可继续调整容差。'); return;
   }
-  cancelAnimationFrame(pending); beforeDrag = { ...rect }; start = p; source.setPointerCapture(event.pointerId);
+  cancelAnimationFrame(pending); clearTimeout(waiting); beforeDrag = { ...rect }; start = p; source.setPointerCapture(event.pointerId);
 });
 source.addEventListener('pointermove', event => {
   if (!start) return;
@@ -2644,10 +2782,10 @@ for (const name of ['tolerance', 'softness', 'background']) q(name).addEventList
 function updateMethodControls() { const method = q('method').value; q('auto-controls').hidden = method !== 'auto'; q('color-controls').hidden = method !== 'color'; q('photo-controls').hidden = method !== 'photo'; }
 q('method').onchange = () => { stopPicking(); updateMethodControls(); panel.querySelectorAll('[data-wx-type]').forEach(input => input.checked = true); render(); };
 for (const id of ['photo-radius', 'photo-threshold', 'photo-gain', 'photo-dark']) q(id).addEventListener('input', queueRender);
-q('solid').onchange = queueRender;
+q('solid').onchange = queueRender; q('scale').onchange = render;
 
 // ----- 在预览上擦除：拖动时只画最新一段，松手后再完整重绘并重新计数 -----
-function erasePoint(event) { const box = result.getBoundingClientRect(); return { x: (event.clientX - box.left) * result.width / box.width, y: (event.clientY - box.top) * result.height / box.height }; }
+function erasePoint(event) { const box = result.getBoundingClientRect(); return { x: (event.clientX - box.left) * rect.w / box.width, y: (event.clientY - box.top) * rect.h / box.height }; }
 result.addEventListener('pointerdown', event => {
   if (!q('erase').checked || event.button !== 0) return;
   event.preventDefault();
@@ -2668,6 +2806,11 @@ q('erase').onchange = () => {
   finishErase();
   result.style.cursor = on ? 'crosshair' : 'default'; result.style.touchAction = on ? 'none' : 'auto';
   q('preview').classList.toggle('erasing', on);
+  if (on) q('preview').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+};
+q('enlarge').onclick = () => {
+  const on = q('preview').classList.toggle('large');
+  q('enlarge').setAttribute('aria-pressed', String(on)); q('enlarge').textContent = on ? '收起' : '放大查看';
   if (on) q('preview').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 };
 q('undo-erase').onclick = () => { eraseStrokes.pop(); render(); };
@@ -2798,7 +2941,8 @@ function renderAligned(empty) {
     let colors = null;
     if (visible) {
       const original = ctx.getImageData(rect.x + bx, rect.y + by, bw, bh).data;
-      const extracted = out.getImageData(bx, by, bw, bh).data;
+      const all = nativeResult().data, extracted = new Uint8ClampedArray(bw * bh * 4);
+      for (let y = 0; y < bh; y++) extracted.set(all.subarray(((by + y) * rect.w + bx) * 4, ((by + y) * rect.w + bx + bw) * 4), y * bw * 4);
       // 只在重建笔画和提取笔画重合的位置采原图颜色
       for (let i = 3; i < drawn.length; i += 4) drawn[i] = drawn[i] ? extracted[i] : 0;
       colors = sampleWatermarkGradient(original, drawn, bw, bh, q('gradient-direction').value === 'vertical');
@@ -2840,7 +2984,7 @@ for (const id of ['rebuild-text', 'rebuild-font', 'rebuild-bold', 'rebuild-itali
 q('sample-gradient').onclick = () => {
   render();
   const original = ctx.getImageData(rect.x, rect.y, rect.w, rect.h).data;
-  const mask = out.getImageData(0, 0, result.width, result.height).data;
+  const mask = nativeResult().data;
   const colors = sampleWatermarkGradient(original, mask, rect.w, rect.h, q('gradient-direction').value === 'vertical');
   if (!colors) { q('gradient-note').textContent = '选区中没有足够的水印像素。请调整提取参数、勾选需要的类别，或手动设置渐变颜色。'; return; }
   ['gradient-start', 'gradient-middle', 'gradient-end'].forEach((id, i) => q(id).value = colors[i]);
