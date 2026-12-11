@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>图片在线处理｜AI 抠图、头像替换、改字加水印、证件复印、水印提取</title>
-<meta name="description" content="免费在线图片工具：AI 抠图、头像替换（裁剪旋转、证件圆角、文字清晰化、擦除改字、加水印）、证件复印（识别四角拉正、按实际尺寸排 A4）、水印提取（框选水印去背景，导出透明 PNG），全部在浏览器本地处理，图片不上传。">
+<title>图片在线处理｜证件处理、头像替换、改字加水印、AI 抠图、水印提取</title>
+<meta name="description" content="免费在线图片工具：证件处理（识别四角拉正、按实际尺寸排 A4）、头像替换（裁剪旋转、证件圆角、文字清晰化、擦除改字、加水印）、AI 抠图、水印提取（框选水印去背景，导出透明 PNG），全部在浏览器本地处理，图片不上传。">
 <link rel="canonical" href="https://915800.xyz/photo/">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta property="og:type" content="website">
 <meta property="og:title" content="图片在线处理">
-<meta property="og:description" content="免费在线图片工具：AI 抠图、头像替换（裁剪旋转、证件圆角、文字清晰化、擦除改字、加水印）、证件复印（识别四角拉正、按实际尺寸排 A4）、水印提取（框选水印去背景，导出透明 PNG），全部在浏览器本地处理，图片不上传。">
+<meta property="og:description" content="免费在线图片工具：证件处理（识别四角拉正、按实际尺寸排 A4）、头像替换（裁剪旋转、证件圆角、文字清晰化、擦除改字、加水印）、AI 抠图、水印提取（框选水印去背景，导出透明 PNG），全部在浏览器本地处理，图片不上传。">
 <meta property="og:url" content="https://915800.xyz/photo/">
 <meta property="og:image" content="https://915800.xyz/og.png">
 <script async src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.webgpu.min.js"></script>
@@ -72,6 +72,10 @@
   .crow .btn[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}
   #wear-thumb{background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/12px 12px;border:1px solid var(--line);border-radius:6px;padding:4px;text-align:center;line-height:0}
   #wear-thumb canvas{max-width:100%;max-height:120px}
+  .copy-row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .copy-row[hidden],#copy-rep-l[hidden],#copy-layout-l[hidden]{display:none}
+  .copy-row .hint{grid-column:1/-1;margin:0}
+  .copy-row .drop{padding:14px 6px}
   /* 头像替换：修图工具栏 + 工具选项栏（类似 PS） */
   .work{display:flex;flex-direction:column;gap:8px;min-width:0}
   .topbar{grid-column:1/-1;min-width:0;display:flex;flex-direction:column;gap:6px;background:var(--card)}
@@ -215,58 +219,60 @@
 <body>
 <header>
   <h1>图片在线处理</h1>
-  <p>AI 抠图（可换装） · 头像替换（裁剪旋转、文字清晰化、改字、加水印）· 证件复印 · 水印提取 —— 全部在浏览器本地完成，图片不上传（AI 模型首次使用时下载并缓存）</p>
+  <p>证件处理 · 头像替换（裁剪旋转、文字清晰化、改字、加水印）· AI 抠图（可换装） · 水印提取 —— 全部在浏览器本地完成，图片不上传（AI 模型首次使用时下载并缓存）</p>
 </header>
 <nav role="tablist">
-  <button role="tab" aria-selected="true" aria-controls="p-cut" id="t-cut">AI 抠图</button>
+  <button role="tab" aria-selected="true" aria-controls="p-copy" id="t-copy">证件处理</button>
   <button role="tab" aria-selected="false" aria-controls="p-swap" id="t-swap">头像替换</button>
-  <button role="tab" aria-selected="false" aria-controls="p-copy" id="t-copy">证件复印</button>
+  <button role="tab" aria-selected="false" aria-controls="p-cut" id="t-cut">AI 抠图</button>
   <button role="tab" aria-selected="false" aria-controls="p-wx" id="t-wx">水印提取</button>
 </nav>
 <main>
-  <!-- 抠图 -->
-  <section class="panel" id="p-cut" role="tabpanel" aria-labelledby="t-cut">
+  <!-- 证件处理 -->
+  <section class="panel" id="p-copy" role="tabpanel" aria-labelledby="t-copy">
     <div class="side">
-      <div class="drop" role="button" tabindex="0" data-input="cut-file">点击或拖入一张图片</div>
-      <input type="file" id="cut-file" accept="image/*" hidden>
-      <p class="hint">AI 自动识别主体（人像、商品、动物等）并去除背景。首次使用需下载模型（支持 WebGPU 的浏览器约 84MB，每张约 1 秒；否则约 42MB，每张约 10 秒），之后从缓存读取。</p>
-      <label>背景<select id="cut-bg"><option value="">透明</option><option value="#ffffff">白色</option><option value="custom">自定义颜色</option></select></label>
-      <div class="crow"><span>自定义颜色</span><input type="color" id="cut-color" value="#438edb" aria-label="背景颜色"><button type="button" class="btn ghost" data-cutpick="cut-color" title="点一下图片取颜色">吸管</button></div>
-      <fieldset id="wear">
-        <legend class="hint">换装（人像照片）</legend>
-        <div class="drop" role="button" tabindex="0" data-input="wear-file">点击或拖入衣服参考图</div>
-        <input type="file" id="wear-file" accept="image/*" hidden>
-        <p class="hint">传一张真实的衣服图（平铺、挂拍或商品图），正面、领口完整、没有人脸。背景会自动去掉，再穿到照片里的人身上。</p>
-        <div id="wear-opt" hidden>
-          <div id="wear-thumb"></div>
-          <div class="crow"><span>衣服颜色</span><select id="wear-c1-m" aria-label="衣服颜色"><option value="">原色</option><option value="custom">自定义</option></select><input type="color" id="wear-c1" value="#1f2a44" aria-label="自定义衣服颜色" hidden><button type="button" class="btn ghost" data-cutpick="wear-c1" title="点一下图片取颜色">吸管</button></div>
-          <label class="line">大小<input type="range" id="wear-size" min="60" max="160" value="100"></label>
-          <label class="line" title="把衣服图领口里面的部分挖掉，露出脖子">领口深<input type="range" id="wear-cd" min="0" max="300" value="58"></label>
-          <label class="line" title="布料和边缘的柔和程度，会自动跟照片的清晰度配合">柔和<input type="range" id="wear-soft" min="0" max="100" value="15"></label>
-          <p class="hint">位置不准就直接在图上拖动衣服。</p>
-          <details><summary>更多微调</summary>
-            <label class="line">领口形状<select id="wear-vn"><option value="u">圆领</option><option value="v">V 领</option></select></label>
-            <label class="line">领口宽<input type="range" id="wear-cw" min="20" max="150" value="90"></label>
-            <label class="line">肩宽<input type="range" id="wear-sh" min="70" max="140" value="100"></label>
-            <label class="line">上下<input type="range" id="wear-y" min="-100" max="100" value="0"></label>
-            <label class="line">左右<input type="range" id="wear-x" min="-100" max="100" value="0"></label>
-            <label class="line">旋转<input type="range" id="wear-rot" min="-15" max="15" step="0.5" value="0"></label>
-            <label class="row"><input type="checkbox" id="wear-hair" checked>长发在衣服前面</label>
-          </details>
-          <div class="crow"><button type="button" class="btn ghost" id="wear-reset">恢复默认</button><button type="button" class="btn ghost" id="wear-off">不换装</button></div>
-        </div>
-      </fieldset>
-      <label>去除灰雾残留 <input type="range" id="cut-clean" min="0" max="100" value="40"></label>
-      <label>边缘柔和 <input type="range" id="cut-soft" min="0" max="20" value="2"></label>
-      <label>边缘收缩 ← → 扩展 <input type="range" id="cut-shift" min="-10" max="10" value="0"></label>
-      <p class="hint">整体发灰/背景有残影：调大“去除灰雾”；发丝被吃掉：调小它。边缘发硬：调大“柔和”；边缘残留背景色：往左收缩；头发被切掉：往右扩展。</p>
-      <button class="btn" id="cut-dl" disabled>下载 PNG</button>
-      <p class="hint" id="cut-status" aria-live="polite"></p>
-      <p class="err" id="cut-err" role="alert"></p>
+      <label>证件类型<select id="copy-type">
+        <option value="85.6x54">身份证 / 银行卡（85.6×54mm）</option>
+        <option value="88x60">驾驶证 / 行驶证（88×60mm）</option>
+        <option value="125x88">护照资料页（125×88mm）</option>
+      </select></label>
+      <label>排几行<select id="copy-rows"><option value="1">1 行（1 个证件）</option><option value="2">2 行（2 个证件）</option><option value="3">3 行（3 个证件）</option></select></label>
+      <label id="copy-layout-l">正反面位置<select id="copy-layout"><option value="row">正反面同一行</option><option value="col">正反面上下</option></select></label>
+      <label>打印大小<select id="copy-scale"><option value="1">实物大小</option><option value="1.5">放大到 1.5 倍</option><option value="2">放大到 2 倍</option></select></label>
+      <label>文字加强（0 为原样）<input type="range" id="copy-sharp" min="0" max="100" value="50"></label>
+      <label class="row"><input type="checkbox" id="copy-round" checked>圆角（按实物尺寸，约 3mm）</label>
+      <div class="copy-row" data-row="0">
+        <p class="hint">第 1 行</p>
+        <div class="drop" role="button" tabindex="0" data-input="copy-f0" aria-label="第 1 行正面照片">正面照片</div>
+        <input type="file" id="copy-f0" accept="image/*" hidden>
+        <div class="drop" role="button" tabindex="0" data-input="copy-f1" aria-label="第 1 行反面照片，可选">反面（可选）</div>
+        <input type="file" id="copy-f1" accept="image/*" hidden>
+      </div>
+      <div class="copy-row" data-row="1" hidden>
+        <p class="hint">第 2 行</p>
+        <div class="drop" role="button" tabindex="0" data-input="copy-f2" aria-label="第 2 行正面照片">正面照片</div>
+        <input type="file" id="copy-f2" accept="image/*" hidden>
+        <div class="drop" role="button" tabindex="0" data-input="copy-f3" aria-label="第 2 行反面照片，可选">反面（可选）</div>
+        <input type="file" id="copy-f3" accept="image/*" hidden>
+      </div>
+      <div class="copy-row" data-row="2" hidden>
+        <p class="hint">第 3 行</p>
+        <div class="drop" role="button" tabindex="0" data-input="copy-f4" aria-label="第 3 行正面照片">正面照片</div>
+        <input type="file" id="copy-f4" accept="image/*" hidden>
+        <div class="drop" role="button" tabindex="0" data-input="copy-f5" aria-label="第 3 行反面照片，可选">反面（可选）</div>
+        <input type="file" id="copy-f5" accept="image/*" hidden>
+      </div>
+      <label class="row" id="copy-rep-l" hidden><input type="checkbox" id="copy-rep">没传照片的行，重复上一行的证件</label>
+      <p class="hint">上传后自动识别证件四个角并拉正。小字不清楚就调大“文字加强”；识别不准时在下方拖动四个角点。</p>
+      <div id="copy-eds" style="display:flex;flex-direction:column;gap:10px"></div>
+      <button class="btn" id="copy-dl" disabled>下载 A4（PNG，600dpi）</button>
+      <button class="btn ghost" id="copy-print" disabled>打印 A4</button>
+      <p class="hint" id="copy-note" aria-live="polite"></p>
+      <p class="hint" id="copy-status" aria-live="polite"></p>
+      <p class="err" id="copy-err" role="alert"></p>
     </div>
-    <div class="stage" id="cut-stage"><span class="empty">预览区</span></div>
+    <div class="stage" id="copy-stage"><span class="empty">A4 预览</span></div>
   </section>
-
   <!-- 头像替换 -->
   <section class="panel" id="p-swap" role="tabpanel" aria-labelledby="t-swap" hidden>
     <div class="topbar" id="swap-bar">
@@ -420,28 +426,48 @@
       <div class="stage" id="swap-stage" style="justify-content:safe center"><span class="empty">把底图拖到这里，或点一下选择图片</span></div>
     </div>
   </section>
-  <!-- 证件复印 -->
-  <section class="panel" id="p-copy" role="tabpanel" aria-labelledby="t-copy" hidden>
+
+  <!-- 抠图 -->
+  <section class="panel" id="p-cut" role="tabpanel" aria-labelledby="t-cut" hidden>
     <div class="side">
-      <label>证件类型<select id="copy-type">
-        <option value="85.6x54">身份证 / 银行卡（85.6×54mm）</option>
-        <option value="88x60">驾驶证 / 行驶证（88×60mm）</option>
-        <option value="125x88">护照资料页（125×88mm）</option>
-      </select></label>
-      <label>A4 排版<select id="copy-layout"><option value="row">正反面同一行</option><option value="col">正反面上下</option></select></label>
-      <label class="row"><input type="checkbox" id="copy-round" checked>圆角（按实物尺寸，约 3mm）</label>
-      <div class="drop" role="button" tabindex="0" data-input="copy-f0">① 正面照片</div>
-      <input type="file" id="copy-f0" accept="image/*" hidden>
-      <div class="drop" role="button" tabindex="0" data-input="copy-f1">② 反面照片（可选）</div>
-      <input type="file" id="copy-f1" accept="image/*" hidden>
-      <p class="hint">上传后自动识别证件四个角并拉正，颜色保持原样。识别不准时在下方拖动四个角点。</p>
-      <div id="copy-eds" style="display:flex;flex-direction:column;gap:10px"></div>
-      <button class="btn" id="copy-dl" disabled>下载 A4（PNG，300dpi）</button>
-      <button class="btn ghost" id="copy-print" disabled>打印 A4</button>
-      <p class="hint" id="copy-status" aria-live="polite"></p>
-      <p class="err" id="copy-err" role="alert"></p>
+      <div class="drop" role="button" tabindex="0" data-input="cut-file">点击或拖入一张图片</div>
+      <input type="file" id="cut-file" accept="image/*" hidden>
+      <p class="hint">AI 自动识别主体（人像、商品、动物等）并去除背景。首次使用需下载模型（支持 WebGPU 的浏览器约 84MB，每张约 1 秒；否则约 42MB，每张约 10 秒），之后从缓存读取。</p>
+      <label>背景<select id="cut-bg"><option value="">透明</option><option value="#ffffff">白色</option><option value="custom">自定义颜色</option></select></label>
+      <div class="crow"><span>自定义颜色</span><input type="color" id="cut-color" value="#438edb" aria-label="背景颜色"><button type="button" class="btn ghost" data-cutpick="cut-color" title="点一下图片取颜色">吸管</button></div>
+      <fieldset id="wear">
+        <legend class="hint">换装（人像照片）</legend>
+        <div class="drop" role="button" tabindex="0" data-input="wear-file">点击或拖入衣服参考图</div>
+        <input type="file" id="wear-file" accept="image/*" hidden>
+        <p class="hint">传一张真实的衣服图（平铺、挂拍或商品图），正面、领口完整、没有人脸。背景会自动去掉，再穿到照片里的人身上。</p>
+        <div id="wear-opt" hidden>
+          <div id="wear-thumb"></div>
+          <div class="crow"><span>衣服颜色</span><select id="wear-c1-m" aria-label="衣服颜色"><option value="">原色</option><option value="custom">自定义</option></select><input type="color" id="wear-c1" value="#1f2a44" aria-label="自定义衣服颜色" hidden><button type="button" class="btn ghost" data-cutpick="wear-c1" title="点一下图片取颜色">吸管</button></div>
+          <label class="line">大小<input type="range" id="wear-size" min="60" max="160" value="100"></label>
+          <label class="line" title="把衣服图领口里面的部分挖掉，露出脖子">领口深<input type="range" id="wear-cd" min="0" max="300" value="58"></label>
+          <label class="line" title="布料和边缘的柔和程度，会自动跟照片的清晰度配合">柔和<input type="range" id="wear-soft" min="0" max="100" value="15"></label>
+          <p class="hint">位置不准就直接在图上拖动衣服。</p>
+          <details><summary>更多微调</summary>
+            <label class="line">领口形状<select id="wear-vn"><option value="u">圆领</option><option value="v">V 领</option></select></label>
+            <label class="line">领口宽<input type="range" id="wear-cw" min="20" max="150" value="90"></label>
+            <label class="line">肩宽<input type="range" id="wear-sh" min="70" max="140" value="100"></label>
+            <label class="line">上下<input type="range" id="wear-y" min="-100" max="100" value="0"></label>
+            <label class="line">左右<input type="range" id="wear-x" min="-100" max="100" value="0"></label>
+            <label class="line">旋转<input type="range" id="wear-rot" min="-15" max="15" step="0.5" value="0"></label>
+            <label class="row"><input type="checkbox" id="wear-hair" checked>长发在衣服前面</label>
+          </details>
+          <div class="crow"><button type="button" class="btn ghost" id="wear-reset">恢复默认</button><button type="button" class="btn ghost" id="wear-off">不换装</button></div>
+        </div>
+      </fieldset>
+      <label>去除灰雾残留 <input type="range" id="cut-clean" min="0" max="100" value="40"></label>
+      <label>边缘柔和 <input type="range" id="cut-soft" min="0" max="20" value="2"></label>
+      <label>边缘收缩 ← → 扩展 <input type="range" id="cut-shift" min="-10" max="10" value="0"></label>
+      <p class="hint">整体发灰/背景有残影：调大“去除灰雾”；发丝被吃掉：调小它。边缘发硬：调大“柔和”；边缘残留背景色：往左收缩；头发被切掉：往右扩展。</p>
+      <button class="btn" id="cut-dl" disabled>下载 PNG</button>
+      <p class="hint" id="cut-status" aria-live="polite"></p>
+      <p class="err" id="cut-err" role="alert"></p>
     </div>
-    <div class="stage" id="copy-stage"><span class="empty">A4 预览</span></div>
+    <div class="stage" id="cut-stage"><span class="empty">预览区</span></div>
   </section>
   <!-- 水印提取 -->
   <section class="panel" id="p-wx" role="tabpanel" aria-labelledby="t-wx" hidden>
@@ -611,8 +637,17 @@ function bindDrop(drop, onFiles) {
   drop.ondragleave = () => drop.classList.remove('over');
   drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); onFiles([...e.dataTransfer.files]); };
 }
-function download(canvas, name) {
-  canvas.toBlob(b => {
+// 在 PNG 的 IHDR 之后写入 pHYs（每米像素数），别的软件才知道实际打印尺寸
+async function pngWithDpi(blob, dpi) {
+  const t = new Uint8Array(21), v = new DataView(t.buffer), ppm = Math.round(dpi / .0254);
+  v.setUint32(0, 9); t.set([112, 72, 89, 115], 4); v.setUint32(8, ppm); v.setUint32(12, ppm); t[16] = 1;
+  let crc = -1; for (let i = 4; i < 17; i++) { crc ^= t[i]; for (let k = 0; k < 8; k++) crc = crc & 1 ? crc >>> 1 ^ 0xEDB88320 : crc >>> 1; }
+  v.setUint32(17, ~crc >>> 0);
+  return new Blob([blob.slice(0, 33), t, blob.slice(33)], { type: 'image/png' });
+}
+function download(canvas, name, dpi) {
+  canvas.toBlob(async b => {
+    if (dpi) b = await pngWithDpi(b, dpi);
     const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }, 'image/png');
@@ -741,8 +776,7 @@ function renderCut() {
 }
 $('cut-dl').onclick = () => download(cut.canvas, 'cutout.png');
 
-// ---------- 共用：毫米→300dpi 像素、人像头部测量 ----------
-const mm2px = mm => Math.round(mm / 25.4 * 300);
+// ---------- 共用：人像头部测量 ----------
 // 从人像透明度估计头顶与下巴：逐行宽度，头部最宽处以下第一个收窄到最窄（脖子）的行
 function headMetrics(fg, box) {
   const W = fg.width, d = fg.getContext('2d').getImageData(0, 0, W, fg.height).data, rows = [];
@@ -2032,8 +2066,18 @@ $('wm-save').onclick = () => {
 };
 renderPresets(); syncWmKind(); syncWmRot();
 
-// ---------- 证件复印：识别四角 → 透视拉正 → 按实际尺寸放到 A4 ----------
-const cp = { slots: [null, null], canvas: document.createElement('canvas') };
+// ---------- 证件处理：识别四角 → 透视拉正 → 按实际尺寸放到 A4 ----------
+// slots：每行两个，偶数是正面、奇数是反面，最多 3 行
+const cp = { slots: Array(6).fill(null), canvas: document.createElement('canvas'), dpi: 0 };
+const mm2px = mm => Math.round(mm / 25.4 * cp.dpi);
+// 按 600dpi 建 A4 画布；部分手机浏览器画布有面积上限，超出会画不上去，依次降到 400、300
+function sizeA4(c, ctx) {
+  for (const dpi of cp.dpi ? [cp.dpi] : [600, 400, 300]) {
+    cp.dpi = dpi; c.width = mm2px(210); c.height = mm2px(297); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    try { if (ctx.getImageData(c.width - 1, c.height - 1, 1, 1).data[3]) break; } catch {}
+  }
+  $('copy-dl').textContent = `下载 A4（PNG，${cp.dpi}dpi）`;
+}
 // 由 4 个对应点求透视变换（目标矩形 → 原图四边形）
 function homography(src, dst) {
   const A = [], b = [];
@@ -2049,12 +2093,19 @@ function warp(img, quad, W, H) {
   const sx = sc.getContext('2d'); sx.drawImage(img, 0, 0); const sd = sx.getImageData(0, 0, sc.width, sc.height).data, SW = sc.width, SH = sc.height;
   const h = homography(quad, [[0, 0], [W, 0], [W, H], [0, H]]);
   const out = document.createElement('canvas'); out.width = W; out.height = H; const ox = out.getContext('2d'), od = ox.createImageData(W, H), d = od.data;
+  // 原图比输出大时，每个输出像素内取 n×n 个点平均，避免跳过原图像素造成小字锯齿、断笔
+  const L = (a, b) => Math.hypot(quad[a][0] - quad[b][0], quad[a][1] - quad[b][1]);
+  const n = Math.max(1, Math.min(6, Math.ceil(Math.max(L(0, 1) / W, L(3, 2) / W, L(0, 3) / H, L(1, 2) / H) - .05))), nn = n * n;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const X = x + .5, Y = y + .5, w = h[6] * X + h[7] * Y + 1, u = (h[0] * X + h[1] * Y + h[2]) / w - .5, v = (h[3] * X + h[4] * Y + h[5]) / w - .5;
+    const o = (y * W + x) * 4; let R = 0, G = 0, B = 0;
+    for (let j = 0; j < nn; j++) {
+    const X = x + (j % n + .5) / n, Y = y + ((j / n | 0) + .5) / n, w = h[6] * X + h[7] * Y + 1, u = (h[0] * X + h[1] * Y + h[2]) / w - .5, v = (h[3] * X + h[4] * Y + h[5]) / w - .5;
     const x0 = Math.max(0, Math.min(SW - 2, Math.floor(u))), y0 = Math.max(0, Math.min(SH - 2, Math.floor(v))), fx = Math.min(1, Math.max(0, u - x0)), fy = Math.min(1, Math.max(0, v - y0));
-    const i00 = (y0 * SW + x0) * 4, i10 = i00 + 4, i01 = i00 + SW * 4, i11 = i01 + 4, o = (y * W + x) * 4; // 双线性插值，不做任何调色
-    for (let k = 0; k < 3; k++) d[o + k] = (sd[i00 + k] * (1 - fx) + sd[i10 + k] * fx) * (1 - fy) + (sd[i01 + k] * (1 - fx) + sd[i11 + k] * fx) * fy;
-    d[o + 3] = 255;
+    const i00 = (y0 * SW + x0) * 4, i10 = i00 + 4, i01 = i00 + SW * 4, i11 = i01 + 4; // 双线性插值，不做任何调色
+    const a = (1 - fx) * (1 - fy), b = fx * (1 - fy), c = (1 - fx) * fy, e = fx * fy;
+    R += sd[i00] * a + sd[i10] * b + sd[i01] * c + sd[i11] * e; G += sd[i00 + 1] * a + sd[i10 + 1] * b + sd[i01 + 1] * c + sd[i11 + 1] * e; B += sd[i00 + 2] * a + sd[i10 + 2] * b + sd[i01 + 2] * c + sd[i11 + 2] * e;
+    }
+    d[o] = R / nn; d[o + 1] = G / nn; d[o + 2] = B / nn; d[o + 3] = 255;
   }
   ox.putImageData(od, 0, 0); return out;
 }
@@ -2071,8 +2122,23 @@ function quadFromMask(fg) {
 const insetQuad = img => { const m = .04; return [[img.width * m, img.height * m], [img.width * (1 - m), img.height * m], [img.width * (1 - m), img.height * (1 - m)], [img.width * m, img.height * (1 - m)]]; };
 // 长边对应证件宽度：竖着拍的自动转向
 function orient(q) { const L = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]); return L(q[0], q[1]) + L(q[2], q[3]) >= L(q[1], q[2]) + L(q[3], q[0]) ? q : [q[3], q[0], q[1], q[2]]; }
-function copySize() { const [w, h] = $('copy-type').value.split('x').map(Number); return [mm2px(w), mm2px(h)]; }
-[0, 1].forEach(i => bindDrop(document.querySelector(`[data-input=copy-f${i}]`), async files => {
+// [宽, 高, 实际倍数]；放大后超出 A4 可打印范围（四边各留 10mm）就缩到刚好放下
+function copySize() { const [w, h] = $('copy-type').value.split('x').map(Number), k = Math.min(+$('copy-scale').value, 190 / w, 277 / h); return [mm2px(w * k), mm2px(h * k), k]; }
+// 文字加强：只改明暗、不改色相。比周围暗的笔画压得更暗，亮的一侧只提一点，避免白边；细微差别当噪点忽略
+function boostText(src, amount) {
+  const W = src.width, H = src.height, id = src.getContext('2d').getImageData(0, 0, W, H), d = id.data, N = W * H, L = new Float32Array(N);
+  for (let i = 0, j = 0; i < N; i++, j += 4) L[i] = d[j] * .299 + d[j + 1] * .587 + d[j + 2] * .114;
+  const box = (a, r) => { const t = new Float32Array(N), o = new Float32Array(N), m = 2 * r + 1, col = new Float32Array(W);
+    for (let y = 0; y < H; y++) { const q = y * W; let z = 0; for (let x = -r; x <= r; x++) z += a[q + Math.max(0, Math.min(W - 1, x))];
+      for (let x = 0; x < W; x++) { t[q + x] = z / m; z += a[q + Math.min(W - 1, x + r + 1)] - a[q + Math.max(0, x - r)]; } }
+    for (let y = -r; y <= r; y++) { const q = Math.max(0, Math.min(H - 1, y)) * W; for (let x = 0; x < W; x++) col[x] += t[q + x]; }
+    for (let y = 0; y < H; y++) { const q = y * W, p = Math.min(H - 1, y + r + 1) * W, n = Math.max(0, y - r) * W; for (let x = 0; x < W; x++) { o[q + x] = col[x] / m; col[x] += t[p + x] - t[n + x]; } }
+    return o; };
+  const fine = box(L, Math.max(1, mm2px(.08))), wide = box(L, Math.max(2, mm2px(.4))), core = v => v > 4 ? v - 4 : v < -4 ? v + 4 : 0;
+  for (let i = 0, j = 0; i < N; i++, j += 4) { let v = (core(L[i] - fine[i]) * 1.6 + core(L[i] - wide[i]) * 1.2) * amount; if (v > 0) v *= .3; d[j] += v; d[j + 1] += v; d[j + 2] += v; }
+  const o = document.createElement('canvas'); o.width = W; o.height = H; o.getContext('2d').putImageData(id, 0, 0); return o;
+}
+cp.slots.forEach((_, i) => bindDrop(document.querySelector(`[data-input=copy-f${i}]`), async files => {
   $('copy-err').textContent = ''; if (!files[0]) return;
   try {
     const r = await loadImg(files[0]); URL.revokeObjectURL(r.url); const img = r.img;
@@ -2086,20 +2152,34 @@ function copySize() { const [w, h] = $('copy-type').value.split('x').map(Number)
     cp.slots[i] = { img, quad: orient(quad) }; buildEditor(i); renderCopy();
   } catch (e) { $('copy-err').textContent = e.message; }
 }));
+// 拉正并加强后的单张证件；结果留着，调整一张时不用重算其他几张
+function cardImage(s, W, H) {
+  const key = [s.quad, W, H].join(), sharp = +$('copy-sharp').value;
+  if (s.key !== key) { s.raw = warp(s.img, s.quad, W, H); s.key = key; s.sharp = -1; }
+  if (s.sharp !== sharp) { s.out = sharp ? boostText(s.raw, sharp / 50) : s.raw; s.sharp = sharp; }
+  return s.out;
+}
 function buildEditor(i) {
   const s = cp.slots[i], box = $('copy-eds');
   let wrapEl = box.querySelector(`[data-slot="${i}"]`);
   if (!wrapEl) { wrapEl = document.createElement('div'); wrapEl.dataset.slot = i; box.append(wrapEl); [...box.children].sort((a, b) => a.dataset.slot - b.dataset.slot).forEach(n => box.append(n)); }
-  wrapEl.innerHTML = `<p class="hint">${i ? '反面' : '正面'}：拖动角点调整</p>`;
+  const label = `第 ${(i >> 1) + 1} 行${i % 2 ? '反面' : '正面'}`;
+  wrapEl.innerHTML = `<p class="hint">${label}：拖动角点调整</p>`;
   const c = document.createElement('canvas'); c.width = s.img.width; c.height = s.img.height;
   c.style.cssText = 'width:100%;height:auto;touch-action:none;cursor:crosshair;border:1px solid var(--line);border-radius:6px';
-  c.setAttribute('aria-label', `${i ? '反面' : '正面'}四角调整`);
-  const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:6px;margin-top:6px';
-  row.innerHTML = '<button class="btn ghost" type="button">旋转 90°</button><button class="btn ghost" type="button">使用整张图</button><button class="btn ghost" type="button">移除</button>';
-  const [rot, full, del] = row.querySelectorAll('button');
+  c.setAttribute('aria-label', `${label}四角调整`);
+  const row = document.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:6px';
+  row.innerHTML = '<button class="btn ghost" type="button">旋转 90°</button><button class="btn ghost" type="button">使用整张图</button><button class="btn ghost" type="button">移除</button><button class="btn" type="button">下载这张</button>';
+  const [rot, full, del, dl] = row.querySelectorAll('button');
   rot.onclick = () => { s.quad = [s.quad[3], s.quad[0], s.quad[1], s.quad[2]]; draw(); renderCopy(); };
   full.onclick = () => { s.quad = orient([[0, 0], [s.img.width, 0], [s.img.width, s.img.height], [0, s.img.height]]); draw(); renderCopy(); };
   del.onclick = () => { cp.slots[i] = null; wrapEl.remove(); renderCopy(); };
+  // 单张：拉正、文字加强、圆角和打印大小都跟 A4 上一致，圆角外为白色
+  dl.onclick = () => {
+    const [W, H, k] = copySize(), o = document.createElement('canvas'), x = o.getContext('2d'); o.width = W; o.height = H;
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.beginPath(); x.roundRect(0, 0, W, H, $('copy-round').checked ? mm2px(3.18 * k) : 0); x.clip();
+    x.drawImage(cardImage(s, W, H), 0, 0); download(o, `证件-${label.replace(/ /g, '')}.png`, cp.dpi);
+  };
   wrapEl.append(c, row);
   function draw() {
     const x = c.getContext('2d'), u = c.width / Math.max(1, c.getBoundingClientRect().width || 260);
@@ -2114,29 +2194,55 @@ function buildEditor(i) {
   requestAnimationFrame(draw);
 }
 function renderCopy() {
-  const cards = cp.slots.filter(Boolean); $('copy-dl').disabled = $('copy-print').disabled = !cards.length;
+  const n = +$('copy-rows').value, note = $('copy-note'); note.textContent = '';
+  document.querySelectorAll('.copy-row').forEach(el => el.hidden = +el.dataset.row >= n);
+  [...$('copy-eds').children].forEach(el => el.hidden = +el.dataset.slot >= n * 2);
+  $('copy-rep-l').hidden = n < 2; $('copy-layout-l').hidden = n > 1;
+  const groups = []; // 每行 [正面, 反面]
+  for (let i = 0; i < n; i++) { const g = cp.slots.slice(i * 2, i * 2 + 2); groups.push(i && $('copy-rep').checked && !g[0] && !g[1] ? groups[i - 1] : g); }
+  const cards = groups.flat().filter(Boolean); $('copy-dl').disabled = $('copy-print').disabled = !cards.length;
   if (!cards.length) { $('copy-stage').innerHTML = '<span class="empty">A4 预览</span>'; return; }
-  const [W, H] = copySize(), A4W = 2480, A4H = 3508, c = cp.canvas, ctx = c.getContext('2d');
-  c.width = A4W; c.height = A4H; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, A4W, A4H);
-  // 排版：同一行放得下就并排（间距 10mm），放不下（如护照页）自动改为上下
-  const gap = mm2px(10), margin = mm2px(10), fitsRow = 2 * W + gap <= A4W - 2 * margin;
-  const row = $('copy-layout').value === 'row' && cards.length === 2 && fitsRow;
-  $('copy-status').textContent = $('copy-layout').value === 'row' && cards.length === 2 && !fitsRow ? '该证件太宽，A4 一行放不下两张，已改为上下排版' : $('copy-status').textContent.replace('该证件太宽，A4 一行放不下两张，已改为上下排版', '');
-  const pos = row ? [[(A4W - 2 * W - gap) / 2, A4H * .22 - H / 2], [(A4W + gap) / 2, A4H * .22 - H / 2]]
-    : cards.length === 2 ? [[(A4W - W) / 2, A4H * .27 - H / 2], [(A4W - W) / 2, A4H * .62 - H / 2]] : [[(A4W - W) / 2, A4H * .3 - H / 2]];
-  const r = $('copy-round').checked ? mm2px(3.18) : 0; // ID-1 卡标准圆角 3.18mm
-  cards.forEach((s, k) => { const out = warp(s.img, s.quad, W, H), x = Math.round(pos[k][0]), y = Math.round(pos[k][1]);
-    ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, W, H, r); ctx.clip(); ctx.drawImage(out, x, y); ctx.restore();
-    ctx.strokeStyle = '#d0d0d0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(x - 1, y - 1, W + 2, H + 2, r && r + 1); ctx.stroke(); });
-  c.style.boxShadow = '0 1px 6px rgba(0,0,0,.15)'; show($('copy-stage'), c);
+  const c = cp.canvas, ctx = c.getContext('2d'); sizeA4(c, ctx);
+  const [W, H, k] = copySize(), A4W = c.width, A4H = c.height, lw = mm2px(.17), notes = [];
+  if (k < +$('copy-scale').value) notes.push(`该证件最多放大到 ${Math.floor(k * 100) / 100} 倍，再大就超出 A4 了`);
+  // 排版：同一行放得下就并排（间距 10mm），放不下（护照页、放大后）自动改为每行一张
+  const gap = mm2px(10), margin = mm2px(10), minGap = mm2px(5), fitsRow = 2 * W + gap <= A4W - 2 * margin;
+  const mid = (A4W - W) / 2, left = (A4W - 2 * W - gap) / 2, right = (A4W + gap) / 2;
+  const both = groups.some(g => g[0] && g[1]), wantRow = both && (n > 1 || $('copy-layout').value === 'row'), pair = wantRow && fitsRow;
+  if (wantRow && !fitsRow) notes.push('一行放不下正反面两张，已改为每行一张');
+  let lines = pair || !both ? groups : cards.map(s => [s]);
+  const cap = Math.min(3, Math.floor((A4H - 2 * margin + minGap) / (H + minGap))), lost = lines.slice(cap).flat().filter(Boolean).length;
+  lines = lines.slice(0, cap); if (lost) notes.push(`这个大小一页最多 ${cap} 行，有 ${lost} 张没有放进来`);
+  const m = lines.length; // 每行的中心高度；放大后挤不下就改为紧凑居中
+  let ys = (n > 1 ? lines.map((_, i) => (i + .5) / m) : m > 1 ? [.27, .62] : [pair ? .22 : .3]).map(v => Math.min(A4H - margin - H / 2, Math.max(margin + H / 2, A4H * v)));
+  if (m > 1 && ys[1] - ys[0] < H + minGap) { const g = Math.min(gap, (A4H - 2 * margin - m * H) / (m - 1)); ys = ys.map((_, i) => A4H / 2 + (i - (m - 1) / 2) * (H + g)); }
+  const put = []; lines.forEach((g, i) => g.forEach((s, j) => { if (s) put.push([s, pair ? (j ? right : left) : mid, ys[i]]); }));
+  const r = $('copy-round').checked ? mm2px(3.18 * k) : 0; // ID-1 卡标准圆角 3.18mm
+  let low = Infinity;
+  put.forEach(([s, px, cy]) => { const x = Math.round(px), y = Math.round(cy - H / 2);
+    low = Math.min(low, Math.hypot(s.quad[0][0] - s.quad[1][0], s.quad[0][1] - s.quad[1][1]) / W * cp.dpi);
+    ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, W, H, r); ctx.clip(); ctx.drawImage(cardImage(s, W, H), x, y); ctx.restore();
+    ctx.strokeStyle = '#d0d0d0'; ctx.lineWidth = lw; ctx.beginPath(); ctx.roundRect(x - lw / 2, y - lw / 2, W + lw, H + lw, r && r + lw / 2); ctx.stroke(); });
+  if (low < 300) notes.push(`原图里的证件偏小（打印出来只有约 ${Math.round(low)}dpi），小字会糊：拍近一点，让证件占满画面`);
+  note.textContent = notes.join('；');
+  // 预览用缩小图：600dpi 原图一次缩到位会有锯齿，所以每次缩一半，逐级缩到预览大小
+  const pv = document.createElement('canvas'), px = pv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1);
+  pv.width = Math.min(A4W, Math.round(Math.max(480, $('copy-stage').clientWidth - 14) * dpr)); pv.height = Math.round(pv.width * A4H / A4W);
+  let from = c;
+  while (from.width > pv.width * 2) { const t = document.createElement('canvas'); t.width = from.width >> 1; t.height = from.height >> 1; t.getContext('2d').drawImage(from, 0, 0, t.width, t.height); from = t; }
+  px.imageSmoothingQuality = 'high'; px.drawImage(from, 0, 0, pv.width, pv.height);
+  pv.style.cssText = `width:${pv.width / dpr}px;box-shadow:0 1px 6px rgba(0,0,0,.15)`; show($('copy-stage'), pv);
 }
-['copy-type','copy-layout','copy-round'].forEach(id => $(id).addEventListener('input', renderCopy));
-$('copy-dl').onclick = () => download(cp.canvas, 'id-copy-A4.png');
+['copy-type','copy-rows','copy-rep','copy-layout','copy-scale','copy-round'].forEach(id => $(id).addEventListener('input', renderCopy));
+$('copy-sharp').addEventListener('change', renderCopy);
+$('copy-dl').onclick = () => download(cp.canvas, 'id-copy-A4.png', cp.dpi);
 $('copy-print').onclick = () => {
-  const url = cp.canvas.toDataURL('image/png'), w = open('', '_blank');
+  const w = open('', '_blank');
   if (!w) { $('copy-err').textContent = '浏览器拦截了打印窗口，请允许弹窗或先下载再打印'; return; }
-  w.document.write(`<!doctype html><title>证件复印 A4</title><style>@page{size:A4;margin:0}html,body{margin:0}img{width:210mm;height:297mm;display:block}</style><img src="${url}" onload="setTimeout(()=>print(),100)">`);
-  w.document.close();
+  cp.canvas.toBlob(b => {
+    w.document.write(`<!doctype html><title>证件处理 A4</title><style>@page{size:A4;margin:0}html,body{margin:0}img{width:210mm;height:297mm;display:block}</style><img src="${URL.createObjectURL(b)}" onload="setTimeout(()=>print(),100)">`);
+    w.document.close();
+  }, 'image/png');
 };
 </script>
 <script>
