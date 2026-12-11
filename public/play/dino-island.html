@@ -658,7 +658,9 @@ const TIERS = [
   { stage: '大型恐龙', len: 235, hp: 2430, bite: 875, spd: 305, dna: 117 },
   { stage: '霸主', len: 370, hp: 7290, bite: 2620, spd: 410, dna: 293 },
 ];
-const NEED = [20, 70, 180, 430, 1000, 1300];
+const NEED = [18, 56, 145, 340, 800, 1050];
+/* 难度旋钮：玩家受到生物的伤害打折；追你的掠食者跑不过全速逃跑的你；同时最多两只来追；复活/进化后有一段喘息时间；只有红色等级的才会主动猎杀你 */
+const TUNE = { taken: .6, chaseCap: .9, maxHunters: 2, calmRespawn: 8, calmEvolve: 5, huntR: .8, lavaP: .15, stunP: .5 };
 function profile(pts){ return t => { for (let i = 1; i < pts.length; i++){ if (t <= pts[i][0]){ const a = pts[i - 1], b = pts[i], u = (t - a[0]) / (b[0] - a[0] || 1), s = u * u * (3 - 2 * u); return a[1] + (b[1] - a[1]) * s; } } return pts[pts.length - 1][1]; }; }
 const SP = {};
 function def(key, o){
@@ -841,7 +843,7 @@ def('boss', { name: '熔岩暴君', tier: 5, len: 560, n: 16, style: 'smooth', s
   foot: 'claw', knee: 'fwd',
   col: { body: '#2e2522', dark: '#120d0c', light: '#7a5a4a', leg: '#241c1a', spike: '#1a1412', glow: '#ff6a2a' },
   feat: [{ k: 'backSpikes' }, { k: 'lava' }, { k: 'brow' }, { k: 'eyes', t: .045, sp: .62, r: .0085, glow: '#ffd23f' }],
-  turn: 2.4, biteCd: 1.1, spdM: .8, hpM: 9, biteM: .55, diet: 'carn', temper: 'aggro', boss: true });
+  turn: 2.4, biteCd: 1.1, spdM: .8, hpM: 7, biteM: .55, diet: 'carn', temper: 'aggro', boss: true });
 
 const FORMS = [['worm'], ['beetle', 'centipede', 'scorpion'], ['salamander', 'lizard', 'croc'], ['raptor', 'pachy', 'dilo'], ['tri', 'stego', 'spino'], ['trex', 'brachio', 'ptero']];
 const NPCS = [['ant', 'aphid', 'grub', 'worm'], ['beetle', 'centipede', 'scorpion', 'spider', 'dragonfly'], ['lizard', 'salamander', 'croc', 'snake', 'compy'], ['raptor', 'pachy', 'dilo'], ['tri', 'stego', 'spino', 'ankylo'], ['trex', 'brachio', 'ptero']];
@@ -945,8 +947,11 @@ class Cr {
     if (this.dead || !(dmg > 0)) return 0;
     if (this.invuln > 0 || this.fx.burrow > 0 || this.fx.leap) return 0;
     let m = 1; if (this.fx.armor > 0) m *= .15; if (this.sp.armor) m *= 1 - this.sp.armor;
+    // 玩家减伤；刚进化、个头还小的时候再多护一点（.8 → 1.15 倍随 DNA 进度变化）
+    if (this.isPlayer && kind !== 'lava' && kind !== 'poison') m *= TUNE.taken * (.8 + .35 * prog());
     dmg *= m; this.hp -= dmg; this.lastHit = 0;
     if (kind !== 'lava' && kind !== 'poison') this.flash = 1;
+    if (this.isPlayer && kind !== 'poison' && kind !== 'lava'){ const k = dmg / this.hpMax; G.hurtFx = Math.min(1, G.hurtFx + .3 + k * 2.5); if (k > .12) hitStop(.06); }
     if (src && src !== this && !src.dead){ this.provoker = src; this.provokeT = 6; }
     if (this.hp <= 0){ this.hp = 0; onDeath(this, src, kind); }
     return dmg;
@@ -960,6 +965,8 @@ class Cr {
     this.blinkT -= dt; if (this.blinkT < 0){ this.blink = .14; this.blinkT = rand(2.5, 6); } if (this.blink > 0) this.blink -= dt;
     if (this.pop < 1) this.pop = Math.min(1, this.pop + dt * 1.6);
     for (const k of ['burrow', 'armor', 'speed', 'frenzy', 'regen', 'invis']) if (fx[k] > 0) fx[k] -= dt;
+    if (this._bur > 0 && !(fx.burrow > 0) && !preview && this.vis) burrowFx(this); // 从土里钻出来
+    this._bur = fx.burrow || 0;
     if (fx.next && (fx.next.t -= dt) <= 0) fx.next = null;
     if (fx.dash && (fx.dash.t -= dt) <= 0) fx.dash = null;
     if (this.poison > 0){ this.poison -= dt; if (!preview) this.hurt(this.poisonDps * dt, this.poisonSrc, 'poison'); }
@@ -989,9 +996,11 @@ class Cr {
     const sp = this.sp, j0 = this.j[0], cd = coastDist(j0.x, j0.y), m = this.hwMax + 6;
     if (cd < m){ const d = hyp(j0.x, j0.y) || 1; j0.x -= j0.x / d * (m - cd); j0.y -= j0.y / d * (m - cd); }
     if (sp.fly){ this.inWater = null; this.inLava = false; return; }
+    const wasW = this.inWater;
     this.inWater = inWater(j0.x, j0.y);
+    if (this.inWater && !wasW && this.vis && this.alpha > .5) splashFx(j0.x, j0.y, this.len);
     this.inLava = inLava(j0.x, j0.y);
-    if (this.inLava && !sp.boss) this.hurt(this.hpMax * .22 * dt, null, 'lava');
+    if (this.inLava && !sp.boss) this.hurt(this.hpMax * (this.isPlayer ? TUNE.lavaP : .22) * dt, null, 'lava');
     if (this.vis || this.near || this.isPlayer) collideSolids(this);
   }
   solve(){
@@ -1355,10 +1364,12 @@ function drawBurrow(g, c){
 function drawCr(g, c, T){
   const sp = c.sp, col = sp.col, fx = c.fx;
   if (fx.burrow > 0){ drawBurrow(g, c); return; }
-  const a0 = c.alpha * (c.isPlayer && c.invuln > 0 && !c.dead ? (Math.sin(T * 28) > 0 ? 1 : .45) : 1);
+  // dz：死掉的生物先闪白、再缩小淡出（0→1）
+  const dz = c.dead && !c.isPlayer ? clamp((c.dieT || 0) / (sp.boss ? 1.2 : .38), 0, 1) : 0;
+  const a0 = c.alpha * (1 - dz * dz) * (c.isPlayer && c.invuln > 0 && !c.dead ? (Math.sin(T * 28) > 0 ? 1 : .45) : 1);
   if (a0 <= .01) return;
   g.save();
-  const sc = (c.pop < 1 ? .35 + .65 * easeOutBack(c.pop) : 1) * (1 + c.air * .2);
+  const sc = (c.pop < 1 ? .35 + .65 * easeOutBack(c.pop) : 1) * (1 + c.air * .2) * (1 + c.flash * .07) * (1 - dz * .3);
   if (sc !== 1){ const m = c.mid(); g.translate(m.x, m.y); g.scale(sc, sc); g.translate(-m.x, -m.y); }
   g.globalAlpha = a0;
   const so = c.len * (.045 + (sp.fly ? .3 : 0) + c.air * .5);
@@ -1372,7 +1383,8 @@ function drawCr(g, c, T){
   g.globalAlpha = a0 * .3; g.fillStyle = col.light; bodyPath(g, c, .55, -c.hwMax * .2, -c.hwMax * .24); g.fill();
   g.globalAlpha = a0;
   for (const f of sp.feat) if (!f.under) FEAT[f.k](g, c, f, col, T);
-  if (c.flash > 0){ g.globalAlpha = a0 * c.flash * .7; g.fillStyle = '#fff'; bodyPath(g, c); g.fill(); }
+  const wf = Math.max(c.flash * .7, dz > 0 ? 1 - dz * 1.5 : 0);
+  if (wf > 0){ g.globalAlpha = a0 * wf; g.fillStyle = '#fff'; bodyPath(g, c); g.fill(); }
   if (c.poison > 0){ g.globalAlpha = a0 * .28; g.fillStyle = '#7dff5a'; bodyPath(g, c); g.fill(); }
   if (fx.frenzy > 0){ g.globalAlpha = a0 * (.22 + .12 * Math.sin(T * 20)); g.fillStyle = '#ff3b2a'; bodyPath(g, c); g.fill(); }
   if (c.slow > 0 && c.slowMul < 1){ g.globalAlpha = a0 * .2; g.fillStyle = '#6ab8ff'; bodyPath(g, c); g.fill(); }
@@ -1390,18 +1402,84 @@ const G = {
   player: null, boss: null, bossLv: 0, bossPending: false, bossT: 0, score: 0, dna: 0, tier: 0, kills: 0, time: 0, lives: 2, eggsMax: 2,
   path: [], genes: {}, mutDone: false, pend: [], best: +store.get('best', 0) || 0, shake: 0, clock: 0, won: false, winT: 0,
   deadT: 0, cause: '', spawnT: 0, itemT: 0, focus: { x: 0, y: 0, a: 0 }, view: { hw: 400, hh: 300, R: 500 }, fresh: false,
+  hurtFx: 0, flashFx: 0, flashCol: '255,255,255', stop: 0, ts: 1, calm: 0, hunters: 0, amb: [], beatT: 0,
 };
-const cam = { x: 0, y: 0, z: 1, sx: 0, sy: 0, init: false };
+const cam = { x: 0, y: 0, z: 1, sx: 0, sy: 0, kx: 0, ky: 0, init: false };
 const fmtN = n => n < 10 ? n.toFixed(1) : fmt(n);
 const BLOOD = c => c.sp.tier <= 1 ? '#b9c94a' : '#c4282e';
 
 function puff(x, y, n, col, spd, size, life, add){
-  for (let i = 0; i < n && G.parts.length < 800; i++){ const a = rand(0, TAU), v = spd * rand(.25, 1); G.parts.push({ k: 'dot', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: size * rand(.6, 1.3), col, t: 0, life: life * rand(.7, 1.2), add }); }
+  n = fxN(n);
+  for (let i = 0; i < n && G.parts.length < PMAX; i++){ const a = rand(0, TAU), v = spd * rand(.25, 1); G.parts.push({ k: 'dot', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: size * rand(.6, 1.3), col, t: 0, life: life * rand(.7, 1.2), add }); }
 }
-function ringFx(x, y, R, col, life = .5, w = .06){ G.parts.push({ k: 'ring', x, y, R, col, t: 0, life, w }); }
+function ringFx(x, y, R, col, life = .5, w = .06, delay = 0){ G.parts.push({ k: 'ring', x, y, R, col, t: -delay, life, w }); }
 function arcFx(x, y, R, a0, col, life = .32){ G.parts.push({ k: 'arc', x, y, R, a0, col, t: 0, life }); }
-function floater(x, y, txt, col, big){ G.floats.push({ x, y, txt, col, t: 0, life: 1.1, big }); if (G.floats.length > 40) G.floats.shift(); }
+function floater(x, y, txt, col, big){ G.floats.push({ x, y, txt, col, t: 0, life: big ? 1.25 : 1.1, big, dx: rand(-16, 16) }); if (G.floats.length > 40) G.floats.shift(); }
 function decal(k, x, y, r, a, life, col){ G.decals.push({ k, x, y, r, a, t: 0, life, col }); if (G.decals.length > 260) G.decals.shift(); }
+
+/* ---------- 特效工具 ---------- */
+// 发光贴图：白色径向渐变按颜色染色、再叠一个白热的芯，缓存起来；用加色混合画出来就是一团光
+const PMAX = 1100, FXQ = { q: 1, avg: 1 / 60 }, GLOWS = new Map();
+const fxN = n => Math.max(1, Math.round(n * FXQ.q));
+const room = () => G.parts.length < PMAX;
+function glowSpr(col){
+  let c = GLOWS.get(col); if (c) return c;
+  c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  let gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, '#fff'); gr.addColorStop(.22, 'rgba(255,255,255,.6)'); gr.addColorStop(.55, 'rgba(255,255,255,.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, 64, 64);
+  g.globalCompositeOperation = 'lighter'; gr = g.createRadialGradient(32, 32, 0, 32, 32, 10); gr.addColorStop(0, 'rgba(255,255,255,.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  GLOWS.set(col, c); return c;
+}
+/** 火花：顺着速度方向拉长的亮线（加色） */
+function sparks(x, y, n, col, spd, len, life, ang, spread = PI){
+  n = fxN(n);
+  for (let i = 0; i < n && room(); i++){ const a = ang === undefined ? rand(0, TAU) : ang + rand(-spread, spread), v = spd * rand(.35, 1); G.parts.push({ k: 'spark', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, w: len * rand(.6, 1.2), col, t: 0, life: life * rand(.6, 1.15), add: true }); }
+}
+/** 有高度的飞溅物：血滴/汁水划一道弧落地（可留下斑点），碎石/土块/蛋壳落地还会弹一下 */
+function flyers(k, x, y, n, cols, spd, size, up = 1, stain = false){
+  n = fxN(n); const z = cam.z;
+  for (let i = 0; i < n && room(); i++){ const a = rand(0, TAU), v = spd * rand(.25, 1);
+    G.parts.push({ k, x, y, h: 0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vh: rand(.45, 1.15) * 250 * up / z, gr: 1100 / z, r: size * rand(.6, 1.25),
+      col: Array.isArray(cols) ? pick(cols) : cols, rot: rand(0, TAU), vr: rand(-9, 9), t: 0, life: 3, stain: stain && Math.random() < .55 }); }
+}
+function flash(x, y, r, col, life = .25){ if (room()) G.parts.push({ k: 'flash', x, y, r, col, t: 0, life, add: true }); }
+function glowP(x, y, vx, vy, r, col, life){ if (room()) G.parts.push({ k: 'glow', x, y, vx, vy, r, col, t: 0, life, add: true }); }
+/** 咬合：两排牙从两边“咔”地合拢 */
+function chompFx(x, y, a, r, col){ G.parts.push({ k: 'chomp', x, y, a, r, col, t: 0, life: .28 }); }
+/** DNA 光球：从猎物身上炸开，再拐个弯钻进你身体 */
+function orbs(x, y, n, spd){
+  const P = G.player; if (!P) return; n = fxN(n);
+  for (let i = 0; i < n && room(); i++){ const a = rand(0, TAU), v = spd * rand(.5, 1); G.parts.push({ k: 'orb', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.max(P.len * .045, 2.2 / cam.z), col: pick(['#b8ff6a', '#7dffb0', '#e8ff9a']), t: -i * .025, life: 2.4, add: true }); }
+}
+function splashFx(x, y, L){ ringFx(x, y, L * .5 + 6, 'rgba(230,250,255,.75)', .6, .07); flyers('drop', x, y, 6, 'rgba(225,245,255,.9)', L * 1.2 + 20, L * .03 + .6, .8); }
+/** 地面裂纹贴花 */
+function crackFx(x, y, r){
+  if (coastDist(x, y) < 0 || inWater(x, y)) return; // 水面上不留裂纹
+  const pts = [], n = 6 + (Math.random() * 3 | 0);
+  for (let i = 0; i < n; i++){ let a = i / n * TAU + rand(-.3, .3), px = x, py = y; const line = [px, py]; for (let k = 0; k < 4; k++){ a += rand(-.55, .55); const s = r * rand(.16, .3); px += Math.cos(a) * s; py += Math.sin(a) * s; line.push(px, py); } pts.push(line); }
+  G.decals.push({ k: 'crack', x, y, r, a: 0, t: 0, life: 7, pts }); if (G.decals.length > 260) G.decals.shift();
+}
+const DIRT = ['#7a5530', '#5e4024', '#9a7448', '#6b4a2a'];
+function burrowFx(c){ const L = c.len; flyers('chunk', c.x, c.y, 9, DIRT, L * 2.2 + 20, L * .05 + 1); puff(c.x, c.y, 8, 'rgba(150,115,70,.55)', L * 2, L * .1 + 1, .6); }
+/** 顿帧：重击时整个世界停一下下，打击感就出来了 */
+function hitStop(s){ G.stop = Math.min(.16, Math.max(G.stop, s)); }
+/** 镜头朝某个方向被“踹”一下 */
+function kick(a, px){ cam.kx += Math.cos(a) * px / cam.z; cam.ky += Math.sin(a) * px / cam.z; }
+function screenFlash(rgb, a){ G.flashCol = rgb; G.flashFx = Math.max(G.flashFx, a); }
+/** 生物身上持续冒的小特效（只给看得见的算） */
+function creatureFx(c, dt){
+  const L = c.len, R = Math.random;
+  if (c.inWater && c.spd > c.baseSpeed * .3 && R() < dt * 3.5){ const h = c.j[0]; ringFx(h.x, h.y, c.hwMax * 1.6 + 3, 'rgba(230,250,255,.5)', .9, .05); }
+  if (c.inLava && R() < dt * 14){ const m = c.mid(); glowP(m.x + rand(-1, 1) * c.hwMax, m.y + rand(-1, 1) * c.hwMax, rand(-20, 20), -rand(30, 80) - L * .5, c.hwMax * .5 + 1.5, '#ff8a2a', .6); if (R() < .3) puff(m.x, m.y, 1, 'rgba(60,45,40,.45)', L * .6, c.hwMax * .8 + 2, 1); }
+  if (c.poison > 0 && R() < dt * 6){ const m = c.mid(); glowP(m.x + rand(-1, 1) * c.hwMax, m.y + rand(-1, 1) * c.hwMax, 0, -L * .5 - 10, c.hwMax * .25 + 1, '#8dff5a', .6); }
+  if (c.fx.frenzy > 0 && R() < dt * 16){ const p = c.j[rint(0, c.n - 1)]; glowP(p.x, p.y, rand(-10, 10), -L * .8 - 20, c.hwMax * .3 + 1.5, '#ff4a2a', .45); }
+  if (c.fx.regen > 0 && R() < dt * 9 && room()){ const m = c.mid(); G.parts.push({ k: 'plus', x: m.x + rand(-1, 1) * c.hwMax * 1.4, y: m.y + rand(-1, 1) * c.hwMax, vx: 0, vy: -L * .7 - 15, r: Math.max(c.hwMax * .35, 2.5 / cam.z), col: '#8dff7a', t: 0, life: .9, add: true }); }
+  if (c.fx.dash && R() < dt * 30 && room()){ const a = c.head, p = c.j[rint(0, c.n - 1)], o = rand(-1, 1) * c.hwMax * 1.3; G.parts.push({ k: 'spark', x: p.x - Math.sin(a) * o, y: p.y + Math.cos(a) * o, vx: -Math.cos(a) * 30, vy: -Math.sin(a) * 30, w: L * .35, col: 'rgba(255,255,255,.55)', t: 0, life: .22, add: true }); }
+  if (c.sp.boss && R() < dt * 18){ const p = c.j[rint(1, c.n - 2)]; glowP(p.x + rand(-1, 1) * c.hw[2], p.y + rand(-1, 1) * c.hw[2], rand(-15, 15), -rand(40, 110), L * .012 + 2, '#ff7a2a', .9); }
+}
 
 /** 石头、大树树干会挡路：只挡比它细的生物（大恐龙直接踩过去） */
 function collideSolids(c){
@@ -1442,18 +1520,28 @@ function hitWith(a, o, mult, opt = {}){
   const dealt = o.hurt(dmg, a, opt.kind || 'bite');
   if (!(dealt > 0)) return 0;
   const boss = o.sp.boss, ang = Math.atan2(o.y - a.y, o.x - a.x);
-  if (opt.stun && !o.dead) o.stun = Math.max(o.stun, opt.stun * (boss ? .2 : 1));
+  if (opt.stun && !o.dead) o.stun = Math.max(o.stun, opt.stun * (boss ? .2 : o.isPlayer ? TUNE.stunP : 1));
   const kb = (opt.kb || .35) * a.len * 2.4 * clamp(a.len / o.len, .15, 2.5) * (boss ? .12 : 1);
   o.kx += Math.cos(ang) * kb; o.ky += Math.sin(ang) * kb;
   const ven = (a.sp.venom || 0) + a.mods.venom + (opt.poison || 0);
   if (ven > 0 && !o.dead){ o.poison = 3; o.poisonDps = dealt * ven / 3; o.poisonSrc = a; }
   if (opt.slow && !o.dead){ o.slow = 2; o.slowMul = opt.slow; }
   const st = a.mods.steal + (a.fx.frenzy > 0 ? .25 : 0); if (st > 0) a.heal(dealt * st);
-  const at = opt.at || a.mouth(), s = Math.min(a.len, o.len) * .05 + .8;
-  if (o.vis || a.vis){ puff(at.x, at.y, 4 + Math.min(8, mult * 2 | 0), BLOOD(o), Math.min(a.len, o.len) * 1.8 + 25, s, .45); if (Math.random() < .5) decal('blood', at.x, at.y, s * 2.2, 0, 8, BLOOD(o)); }
-  if (a.isPlayer || o.isPlayer){
-    floater(at.x, at.y, fmtN(dealt), o.isPlayer ? '#ff7a6a' : mult > 1.5 ? '#ffcf5a' : '#ffffff', mult > 1.5);
-    if (o.isPlayer){ G.shake = Math.max(G.shake, .28); sfx('hurt'); } else sfx('bite', mult);
+  const at = opt.at || a.mouth(), sz = Math.min(a.len, o.len), s = sz * .05 + .8, me = a.isPlayer || o.isPlayer, crit = mult > 1.5;
+  if (o.vis || a.vis){
+    flyers('drop', at.x, at.y, (me ? 6 : 3) + Math.min(6, mult * 2 | 0), BLOOD(o), sz * 1.5 + 22, s * .7, .8, true);
+    if (Math.random() < .5) decal('blood', at.x, at.y, s * 2.2, 0, 8, BLOOD(o));
+    if (me){
+      // 和你有关的每一口都给足反馈：火花 + 闪光 + 咬合的牙印
+      sparks(at.x, at.y, crit ? 11 : 5, crit ? '#ffd76a' : o.isPlayer ? '#ff9a8a' : '#fff3d6', sz * 2.5 + 50, sz * .22 + 4 / cam.z, .24, ang, 1.1);
+      flash(at.x, at.y, sz * (crit ? .75 : .45) + 9 / cam.z, o.isPlayer ? 'rgba(255,80,60,.85)' : crit ? 'rgba(255,215,110,.9)' : 'rgba(255,245,220,.75)', crit ? .32 : .2);
+      if ((opt.kind || 'bite') === 'bite') chompFx(at.x, at.y, ang, Math.max(a.hwMax * 1.6, o.hwMax * .9, 10 / cam.z), o.isPlayer ? 'rgba(255,120,100,.95)' : crit ? 'rgba(255,225,130,.97)' : 'rgba(255,255,255,.95)');
+    }
+  }
+  if (me){
+    floater(at.x, at.y, fmtN(dealt) + (crit && !o.isPlayer ? '!' : ''), o.isPlayer ? '#ff7a6a' : crit ? '#ffcf5a' : '#ffffff', crit);
+    if (o.isPlayer){ G.shake = Math.max(G.shake, .3 + Math.min(.3, dealt / o.hpMax)); kick(ang, 9); sfx('hurt'); }
+    else { sfx('bite', mult); if (crit){ hitStop(.05); kick(ang, 5); G.shake = Math.max(G.shake, .2); } }
   }
   return dealt;
 }
@@ -1479,12 +1567,14 @@ function landPounce(c){
   const m = c.mouth();
   aoe(c, m.x, m.y, c.len * .55, 2, { stun: .6, kb: .8 });
   puff(m.x, m.y, 12, 'rgba(160,130,90,.7)', c.len * 1.5, c.len * .06, .5); ringFx(m.x, m.y, c.len * .55, 'rgba(255,240,200,.7)', .4);
-  if (c.isPlayer){ G.shake = Math.max(G.shake, .25); sfx('step', 1); }
+  if (c.vis){ flyers('chunk', m.x, m.y, 6, DIRT, c.len * 1.6, c.len * .025 + 1, .9); flash(m.x, m.y, c.len * .5, 'rgba(255,240,200,.6)', .25); crackFx(m.x, m.y, c.len * .35); }
+  if (c.isPlayer){ G.shake = Math.max(G.shake, .3); sfx('step', 1); }
 }
 let stepAcc = 0;
 function footDown(c, g){
   if (c.inWater){ if (Math.random() < .4) ringFx(g.foot.x, g.foot.y, c.len * .07, 'rgba(225,245,255,.6)', .7, .08); return; }
   decal('foot', g.foot.x, g.foot.y, g.d.w * c.len * .75, c.ja[0], 14);
+  if (c.len > 110 && Math.random() < .6) puff(g.foot.x, g.foot.y, 2, 'rgba(150,125,90,.35)', c.len * .25, c.len * .025 + 1, .5);
   if (c.len > 270){
     const P = G.player, d = P ? hyp(P.x - g.foot.x, P.y - g.foot.y) : 1e9;
     const k = c.isPlayer ? .06 : clamp(1 - d / (c.len * 4), 0, 1) * c.len / 900;
@@ -1497,38 +1587,45 @@ function useAbility(c){
   const ab = c.sp.ability;
   if (!ab || c.dead || c.stun > 0 || c.abCd > 0 || c.fx.leap || c.fx.burrow > 0) return false;
   c.abCd = c.abMax = AB[ab].cd * (c.isPlayer ? c.mods.cdr : 1.8);
-  const a = c.head, L = c.len, m = c.mouth();
+  const a = c.head, L = c.len, m = c.mouth(), V = c.vis || c.isPlayer, mp = c.mid();
+  const dust = n => { if (V) puff(c.x, c.y, n, 'rgba(165,135,95,.55)', L * 1.4, L * .07 + 1, .5); };
   let snd = 'ability';
   switch (ab){
-    case 'burrow': c.fx.burrow = 1.6; puff(c.x, c.y, 14, 'rgba(120,85,45,.85)', L * 3, L * .08, .6); break;
-    case 'shell': c.fx.armor = 2.5; ringFx(c.mid().x, c.mid().y, L * .7, 'rgba(255,216,107,.8)', .4); break;
-    case 'dash': c.fx.dash = { t: 1.2, mul: 2 }; break;
-    case 'sting': { const o = frontFoe(c, L * .9); arcFx(m.x, m.y, L * .45, a, 'rgba(255,230,150,.85)', .25); if (o) hitWith(c, o, 2.5, { poison: .5, kb: .6, at: m }); break; }
-    case 'regen': c.fx.regen = 3; c.poison = 0; puff(c.mid().x, c.mid().y, 14, '#9cff7a', L * 1.2, L * .05, .8, true); break;
+    case 'burrow': c.fx.burrow = 1.6; puff(c.x, c.y, 14, 'rgba(120,85,45,.85)', L * 3, L * .08, .6); if (V) burrowFx(c); break;
+    case 'shell': c.fx.armor = 2.5; ringFx(mp.x, mp.y, L * .7, 'rgba(255,216,107,.8)', .4); if (V){ flash(mp.x, mp.y, L * .9, 'rgba(255,210,90,.7)', .35); sparks(mp.x, mp.y, 10, '#ffd86b', L * 3, L * .15, .35); } break;
+    case 'dash': c.fx.dash = { t: 1.2, mul: 2 }; dust(6); break;
+    case 'sting': { const o = frontFoe(c, L * .9); arcFx(m.x, m.y, L * .45, a, 'rgba(255,230,150,.85)', .25); if (V) sparks(m.x, m.y, 6, '#ffe6a0', L * 3, L * .12, .25, a, .6); if (o) hitWith(c, o, 2.5, { poison: .5, kb: .6, at: m }); break; }
+    case 'regen': c.fx.regen = 3; c.poison = 0; puff(mp.x, mp.y, 14, '#9cff7a', L * 1.2, L * .05, .8, true); if (V) flash(mp.x, mp.y, L * .9, 'rgba(140,255,120,.6)', .4); break;
     case 'tail': {
       const t = c.j[c.n - 1], d = { x: t.x, y: t.y, a: c.ja[c.n - 1], t: 0, life: 3, L: L * .35, col: c.sp.col };
       G.decoys.push(d);
       for (const o of G.crs) if (o.target === c && !o.sp.boss){ o.lure = { x: t.x, y: t.y, t: 3 }; o.state = 'lure'; }
-      c.fx.speed = 2.5; c.fx.speedMul = 1.6; break;
+      c.fx.speed = 2.5; c.fx.speedMul = 1.6; if (V) puff(t.x, t.y, 6, 'rgba(165,135,95,.55)', L, L * .06 + 1, .5); break;
     }
-    case 'roll': c.fx.next = { k: 'roll', t: 5 }; ringFx(m.x, m.y, L * .3, 'rgba(255,255,255,.7)', .35); break;
-    case 'pounce': { const dist = L * 2.2; c.fx.leap = { fx: c.x, fy: c.y, tx: c.x + Math.cos(c.want) * dist, ty: c.y + Math.sin(c.want) * dist, T: .5, t: 0, a: c.want }; break; }
-    case 'butt': c.fx.dash = { t: .6, mul: 2.6, hit: 'butt', m: 3, stun: 1.5, once: true }; break;
-    case 'spit': { const v = 320 + L * 2.2; G.projs.push({ x: m.x, y: m.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: L * .05 + 2, owner: c, t: 0, life: L * 5 / v + .25 }); break; }
-    case 'charge': c.fx.dash = { t: 1.6, mul: 2.1, hit: 'charge', m: 1.6, stun: .8, hitSet: new Set() }; break;
-    case 'sweep': { const p = c.mid(); arcFx(p.x, p.y, L * .6, c.ja[c.n - 1], 'rgba(255,230,180,.85)', .35); aoe(c, p.x, p.y, L * .75, 2.2, { stun: 1, kb: 1.4 }); break; }
-    case 'frenzy': c.fx.frenzy = 4; snd = 'roar'; break;
+    case 'roll': c.fx.next = { k: 'roll', t: 5 }; ringFx(m.x, m.y, L * .3, 'rgba(255,255,255,.7)', .35); if (V){ arcFx(m.x, m.y, L * .3, a, 'rgba(255,255,255,.8)', .4); arcFx(m.x, m.y, L * .22, a + PI, 'rgba(255,255,255,.6)', .4); } break;
+    case 'pounce': { const dist = L * 2.2; c.fx.leap = { fx: c.x, fy: c.y, tx: c.x + Math.cos(c.want) * dist, ty: c.y + Math.sin(c.want) * dist, T: .5, t: 0, a: c.want }; dust(8); break; }
+    case 'butt': c.fx.dash = { t: .6, mul: 2.6, hit: 'butt', m: 3, stun: 1.5, once: true }; dust(6); break;
+    case 'spit': { const v = 320 + L * 2.2; G.projs.push({ x: m.x, y: m.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: L * .05 + 2, owner: c, t: 0, life: L * 5 / v + .25 }); if (V) flash(m.x, m.y, L * .3, 'rgba(160,255,90,.7)', .2); break; }
+    case 'charge': c.fx.dash = { t: 1.6, mul: 2.1, hit: 'charge', m: 1.6, stun: .8, hitSet: new Set() }; dust(10); break;
+    case 'sweep': { arcFx(mp.x, mp.y, L * .6, c.ja[c.n - 1], 'rgba(255,230,180,.85)', .35); if (V){ arcFx(mp.x, mp.y, L * .45, c.ja[c.n - 1] + .7, 'rgba(255,200,140,.6)', .3); puff(mp.x, mp.y, 12, 'rgba(160,130,90,.5)', L * 1.6, L * .06 + 1, .55); } aoe(c, mp.x, mp.y, L * .75, 2.2, { stun: 1, kb: 1.4 }); break; }
+    case 'frenzy': c.fx.frenzy = 4; snd = 'roar'; if (V){ flash(mp.x, mp.y, L * 1.1, 'rgba(255,60,30,.75)', .4); ringFx(mp.x, mp.y, L * .8, 'rgba(255,90,60,.8)', .4, .05); } break;
     case 'roar': {
       snd = 'roar'; ringFx(m.x, m.y, L * 4, 'rgba(255,240,200,.6)', .9, .02); ringFx(m.x, m.y, L * 2.4, 'rgba(255,240,200,.8)', .6, .03);
+      if (V){ ringFx(m.x, m.y, L * 3.2, 'rgba(255,230,180,.5)', .8, .025, .15); puff(m.x, m.y, 18, 'rgba(170,140,100,.45)', L * 3, L * .08, .9); flash(m.x, m.y, L * .8, 'rgba(255,240,200,.5)', .35); }
       for (const o of G.crs){
         if (o === c || o.dead) continue;
         const d = hyp(o.x - c.x, o.y - c.y), ok = c.isPlayer ? o.power < c.power * 1.1 : o.isPlayer && o.power < c.power;
-        if (d < L * 4 && ok){ o.stun = Math.max(o.stun, 1.6 * (o.sp.boss ? .2 : 1)); if (!o.isPlayer && !o.sp.boss){ o.fear = 4; o.fearFrom = c; o.state = 'flee'; o.target = c; } }
+        if (d < L * 4 && ok){ o.stun = Math.max(o.stun, 1.6 * (o.sp.boss ? .2 : o.isPlayer ? TUNE.stunP : 1)); if (!o.isPlayer && !o.sp.boss){ o.fear = 4; o.fearFrom = c; o.state = 'flee'; o.target = c; } }
       }
       if (c.isPlayer || (G.player && hyp(G.player.x - c.x, G.player.y - c.y) < L * 4)) G.shake = Math.max(G.shake, .45);
+      if (c.isPlayer) cam.z *= .95;
       break;
     }
-    case 'stomp': { const p = c.mid(); snd = 'boom'; ringFx(p.x, p.y, L * 1.1, 'rgba(255,235,190,.8)', .5, .05); puff(p.x, p.y, 20, 'rgba(150,120,80,.6)', L * 2, L * .06, .7); aoe(c, p.x, p.y, L * 1.1, 2.5, { stun: 1, kb: 2 }); if (c.isPlayer) G.shake = Math.max(G.shake, .5); break; }
+    case 'stomp': {
+      snd = 'boom'; ringFx(mp.x, mp.y, L * 1.1, 'rgba(255,235,190,.8)', .5, .05); puff(mp.x, mp.y, 20, 'rgba(150,120,80,.6)', L * 2, L * .06, .7);
+      if (V){ crackFx(mp.x, mp.y, L * .6); flyers('chunk', mp.x, mp.y, 10, DIRT, L * 2, L * .03 + 1, 1.2); flash(mp.x, mp.y, L * .8, 'rgba(255,235,190,.7)', .3); }
+      aoe(c, mp.x, mp.y, L * 1.1, 2.5, { stun: 1, kb: 2 }); if (c.isPlayer) G.shake = Math.max(G.shake, .5); break;
+    }
     case 'dive': c.fx.dash = { t: .7, mul: 2.8, hit: 'dive', m: 3, stun: 1, once: true }; break;
   }
   if (c.isPlayer || c.vis) sfx(snd);
@@ -1550,6 +1647,7 @@ function tryBite(c){
     const m = c.mouth(), reach = c.len * .07 + 2; let bd = 1e9;
     for (const o of G.crs){
       if (o === c || o.dead || o.gone || o.alpha < .5 || o.fx.burrow > 0) continue;
+      if (o.power > c.power * 1.3 && o.target !== c) continue; // 路过比你强很多、又没惹你的大家伙时不乱咬，免得把它招来
       const dd = hyp(o.x - m.x, o.y - m.y); if (dd > o.len + reach + c.len) continue;
       if (dd < bd && touches(m, o, reach)){ bd = dd; tgt = o; }
     }
@@ -1561,19 +1659,27 @@ function tryBite(c){
 
 /* ---------- life & death ---------- */
 function onDeath(c, src, kind){
-  c.dead = true; c.stun = 0; c.fx = {}; c.poison = 0;
+  c.dead = true; c.stun = 0; c.fx = {}; c.poison = 0; c.dieT = 0;
   const L = c.len, mp = c.mid();
-  if (c.vis) puff(mp.x, mp.y, 10 + Math.min(20, L / 10 | 0), BLOOD(c), L * 1.2 + 30, L * .05 + 1, .7);
+  if (c.vis){
+    flyers('drop', mp.x, mp.y, 8 + Math.min(14, L / 12 | 0), BLOOD(c), L * 1.6 + 30, L * .03 + .7, 1.1, true);
+    puff(mp.x, mp.y, 6 + Math.min(10, L / 20 | 0), BLOOD(c), L * 1.1 + 25, L * .045 + 1, .6);
+    flash(mp.x, mp.y, L * .55 + 8 / cam.z, 'rgba(255,240,210,.8)', .3);
+    decal('blood', mp.x, mp.y, L * .14 + 1.5, 0, 12, BLOOD(c));
+  }
   if (c.isPlayer){ playerDied(src, kind); return; }
-  c.gone = true;
+  // 尸体不马上消失：闪白、缩小、淡出（updateWorld 里计时，到点再 gone）
   for (const o of G.crs) if (o.target === c){ o.target = null; o.state = 'wander'; if (o === src) o.full = 8; }
   if (c.sp.boss){ bossDefeated(c); return; }
   if (src && src.isPlayer && G.mode === 'play'){
     G.kills++;
-    gainDNA(c.dnaVal * DIET[src.sp.diet].meat, mp.x, mp.y);
+    const v = c.dnaVal * DIET[src.sp.diet].meat;
+    gainDNA(v, mp.x, mp.y);
     src.heal(src.hpMax * .04);
-    const m = src.mouth(); for (let i = 0; i < 6; i++) G.parts.push({ k: 'dot', x: mp.x, y: mp.y, vx: (m.x - mp.x) * 2.2 + rand(-30, 30), vy: (m.y - mp.y) * 2.2 + rand(-30, 30), r: L * .05 + 1, col: '#a6e36b', t: 0, life: .45, add: true });
-    sfx('eat');
+    orbs(mp.x, mp.y, 3 + Math.min(9, Math.round(v / TIERS[G.tier].dna * 4)), L * 2 + 40);
+    ringFx(mp.x, mp.y, L * .7 + 4 / cam.z, 'rgba(200,255,150,.8)', .45, .05);
+    if (L > src.len * .35){ hitStop(.06); G.shake = Math.max(G.shake, .22); }
+    sfx('kill');
   } else if (L > 3 && kind !== 'lava'){
     G.items.push({ k: 'meat', x: mp.x, y: mp.y, r: Math.max(2.5, L * .09), dna: c.dnaVal * .6, t: 0, life: 45, a: rand(0, TAU), v: 0 });
   }
@@ -1584,6 +1690,10 @@ function playerDied(src, kind){
   G.cause = kind === 'lava' ? '掉进了岩浆' : kind === 'poison' ? '毒发身亡' : kind === 'meteor' ? '被陨石砸中' : kind === 'shock' ? '被熔岩冲击波吞没'
     : kind === 'thorns' && n ? `扎在了${n}的尖刺上` : kind === 'bite' && n ? `被${n}咬死了` : n ? `败给了${n}` : '倒下了';
   G.shake = .6; sfx('death');
+  // 倒下的瞬间放慢镜头，四周一圈红
+  G.ts = .3; G.hurtFx = 1; const m = P.mid();
+  flash(m.x, m.y, P.len * 1.3, 'rgba(255,90,70,.9)', .55); ringFx(m.x, m.y, P.len, 'rgba(255,120,100,.8)', .6, .05);
+  flyers('drop', m.x, m.y, 14, BLOOD(P), P.len * 2 + 30, P.len * .035 + .8, 1.2, true);
   for (const o of G.crs) if (o.target === P){ o.target = null; o.state = 'wander'; o.full = 6; }
 }
 function safeSpot(x, y, r){
@@ -1599,7 +1709,12 @@ function respawn(){
   P.dead = false; P.set(P.key, P.size, s.x, s.y, P.head); applyGrowth(true);
   P.hp = P.hpMax; P.fx = {}; P.poison = 0; P.stun = 0; P.slow = 0; P.kx = P.ky = 0; P.invuln = 3; P.alpha = 1; P.pop = 0; P.abCd = 0;
   for (const o of G.crs) if (!o.isPlayer && !o.sp.boss && o.power > P.power * .7 && hyp(o.x - P.x, o.y - P.y) < G.view.R * 1.2) o.gone = true;
+  G.calm = TUNE.calmRespawn;
   puff(P.x, P.y, 18, '#fff3d6', P.len * 2, P.len * .08 + 1, .7);
+  // 蛋壳炸开
+  flyers('chunk', P.x, P.y, 12, ['#fff3d6', '#f2e2b8', '#e8d5a0', '#ffffff'], P.len * 2.2 + 30, P.len * .05 + 1.2, 1.2);
+  flash(P.x, P.y, P.len * 1.6, 'rgba(255,245,210,.95)', .55); ringFx(P.x, P.y, P.len * 1.2, 'rgba(255,245,210,.85)', .6, .05);
+  screenFlash('255,245,220', .35);
   toast('从备用蛋里孵化', G.lives ? `还剩 ${G.lives} 颗备用蛋` : '这是最后一颗蛋了，小心！'); sfx('hatch'); renderLives();
 }
 
@@ -1636,8 +1751,17 @@ function evolveTo(key){
   P.set(key, .8, P.x, P.y, P.head); applyGrowth(true);
   P.hp = P.hpMax; P.fx = {}; P.poison = 0; P.stun = 0; P.invuln = 2; P.pop = 0; P.abCd = 0;
   unlock(key);
-  const m = P.mid(); puff(m.x, m.y, 40, '#d8ff9a', P.len * 2.5, P.len * .04 + 1, 1, true); ringFx(m.x, m.y, P.len * 1.4, 'rgba(220,255,170,.9)', .7, .05);
-  toast(`进化成${SP[key].name}！`, `${TIERS[G.tier].stage} · 技能「${AB[SP[key].ability].name}」`); sfx('evolve'); updateSkillUI();
+  G.calm = TUNE.calmEvolve;
+  // 进化奖励：补回一颗备用蛋
+  const egg = G.lives < G.eggsMax; if (egg){ G.lives++; renderLives(); }
+  // 进化特效：闪光 + 三道冲击波 + 一圈光点 + 满屏一闪 + 顿帧
+  const m = P.mid(); puff(m.x, m.y, 30, '#d8ff9a', P.len * 2.5, P.len * .04 + 1, 1, true);
+  flash(m.x, m.y, P.len * 1.5, 'rgba(200,255,150,.75)', .42);
+  ['rgba(235,255,200,.95)', 'rgba(255,230,140,.85)', 'rgba(170,240,255,.7)'].forEach((col, i) => ringFx(m.x, m.y, P.len * (1.1 + i * .7), col, .75 + i * .1, .05, i * .12));
+  sparks(m.x, m.y, 34, '#eaffb0', P.len * 4.5, P.len * .22, .7);
+  for (let i = 0; i < 22; i++){ const a = i / 22 * TAU, v = P.len * rand(1.2, 2.6); glowP(m.x, m.y, Math.cos(a) * v, Math.sin(a) * v, P.len * .05 + 1.5 / cam.z, pick(['#d8ff9a', '#fff3b0', '#9af0ff']), rand(.8, 1.3)); }
+  screenFlash('210,255,170', .55); hitStop(.1); G.shake = Math.max(G.shake, .45); cam.z *= 1.12;
+  toast(`进化成${SP[key].name}！`, `${TIERS[G.tier].stage} · 技能「${AB[SP[key].ability].name}」${egg ? ' · 补回一颗备用蛋' : ''}`); sfx('evolve'); updateSkillUI();
   checkProgress();
 }
 function addGene(id){
@@ -1645,9 +1769,11 @@ function addGene(id){
   if (id === 'egg'){ G.lives++; G.eggsMax = Math.max(G.eggsMax, G.lives); renderLives(); }
   rebuildMods(); const T = TRAIT[id]; toast(`获得基因：${T.name}`, T.desc); sfx('mut');
   const P = G.player, m = P.mid(); puff(m.x, m.y, 24, '#ffd86b', P.len * 2, P.len * .04 + 1, .8, true);
+  flash(m.x, m.y, P.len * 1.6, 'rgba(255,215,110,.9)', .5); ringFx(m.x, m.y, P.len * 1.2, 'rgba(255,220,130,.9)', .6, .05);
+  sparks(m.x, m.y, 18, '#ffe08a', P.len * 3.5, P.len * .18, .55); screenFlash('255,220,140', .45); hitStop(.06);
 }
 function rebuildMods(){
-  const m = Object.assign({}, BASE_MODS, { spd: 1.12 });
+  const m = Object.assign({}, BASE_MODS, { spd: 1.12, hp: 1.25 });
   for (const [id, n] of Object.entries(G.genes)) for (let i = 0; i < n; i++) TRAIT[id].apply(m);
   G.player.mods = m; G.player.recalc(true);
 }
@@ -1668,7 +1794,9 @@ function aiThink(c){
     const hostile = o.isPlayer || (o.sp.temper === 'aggro' && o.sp.diet !== 'herb') || o.target === c;
     if (hostile && r > (sp.temper === 'timid' ? .75 : 1.35) && d < tD){ threat = o; tD = d; }
     if (hunter && !o.sp.boss){
-      const ok = o.isPlayer ? G.time > 12 && r < .9 && r > .03 && d < Math.min(c.sense * .8, Math.max(G.view.hw, G.view.hh)) : c.near && r < .55 && r > .03 && o.key !== c.key;
+      // 只有红色等级（比你强 25% 以上）的才会主动猎杀你，复活/进化后的喘息期不追，同时最多两只
+      const ok = o.isPlayer ? G.time > 20 && G.calm <= 0 && r < TUNE.huntR && r > .03 && d < Math.min(c.sense * .8, Math.max(G.view.hw, G.view.hh)) && ((c.target === o && c.state === 'attack') || G.hunters < TUNE.maxHunters)
+        : c.near && r < .55 && r > .03 && o.key !== c.key;
       if (ok){ const s = (o.isPlayer ? 1.6 : 1) / (d + 40); if (s > pS){ pS = s; prey = o; } }
     }
   }
@@ -1678,7 +1806,7 @@ function aiThink(c){
     if (!threat){ threat = pv; tD = hyp(pv.x - c.x, pv.y - c.y); }
   }
   if (threat && (!prey || tD < hyp(prey.x - c.x, prey.y - c.y))){ c.state = 'flee'; c.target = threat; return; }
-  if (prey){ if (c.target !== prey) c.chaseT = 0; c.state = 'attack'; c.target = prey; return; }
+  if (prey){ if (c.target !== prey || c.state !== 'attack'){ c.chaseT = 0; if (prey.isPlayer) G.hunters++; } c.state = 'attack'; c.target = prey; return; }
   if (c.state !== 'wander'){ c.state = 'wander'; c.target = null; c.wang = c.head; }
 }
 function npcAbility(c, o, d){
@@ -1698,6 +1826,8 @@ function aiSteer(c, dt){
   } else if (c.state === 'attack' && o && !o.dead && !o.gone && !(o.fx.burrow > 0)){
     const tp = o.j[Math.floor(o.n * .25)], d = hyp(tp.x - c.x, tp.y - c.y);
     want = Math.atan2(tp.y - c.y, tp.x - c.x); go = o.isPlayer && sp.tier > G.tier ? .62 : 1;
+    // 追你的时候跑不过全速逃跑的你（冲刺/飞扑这类技能除外），躲得掉才公平
+    if (o.isPlayer && !c.fx.dash) go = Math.min(go, o.baseSpeed * TUNE.chaseCap / Math.max(1, c.baseSpeed * c.speedMul()));
     c.chaseT = (c.chaseT || 0) + dt;
     if (d > c.sense * 1.8 + o.len || (c.chaseT > (o.isPlayer ? 5 : 7) && c.provokeT <= 0)){ c.state = 'wander'; c.target = null; c.full = 5; c.chaseT = 0; }
     else npcAbility(c, o, d);
@@ -1726,6 +1856,9 @@ function summonBoss(){
   b.alpha = 1; b.pop = 0; b.state = 'attack'; b.target = G.player; b.bt = 3.5; b.cast = null;
   G.crs.push(b); G.boss = b;
   puff(b.x, b.y, 40, '#ff8a3a', b.len * 2, b.len * .03, 1.2, true);
+  flash(b.x, b.y, b.len * 1.4, 'rgba(255,140,50,.95)', .8); sparks(b.x, b.y, 30, '#ffb060', b.len * 2.5, b.len * .08, .8);
+  flyers('chunk', b.x, b.y, 16, ['#2a1612', '#3a2520', '#ff7a2a', '#ffb347'], b.len * 2, b.len * .025, 1.6);
+  ringFx(b.x, b.y, b.len * 1.5, 'rgba(255,150,70,.8)', .8, .04); ringFx(b.x, b.y, b.len * 2.4, 'rgba(255,190,120,.6)', 1, .03, .2);
   toast(G.bossLv ? `熔岩暴君 ×${G.bossLv + 1}` : '熔岩暴君苏醒了！', '它从火山口爬出来了 —— 打败它就能称霸恐龙岛', true);
   sfx('roar'); G.shake = .7;
 }
@@ -1747,7 +1880,8 @@ function bossAI(b, dt){
     b.cast.t -= dt; b.go = 0; if (b.cast.k !== 'charge') b.want = Math.atan2(dy, dx);
     if (b.cast.t <= 0){
       const k = b.cast.k; b.cast = null;
-      if (k === 'quake'){ const m = b.mid(); G.rings.push({ x: m.x, y: m.y, r: 0, R: b.len * 1.7, t: 0, T: .9, w: b.len * .07, dmg: b.bite * 1.3, owner: b, hit: new Set() }); G.shake = Math.max(G.shake, .6); sfx('boom'); }
+      if (k === 'quake'){ const m = b.mid(); G.rings.push({ x: m.x, y: m.y, r: 0, R: b.len * 1.7, t: 0, T: .9, w: b.len * .07, dmg: b.bite * 1.3, owner: b, hit: new Set() }); G.shake = Math.max(G.shake, .6); sfx('boom');
+        crackFx(m.x, m.y, b.len * .7); puff(m.x, m.y, 18, 'rgba(150,110,80,.5)', b.len * 1.5, b.len * .05, .9); flyers('chunk', m.x, m.y, 10, ['#3a2a24', '#5a4036', '#2a1c18'], b.len * 1.6, b.len * .02, 1.3); flash(m.x, m.y, b.len * .9, 'rgba(255,120,50,.7)', .4); }
       if (k === 'charge'){ b.fx.dash = { t: 1.2, mul: 2.5, hit: 'charge', m: 1.6, stun: .5, hitSet: new Set() }; sfx('roar'); }
     }
     return;
@@ -1764,6 +1898,10 @@ function bossAI(b, dt){
 function bossDefeated(b){
   G.boss = null; G.bossLv++; const bonus = 50000 * G.bossLv; G.score += bonus; G.dna = 0; G.mutDone = false; G.kills++;
   const m = b.mid(); puff(m.x, m.y, 60, '#ff9a3a', b.len * 2, b.len * .03, 1.4, true); ringFx(m.x, m.y, b.len * 2, 'rgba(255,200,120,.9)', 1, .04);
+  flash(m.x, m.y, b.len * 1.8, 'rgba(255,190,110,.95)', 1.1); sparks(m.x, m.y, 44, '#ffb060', b.len * 3, b.len * .1, .9);
+  flyers('chunk', m.x, m.y, 18, ['#2e2522', '#120d0c', '#4a3a34', '#ff7a2a'], b.len * 2, b.len * .025, 1.5);
+  ringFx(m.x, m.y, b.len * 1.2, 'rgba(255,240,200,.9)', .7, .05, .1); ringFx(m.x, m.y, b.len * 3, 'rgba(255,170,90,.6)', 1.2, .03, .25);
+  screenFlash('255,200,140', .9); G.ts = .25; hitStop(.15);
   toast('熔岩暴君倒下了！', `+${fmt(bonus)} 分`); sfx('win'); G.shake = .8;
   applyGrowth(true);
   if (!G.won){ G.won = true; G.winT = 2.6; }
@@ -1779,7 +1917,7 @@ function spawnOne(F, tier, r0, r1){
     const b = biomeAt(x, y); if (b === B.SEA || b === B.LAVA) continue;
     const bn = BNAME[b], tab = [];
     for (let t = Math.max(0, tier - 2); t <= Math.min(5, tier + 2); t++){
-      const dd = t - tier, w = dd === -2 ? .5 : dd === -1 ? 2 : dd === 0 ? 3 : dd === 1 ? (tier === 0 ? .55 : .6) : tier >= 2 ? .15 : 0;
+      const dd = t - tier, w = dd === -2 ? .5 : dd === -1 ? 2 : dd === 0 ? 3 : dd === 1 ? (tier === 0 ? .3 : .5) : tier >= 2 ? .12 : 0;
       if (!w) continue;
       for (const k of NPCS[t]){ const sp = SP[k]; let h = sp.hab[bn] || (b === B.LAKE ? 0 : .15); if (b === B.LAKE && !sp.swim && !sp.fly) h = 0; if (h > 0) tab.push([k, w * h / NPCS[t].length]); }
     }
@@ -1808,6 +1946,7 @@ function spawnTick(dt){
   for (let k = 0; k < 2 && n < want; k++) if (spawnOne(F, t, R * 1.08, R * 1.6)) n++;
 }
 const PLANT = { [B.GRASS]: 'berry', [B.JUNGLE]: 'fruit', [B.SWAMP]: 'shroom', [B.BEACH]: 'coco' };
+const JUICE = { berry: ['#d8344a', '#7a3ad0', '#2f5ad8'], fruit: ['#ff8a2a', '#ffd23f', '#e8424f'], shroom: ['#b07a4a', '#c8382e', '#c8382e'], coco: ['#f5efe0'], meat: ['#c4282e'] };
 function spawnPlant(F, r0, r1){
   const a = rand(0, TAU), d = rand(r0, r1), x = F.x + Math.cos(a) * d, y = F.y + Math.sin(a) * d, k = PLANT[biomeAt(x, y)];
   if (!k || coastDist(x, y) < 40 || inWater(x, y, 10) || inLava(x, y, 30)) return false;
@@ -1848,7 +1987,10 @@ function pickups(P, dt){
     if (d < it.r + reach){
       it.gone = true;
       gainDNA(it.dna * DIET[P.sp.diet][it.k === 'meat' ? 'meat' : 'plant'], it.x, it.y); P.heal(P.hpMax * (it.k === 'meat' ? .08 : .05));
-      puff(it.x, it.y, 7, it.k === 'meat' ? '#c4282e' : '#b8f07a', it.r * 6 + 20, it.r * .35 + .8, .4); P.biteAnim = 1; sfx('eat');
+      puff(it.x, it.y, 5, it.k === 'meat' ? '#c4282e' : '#b8f07a', it.r * 6 + 20, it.r * .35 + .8, .4); P.biteAnim = 1; sfx('eat');
+      // 咬开时汁水四溅，再亮一下
+      flyers('drop', it.x, it.y, 5, JUICE[it.k][it.v] || JUICE[it.k][0], it.r * 8 + 15, it.r * .2 + .3, .7);
+      flash(it.x, it.y, it.r * 3.2 + 4 / cam.z, 'rgba(220,255,160,.75)', .22); sparks(it.x, it.y, 5, '#eaffb0', it.r * 14 + 30, it.r * .8 + 1.5 / cam.z, .25);
     }
   }
 }
@@ -1868,11 +2010,11 @@ function bodyPush(P){
 function updateFx(dt){
   for (const p of G.projs){
     p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt;
-    if (Math.random() < .6) G.parts.push({ k: 'dot', x: p.x, y: p.y, vx: 0, vy: 0, r: p.r * .6, col: 'rgba(160,235,70,.7)', t: 0, life: .3 });
+    if (Math.random() < .7) glowP(p.x, p.y, rand(-8, 8), rand(-8, 8), p.r * .55, '#a6e36b', .3);
     for (const o of G.crs){
       if (!isFoe(p.owner, o) || o.fx.burrow > 0) continue;
       if (Math.abs(o.x - p.x) > o.len + p.r || Math.abs(o.y - p.y) > o.len + p.r) continue;
-      if (touches(p, o, p.r)){ hitWith(p.owner, o, 1, { poison: .4, slow: .55, kb: .15, kind: 'spit', at: { x: p.x, y: p.y } }); p.t = 1e9; puff(p.x, p.y, 8, '#a6e36b', p.r * 8, p.r * .5, .4); break; }
+      if (touches(p, o, p.r)){ hitWith(p.owner, o, 1, { poison: .4, slow: .55, kb: .15, kind: 'spit', at: { x: p.x, y: p.y } }); p.t = 1e9; puff(p.x, p.y, 8, '#a6e36b', p.r * 8, p.r * .5, .4); flyers('drop', p.x, p.y, 6, '#9be15d', p.r * 9, p.r * .3, .6); flash(p.x, p.y, p.r * 4, 'rgba(160,255,90,.8)', .25); break; }
     }
   }
   G.projs = G.projs.filter(p => p.t < p.life);
@@ -1882,7 +2024,11 @@ function updateFx(dt){
       m.done = true;
       for (const o of G.crs){ if (o.dead || o.sp.boss || o.fx.burrow > 0 || o.air > 0) continue; if (hyp(o.x - m.x, o.y - m.y) < m.r + o.hwMax * .6){ o.hurt(m.dmg * (o.isPlayer ? 1 : .6), m.owner, 'meteor'); const a = Math.atan2(o.y - m.y, o.x - m.x); o.kx += Math.cos(a) * m.r * 3; o.ky += Math.sin(a) * m.r * 3; } }
       puff(m.x, m.y, 18, '#ff8a2a', m.r * 3, m.r * .14, .6, true); puff(m.x, m.y, 12, 'rgba(70,50,40,.6)', m.r * 2, m.r * .2, 1.1);
-      ringFx(m.x, m.y, m.r * 1.3, 'rgba(255,180,90,.9)', .45, .08); decal('scorch', m.x, m.y, m.r * .9, 0, 20);
+      ringFx(m.x, m.y, m.r * 1.3, 'rgba(255,180,90,.9)', .45, .08);
+      flash(m.x, m.y, m.r * 2.2, 'rgba(255,170,80,.95)', .35); sparks(m.x, m.y, 10, '#ffb060', m.r * 6, m.r * .5, .4);
+      const wb = biomeCalc(m.x, m.y); // 砸进海里/湖里：只溅水花，不留焦痕和裂纹
+      if (wb === B.SEA || wb === B.LAKE) splashFx(m.x, m.y, m.r * 3);
+      else { decal('scorch', m.x, m.y, m.r * .9, 0, 20); flyers('chunk', m.x, m.y, 7, ['#3a2a24', '#5a4036', '#2a1c18', '#ff8a3a'], m.r * 3, m.r * .09, 1.3); crackFx(m.x, m.y, m.r * 1.2); }
       const P = G.player; if (P && hyp(P.x - m.x, P.y - m.y) < G.view.R){ G.shake = Math.max(G.shake, .35); sfx('boom'); }
     }
   }
@@ -1897,7 +2043,33 @@ function updateFx(dt){
   G.rings = G.rings.filter(r => r.t < r.T);
   for (const d of G.decoys) d.t += dt; G.decoys = G.decoys.filter(d => d.t < d.life);
   for (const it of G.items) it.t += dt;
-  for (const p of G.parts){ p.t += dt; if (p.k === 'dot'){ const f = Math.exp(-dt * 3); p.vx *= f; p.vy *= f; p.x += p.vx * dt; p.y += p.vy * dt; } }
+  const P = G.player, pm = P && !P.dead && G.mode !== 'menu' ? P.mid() : null;
+  for (const p of G.parts){
+    p.t += dt; if (p.t < 0) continue;
+    switch (p.k){
+      case 'dot': case 'glow': case 'plus': case 'spark': { const f = Math.exp(-dt * (p.k === 'dot' ? 3 : p.k === 'spark' ? 4 : 1.2)); p.vx *= f; p.vy *= f; p.x += p.vx * dt; p.y += p.vy * dt; break; }
+      case 'drop': case 'chunk': {
+        if (p.rest) break;
+        const f = Math.exp(-dt * 1.2); p.vx *= f; p.vy *= f; p.x += p.vx * dt; p.y += p.vy * dt; p.vh -= p.gr * dt; p.h += p.vh * dt; p.rot += p.vr * dt;
+        if (p.h <= 0){
+          p.h = 0;
+          if (p.k === 'drop'){ p.t = p.life; if (p.stain) decal('blood', p.x, p.y, p.r * 1.6, 0, 6, p.col); }
+          else if (p.vh < -p.gr * .12){ p.vh *= -.35; p.vx *= .5; p.vy *= .5; p.vr *= .5; }
+          else { p.rest = 1; p.life = p.t + .9; p.fade = .9; }
+        }
+        break;
+      }
+      case 'orb': {
+        // 没有玩家可飞（菜单/死了）就原地散掉
+        if (!pm){ p.vx *= .95; p.vy *= .95; p.x += p.vx * dt; p.y += p.vy * dt; if (p.t > .6) p.life = Math.min(p.life, p.t + .3); break; }
+        const dx = pm.x - p.x, dy = pm.y - p.y, d = Math.hypot(dx, dy) || 1, acc = (500 + p.t * 5000) / cam.z;
+        p.vx += dx / d * acc * dt; p.vy += dy / d * acc * dt; const f = Math.exp(-dt * 3.2); p.vx *= f; p.vy *= f;
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        if (d < P.hwMax + P.len * .12 + 3 / cam.z && p.t > .12){ p.t = p.life; if (Math.random() < .5) flash(pm.x, pm.y, P.len * .25 + 4 / cam.z, 'rgba(190,255,130,.55)', .18); }
+        break;
+      }
+    }
+  }
   G.parts = G.parts.filter(p => p.t < p.life);
   for (const f of G.floats) f.t += dt; G.floats = G.floats.filter(f => f.t < f.life);
   for (const d of G.decals) d.t += dt; G.decals = G.decals.filter(d => d.t < d.life);
@@ -1912,17 +2084,22 @@ function updateWorld(dt){
     c.vis = dx < hw + m && dy < hh + m; c.near = dx < hw * 1.8 + m && dy < hh * 1.8 + m;
   }
   if (P && play && !P.dead) control(P);
+  if (play) G.calm -= dt;
+  // 正在猎杀你的数量（被你惹毛的不算），AI 决定要不要再加入时用
+  let hn = 0; if (P) for (const c of G.crs) if (c.target === P && c.state === 'attack' && !c.dead && !c.sp.boss && !(c.provokeT > 0)) hn++; G.hunters = hn;
   for (const c of G.crs){
     if (c.gone) continue;
-    if (c.dead){ if (c.isPlayer) c.alpha = Math.max(.3, c.alpha - dt); continue; }
+    if (c.dead){ if (c.isPlayer) c.alpha = Math.max(.3, c.alpha - dt); else if ((c.dieT = (c.dieT || 0) + dt) > (c.sp.boss ? 1.2 : .38)) c.gone = true; continue; }
     if (!c.isPlayer){ if (c.alpha < 1) c.alpha = Math.min(1, c.alpha + dt * 2); if (c.sp.boss) bossAI(c, dt); else aiSteer(c, dt); }
     c.update(dt);
     if (c.dead) continue;
-    const rg = (c.sp.regen || 0) + c.mods.regen + (c.lastHit > 5 ? .01 : 0); if (rg > 0) c.heal(c.hpMax * rg * dt);
+    // 脱战回血：玩家 4 秒没挨打就每秒回 2.5%
+    const rg = (c.sp.regen || 0) + c.mods.regen + (c.isPlayer ? (c.lastHit > 4 ? .025 : 0) : (c.lastHit > 5 ? .01 : 0)); if (rg > 0) c.heal(c.hpMax * rg * dt);
     if (c.fx.dash){ if (c.fx.dash.hit) dashHits(c); if (c.vis && Math.random() < .5){ const t = c.j[c.n - 1]; puff(t.x, t.y, 1, 'rgba(170,140,100,.5)', c.len * .4, c.len * .05 + 1, .5); } }
+    if (c.vis) creatureFx(c, dt);
     if (c.biteCd <= 0 && c.stun <= 0 && !(c.fx.burrow > 0) && !c.fx.leap) tryBite(c);
   }
-  if (P && play && !P.dead){ pickups(P, dt); bodyPush(P); }
+  if (P && play && !P.dead){ pickups(P, dt); bodyPush(P); if (P.hp < P.hpMax * .25 && (G.beatT -= dt) <= 0){ G.beatT = .85; sfx('beat'); } }
   if (P && play && P.dead){ G.deadT += dt; if (G.deadT > 1.8){ if (G.lives > 0) respawn(); else gameOver(false); } }
   updateFx(dt);
   G.crs = G.crs.filter(c => !c.gone);
@@ -1959,8 +2136,11 @@ function camUpdate(dt){
   if (!cam.init){ cam.init = true; cam.x = tx; cam.y = ty; cam.z = tz; }
   cam.z *= Math.pow(tz / cam.z, 1 - Math.exp(-dt * 2));
   const kp = 1 - Math.exp(-dt * (menu ? 1.5 : 5)); cam.x += (tx - cam.x) * kp; cam.y += (ty - cam.y) * kp;
-  const s = G.shake * G.shake * Math.min(VW, VH) * .035 / cam.z;
-  cam.sx = cam.x + (Math.random() - .5) * s; cam.sy = cam.y + (Math.random() - .5) * s;
+  // 震屏用几条不同频率的正弦叠起来（比每帧随机抖顺滑），再加上被击中时朝一个方向的“踹”
+  const s = G.shake * G.shake * Math.min(VW, VH) * .035 / cam.z * .6, tt = performance.now() / 1000;
+  cam.sx = cam.x + s * (Math.sin(tt * 61) * .6 + Math.sin(tt * 37 + 1.3) * .4) + cam.kx;
+  cam.sy = cam.y + s * (Math.sin(tt * 53 + 2.1) * .6 + Math.sin(tt * 41 + .4) * .4) + cam.ky;
+  const kd = Math.exp(-dt * 12); cam.kx *= kd; cam.ky *= kd;
   G.view.hw = VW / 2 / cam.z; G.view.hh = VH / 2 / cam.z; G.view.R = hyp(G.view.hw, G.view.hh);
 }
 const inV = (x, y, r, V) => x + r > V.x0 && x - r < V.x1 && y + r > V.y0 && y - r < V.y1;
@@ -2028,6 +2208,11 @@ function drawDecals(g, V){
     if (d.k === 'foot'){ g.globalAlpha = a * .25; g.fillStyle = '#2a1e10'; g.beginPath(); g.ellipse(d.x, d.y, d.r * 1.25, d.r * .85, d.a, 0, TAU); g.fill(); }
     else if (d.k === 'blood'){ g.globalAlpha = a * .45; g.fillStyle = d.col; circ(g, d.x, d.y, d.r); g.fill(); circ(g, d.x + d.r * .9, d.y - d.r * .4, d.r * .45); g.fill(); }
     else if (d.k === 'scorch'){ g.globalAlpha = a * .6; g.fillStyle = '#1c0f0a'; circ(g, d.x, d.y, d.r); g.fill(); }
+    else if (d.k === 'crack'){
+      g.globalAlpha = a * .5; g.strokeStyle = '#1e140c'; g.lineWidth = d.r * .045; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath();
+      for (const L of d.pts){ g.moveTo(L[0], L[1]); for (let i = 2; i < L.length; i += 2) g.lineTo(L[i], L[i + 1]); }
+      g.stroke();
+    }
   }
   g.globalAlpha = 1;
 }
@@ -2094,6 +2279,9 @@ function drawItems(g, V, T){
         g.fillStyle = 'rgba(255,170,150,.45)'; g.beginPath(); g.ellipse(0, -r * .18, r * .35, r * .2, 0, 0, TAU); g.fill(); break;
     }
     g.restore();
+    // 偶尔闪一下的小星光，提醒这里有吃的
+    const tw = Math.sin(T * 2.3 + it.a * 7);
+    if (tw > .82 && it.k !== 'meat'){ const k = (tw - .82) / .18, R = r * 1.1 * k; g.globalCompositeOperation = 'lighter'; g.globalAlpha = fade * k * .9; g.drawImage(glowSpr('#fffbe0'), it.x + r * .45 - R, it.y - r * .55 - R, R * 2, R * 2); g.globalCompositeOperation = 'source-over'; }
   }
   g.globalAlpha = 1;
 }
@@ -2121,18 +2309,56 @@ function drawGroundFx(g, T){
     g.globalAlpha = 1;
   }
 }
+/** 咬合特效：沿攻击方向，两排牙从两侧合拢，再淡掉 */
+function drawChomp(g, p, u){
+  const c = Math.min(1, u / .4), e = c * c * (3 - 2 * c), r = p.r, gap = r * .8 * (1 - e), al = u < .5 ? 1 : 1 - (u - .5) / .5, k = 1.25 - .25 * e;
+  g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.scale(k, k);
+  g.globalAlpha = al; g.fillStyle = p.col; g.strokeStyle = 'rgba(40,12,6,.55)'; g.lineWidth = r * .07; g.lineJoin = 'round';
+  for (const s of [-1, 1]){
+    const y0 = s * gap, yi = y0 + s * r * .1;
+    g.beginPath(); g.moveTo(-r, yi); g.quadraticCurveTo(0, y0 + s * r * .9, r, yi);
+    for (let i = 0; i <= 8; i++) g.lineTo(r - i / 8 * 2 * r, yi - (i % 2 ? s * r * .4 : 0));
+    g.closePath(); g.fill(); g.stroke();
+  }
+  g.restore();
+}
 function drawParts(g, add){
   const z = cam.z;
   if (add) g.globalCompositeOperation = 'lighter';
   for (const p of G.parts){
-    if (!!p.add !== add) continue;
+    if (!!p.add !== add || p.t < 0) continue;
     const u = p.t / p.life;
-    if (p.k === 'dot'){ g.globalAlpha = 1 - u; g.fillStyle = p.col; circ(g, p.x, p.y, p.r * (1 - u * .5)); g.fill(); }
-    else if (p.k === 'ring'){ const e = 1 - (1 - u) * (1 - u); g.globalAlpha = (1 - u) * .9; g.strokeStyle = p.col; g.lineWidth = p.R * p.w * (1 - u) + 1 / z; circ(g, p.x, p.y, p.R * e); g.stroke(); }
-    else if (p.k === 'arc'){ g.globalAlpha = 1 - u; g.strokeStyle = p.col; g.lineWidth = p.R * .14 * (1 - u * .6); g.lineCap = 'round'; const a = p.a0 + u * TAU; g.beginPath(); g.arc(p.x, p.y, p.R, a - 1.7, a); g.stroke(); }
+    switch (p.k){
+      case 'dot': g.globalAlpha = 1 - u; g.fillStyle = p.col; circ(g, p.x, p.y, p.r * (1 - u * .5)); g.fill(); break;
+      case 'ring': { // 宽而淡的光晕 + 细而亮的芯
+        const e = 1 - (1 - u) * (1 - u), w = p.R * p.w * (1 - u) + 1 / z; g.strokeStyle = p.col; circ(g, p.x, p.y, p.R * e);
+        g.globalAlpha = (1 - u) * .25; g.lineWidth = w * 3; g.stroke(); g.globalAlpha = (1 - u) * .9; g.lineWidth = w; g.stroke(); break;
+      }
+      case 'arc': { const a = p.a0 + u * TAU; g.strokeStyle = p.col; g.lineCap = 'round'; g.beginPath(); g.arc(p.x, p.y, p.R, a - 1.7, a);
+        g.globalAlpha = (1 - u) * .3; g.lineWidth = p.R * .32 * (1 - u * .6); g.stroke(); g.globalAlpha = 1 - u; g.lineWidth = p.R * .14 * (1 - u * .6); g.stroke(); break; }
+      case 'spark': { const k = p.w / (Math.hypot(p.vx, p.vy) + 1e-3) * (1 - u * .5); g.globalAlpha = 1 - u; g.strokeStyle = p.col; g.lineCap = 'round'; g.lineWidth = Math.max(p.w * .16 * (1 - u * .6), .9 / z);
+        g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * k, p.y - p.vy * k); g.stroke(); break; }
+      case 'flash': { const e = 1 - (1 - u) ** 3, R = p.r * (.55 + .65 * e); g.globalAlpha = (1 - u) ** 1.6; g.drawImage(glowSpr(p.col), p.x - R, p.y - R, R * 2, R * 2); break; }
+      case 'glow': { const R = p.r * 2 * (1 + u * .3); g.globalAlpha = Math.min(1, p.t * 8) * (1 - u); g.drawImage(glowSpr(p.col), p.x - R, p.y - R, R * 2, R * 2); break; }
+      case 'orb': { const R = p.r * 3; g.globalAlpha = Math.min(1, p.t * 10); g.drawImage(glowSpr(p.col), p.x - R, p.y - R, R * 2, R * 2);
+        g.strokeStyle = p.col; g.lineWidth = p.r * .9; g.lineCap = 'round'; g.globalAlpha *= .5; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * .05, p.y - p.vy * .05); g.stroke();
+        // 白天草地很亮，纯叠加发光看不清：再压一个实心的亮芯
+        g.globalCompositeOperation = 'source-over'; g.globalAlpha = Math.min(1, p.t * 10);
+        g.fillStyle = '#2f6b1c'; circ(g, p.x, p.y, p.r * .85); g.fill(); g.fillStyle = p.col; circ(g, p.x, p.y, p.r * .62); g.fill();
+        g.fillStyle = '#fff'; circ(g, p.x - p.r * .18, p.y - p.r * .18, p.r * .28); g.fill(); g.globalCompositeOperation = 'lighter'; break; }
+      case 'plus': { const R = p.r; g.globalAlpha = (1 - u) * Math.min(1, p.t * 6); g.fillStyle = p.col; g.fillRect(p.x - R, p.y - R * .3, R * 2, R * .6); g.fillRect(p.x - R * .3, p.y - R, R * .6, R * 2); break; }
+      case 'drop': g.globalAlpha = 1; g.fillStyle = p.col; circ(g, p.x, p.y - p.h, p.r); g.fill(); break;
+      case 'chunk': { // 碎块：带个小影子，飞得越高影子离得越远
+        const a = p.fade ? clamp((p.life - p.t) / p.fade, 0, 1) : 1;
+        if (p.h > 0){ g.globalAlpha = .22 * a; g.fillStyle = '#0a1408'; circ(g, p.x, p.y, p.r * .8); g.fill(); }
+        g.globalAlpha = a; g.fillStyle = p.col; g.save(); g.translate(p.x, p.y - p.h); g.rotate(p.rot); g.fillRect(-p.r, -p.r * .7, p.r * 2, p.r * 1.4); g.restore(); break;
+      }
+      case 'chomp': drawChomp(g, p, u); break;
+    }
   }
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   if (add) return;
+  if (G.projs.length){ g.globalCompositeOperation = 'lighter'; g.globalAlpha = .8; for (const p of G.projs) g.drawImage(glowSpr('#9be15d'), p.x - p.r * 3, p.y - p.r * 3, p.r * 6, p.r * 6); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
   for (const p of G.projs){ g.fillStyle = '#9be15d'; circ(g, p.x, p.y, p.r); g.fill(); g.fillStyle = 'rgba(240,255,200,.8)'; circ(g, p.x - p.r * .3, p.y - p.r * .3, p.r * .35); g.fill(); }
 }
 function drawMeteors(g){
@@ -2147,9 +2373,9 @@ function drawMeteors(g){
   g.globalCompositeOperation = 'source-over';
   for (const m of G.tele){ const u = m.t / m.T; if (u < .65) continue; const k = (1 - u) / .35, x = m.x - m.r * 4 * k, y = m.y - m.r * 6 * k; g.fillStyle = '#3a2520'; circ(g, x, y, m.r * .22); g.fill(); }
 }
+function nightK(){ return G.mode === 'menu' ? 0 : sstep(.55, .95, .5 - .5 * Math.cos(G.clock / 300 * TAU)); }
 function drawNight(g){
-  if (G.mode === 'menu') return;
-  const n = sstep(.55, .95, .5 - .5 * Math.cos(G.clock / 300 * TAU)); if (n < .01) return;
+  const n = nightK(); if (n < .01) return;
   const P = G.player, s = P ? w2s(P.mid().x, P.mid().y) : { x: VW / 2, y: VH / 2 };
   const gr = g.createRadialGradient(s.x, s.y, Math.min(VW, VH) * .16, s.x, s.y, Math.max(VW, VH) * .75);
   gr.addColorStop(0, `rgba(10,18,52,${n * .16})`); gr.addColorStop(1, `rgba(6,12,40,${n * .55})`);
@@ -2158,24 +2384,34 @@ function drawNight(g){
 function pill(g, x, y, w, h){ const r = h / 2; g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 function drawLabels(g){
   const P = G.player; if (!P || G.mode === 'menu') return;
-  g.font = '700 11px Fredoka, "PingFang SC", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const F = '700 11px Fredoka, "PingFang SC", sans-serif', T = performance.now() / 1000;
+  g.font = F; g.textAlign = 'center'; g.textBaseline = 'middle';
   for (const c of G.crs){
     if (c.isPlayer || !c.vis || c.dead || c.alpha < .5 || c.fx.burrow > 0 || c.sp.boss) continue;
-    if (c.len * cam.z < 16) continue;
+    const hunt = c.state === 'attack' && c.target === P && !P.dead;
+    if (c.len * cam.z < 16 && !hunt) continue;
     const r = c.power / P.power, col = r < .6 ? '#a6e36b' : r < 1.25 ? '#ffcf5a' : '#ff6b5f';
     const m = c.mid(), s = w2s(m.x, m.y), y = s.y - c.hwMax * cam.z * 1.5 - 16, txt = 'Lv' + c.lvl, w = g.measureText(txt).width + 12;
     if (y < -20 || y > VH + 20) continue;
     g.fillStyle = 'rgba(10,24,14,.62)'; pill(g, s.x - w / 2, y - 8, w, 16); g.fill();
     g.fillStyle = col; g.fillText(txt, s.x, y + .5);
     if (c.hp < c.hpMax){ g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(s.x - 16, y + 10, 32, 3); g.fillStyle = col; g.fillRect(s.x - 16, y + 10, 32 * clamp(c.hp / c.hpMax, 0, 1), 3); }
+    if (hunt){ // 正在追你：头顶一个跳动的红色感叹号
+      const by = y - 21 - Math.abs(Math.sin(T * 7 + c.id)) * 4;
+      g.fillStyle = '#ff4a3d'; circ(g, s.x, by, 9); g.fill(); g.strokeStyle = 'rgba(255,240,230,.9)'; g.lineWidth = 1.5; g.stroke();
+      g.fillStyle = '#fff'; g.font = '800 13px Fredoka, "PingFang SC", sans-serif'; g.fillText('!', s.x, by + 1); g.font = F;
+    }
   }
 }
 function drawFloats(g){
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   for (const f of G.floats){
-    const s = w2s(f.x, f.y), u = f.t / f.life, y = s.y - 18 - u * 36;
-    g.globalAlpha = u < .7 ? 1 : (1 - u) / .3; g.font = `700 ${f.big ? 19 : 14}px Fredoka, "PingFang SC", sans-serif`;
-    g.strokeStyle = 'rgba(10,20,10,.75)'; g.lineWidth = 3.5; g.strokeText(f.txt, s.x, y); g.fillStyle = f.col; g.fillText(f.txt, s.x, y);
+    // 数字先“蹦”出来再往上飘；暴击更大
+    const s = w2s(f.x, f.y), u = f.t / f.life, y = s.y - 18 - u * 36, x = s.x + (f.dna ? 0 : (f.dx || 0) * Math.min(1, u * 3)), pop = f.t < .14 ? .45 + .55 * easeOutBack(f.t / .14) : 1;
+    g.globalAlpha = u < .7 ? 1 : (1 - u) / .3; g.font = `700 ${f.big ? 21 : 14}px Fredoka, "PingFang SC", sans-serif`;
+    g.save(); g.translate(x, y); g.scale(pop, pop);
+    g.strokeStyle = 'rgba(10,20,10,.75)'; g.lineWidth = 3.5; g.strokeText(f.txt, 0, 0); g.fillStyle = f.col; g.fillText(f.txt, 0, 0);
+    g.restore();
   }
   g.globalAlpha = 1;
 }
@@ -2205,23 +2441,88 @@ function drawJoy(g){
   circ(g, joy.ox, joy.oy, 52); g.fill(); g.stroke();
   g.globalAlpha = .85; g.fillStyle = 'rgba(255,247,230,.85)'; circ(g, joy.ox + joy.dx, joy.oy + joy.dy, 22); g.fill(); g.globalAlpha = 1;
 }
+/** 脚下一圈柔光 + 三段慢慢转的弧：一眼认出哪个是你 */
+function drawHalo(g, T){
+  const P = G.player; if (!P || G.mode === 'menu' || P.dead || P.fx.burrow > 0) return;
+  const m = P.mid(), r = P.len * .62 + 12 / cam.z, rr = P.len * .5 + 7 / cam.z, a = T * .8;
+  g.globalCompositeOperation = 'lighter'; g.globalAlpha = .2 + .05 * Math.sin(T * 3);
+  g.drawImage(glowSpr('#fff2c0'), m.x - r, m.y - r, r * 2, r * 2);
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = .32; g.strokeStyle = '#fff7d6'; g.lineWidth = 1.6 / cam.z; g.lineCap = 'round';
+  for (let k = 0; k < 3; k++){ g.beginPath(); g.arc(m.x, m.y, rr, a + k * TAU / 3, a + k * TAU / 3 + .9); g.stroke(); }
+  g.globalAlpha = 1;
+}
+/* ---------- 环境粒子：白天飘花粉、丛林飘落叶，夜里萤火虫，火山附近飞火星 ---------- */
+function ambTick(dt){
+  const z = cam.z, hw = VW / 2 / z, hh = VH / 2 / z, m = 60 / z, night = nightK(), want = Math.round(30 * FXQ.q);
+  for (const p of G.amb){
+    p.t += dt;
+    if (p.k === 'fly'){ p.ph += dt * p.w; p.vx += Math.cos(p.ph) * 40 * dt; p.vy += Math.sin(p.ph * 1.3) * 40 * dt; p.vx *= .985; p.vy *= .985; }
+    p.x += p.vx / z * dt; p.y += p.vy / z * dt; if (p.k === 'leaf') p.rot += p.vr * dt;
+    if (p.t > p.life || Math.abs(p.x - cam.x) > hw + m * 2 || Math.abs(p.y - cam.y) > hh + m * 2) p.dead = true;
+  }
+  G.amb = G.amb.filter(p => !p.dead);
+  for (let i = 0; i < 3 && G.amb.length < want; i++){
+    const x = cam.x + rand(-hw - m, hw + m), y = cam.y + rand(-hh - m, hh + m), b = biomeAt(x, y);
+    if (b === B.SEA) continue;
+    let p;
+    if (hyp(x - W.vol.x, y - W.vol.y) < 1250 && b !== B.LAKE) p = { k: 'ember', vx: rand(-12, 12), vy: -rand(25, 60), r: rand(1.4, 2.6), col: pick(['#ff9a3a', '#ffcf5a', '#ff6a2a']), life: rand(2, 4) };
+    else if (night > .25 && b !== B.LAKE && b !== B.BEACH) p = { k: 'fly', vx: rand(-15, 15), vy: rand(-15, 15), r: rand(1.6, 2.6), col: '#e8ff7a', life: rand(4, 8), ph: rand(0, TAU), w: rand(1, 3) };
+    else if (b === B.JUNGLE && Math.random() < .5) p = { k: 'leaf', vx: rand(10, 30), vy: rand(15, 35), r: rand(3, 5), col: pick(['#7fb34a', '#b9a43c', '#c27a32', '#5a9a36']), life: rand(4, 7), rot: rand(0, TAU), vr: rand(-2, 2) };
+    else if (b !== B.LAKE) p = { k: 'mote', vx: rand(6, 18), vy: rand(-6, 6), r: rand(.9, 1.7), col: '#fffbe6', life: rand(4, 8) };
+    else continue;
+    p.x = x; p.y = y; p.t = 0; G.amb.push(p);
+  }
+}
+function drawAmb(g, T, add){
+  const z = cam.z, night = nightK();
+  if (add) g.globalCompositeOperation = 'lighter';
+  for (const p of G.amb){
+    const fa = Math.min(1, p.t * 1.5, (p.life - p.t) * 1.5); if (fa <= 0) continue;
+    if (add){
+      if (p.k !== 'fly' && p.k !== 'ember') continue;
+      const bl = p.k === 'fly' ? (.3 + .7 * Math.max(0, Math.sin(T * 3 + p.ph * 2))) * night : .75 + .25 * Math.sin(T * 9 + p.x);
+      const R = p.r * 4 / z; g.globalAlpha = fa * bl; g.drawImage(glowSpr(p.col), p.x - R, p.y - R, R * 2, R * 2);
+    } else if (p.k === 'leaf'){ const r = p.r / z; g.globalAlpha = fa * .85; g.fillStyle = p.col; g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.beginPath(); g.ellipse(0, 0, r, r * .45, 0, 0, TAU); g.fill(); g.restore(); }
+    else if (p.k === 'mote'){ g.globalAlpha = fa * .45 * (1 - night); g.fillStyle = p.col; circ(g, p.x, p.y, p.r / z); g.fill(); }
+  }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+}
+function vign(g, rgb, a){
+  const R = Math.hypot(VW, VH) / 2, gr = g.createRadialGradient(VW / 2, VH / 2, R * .42, VW / 2, VH / 2, R);
+  gr.addColorStop(0, `rgba(${rgb},0)`); gr.addColorStop(1, `rgba(${rgb},${Math.min(1, a).toFixed(3)})`); g.fillStyle = gr; g.fillRect(0, 0, VW, VH);
+}
+/** 屏幕边缘：挨打泛红、残血时一跳一跳地红、踩进岩浆发橙；进化等大事件全屏一闪 */
+function drawScreenFx(g, T){
+  const P = G.player;
+  if (P && G.mode !== 'menu'){
+    let red = G.hurtFx * .5; const hr = P.hp / P.hpMax;
+    if (!P.dead && hr < .3 && G.mode === 'play') red = Math.max(red, (1 - hr / .3) * (.2 + .12 * Math.sin(T * 7)));
+    if (red > .01) vign(g, '190,16,8', red);
+    if (P.inLava && !P.dead) vign(g, '255,110,20', .32 + .1 * Math.sin(T * 20));
+  }
+  if (G.flashFx > .01){ g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(${G.flashCol},${(G.flashFx * .5).toFixed(3)})`; g.fillRect(0, 0, VW, VH); g.globalCompositeOperation = 'source-over'; }
+}
 function render(T){
   const g = ctx, z = cam.z; RZ = z;
   g.setTransform(DPR, 0, 0, DPR, 0, 0); g.fillStyle = '#17617f'; g.fillRect(0, 0, VW, VH);
   const cx = cam.sx, cy = cam.sy, hw = VW / 2 / z, hh = VH / 2 / z, V = { x0: cx - hw, y0: cy - hh, x1: cx + hw, y1: cy + hh };
-  g.setTransform(DPR * z, 0, 0, DPR * z, DPR * (VW / 2 - cx * z), DPR * (VH / 2 - cy * z));
+  const world = () => g.setTransform(DPR * z, 0, 0, DPR * z, DPR * (VW / 2 - cx * z), DPR * (VH / 2 - cy * z));
+  world();
   drawSea(g, V, T); drawLand(g, V, T); drawDecals(g, V);
   const tops = drawDeco(g, V);
-  drawItems(g, V, T); drawGroundFx(g, T);
+  drawItems(g, V, T); drawGroundFx(g, T); drawHalo(g, T);
   const ground = [], air = [];
   for (const c of G.crs){ if (!c.vis || c.alpha <= .01) continue; (c.sp.fly || c.air > 0 ? air : ground).push(c); }
   ground.sort((a, b) => a.len - b.len); for (const c of ground) drawCr(g, c, T);
   drawParts(g, false);
   drawCanopies(g, tops);
   air.sort((a, b) => a.len - b.len); for (const c of air) drawCr(g, c, T);
-  drawMeteors(g); drawParts(g, true);
+  drawMeteors(g); drawAmb(g, T, false);
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); drawNight(g);
+  // 发光的东西画在夜色上面，晚上才亮得起来
+  world(); drawParts(g, true); drawAmb(g, T, true);
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
-  drawNight(g); drawLabels(g); drawFloats(g); drawArrows(g); drawJoy(g);
+  drawScreenFx(g, T); drawLabels(g); drawFloats(g); drawArrows(g); drawJoy(g);
 }
 
 /* ================= HUD & menus ================= */
@@ -2379,7 +2680,9 @@ function startGame(){
   if (!G.fresh) genWorld((Math.random() * 1e9) | 0);
   G.fresh = false;
   Object.assign(G, { crs: [], items: [], projs: [], parts: [], floats: [], decals: [], tele: [], rings: [], decoys: [], boss: null, bossLv: 0, bossPending: false,
-    score: 0, dna: 0, tier: 0, kills: 0, time: 0, lives: 2, eggsMax: 2, path: ['worm'], genes: {}, mutDone: false, pend: [], won: false, winT: 0, deadT: 0, clock: 0, shake: 0 });
+    score: 0, dna: 0, tier: 0, kills: 0, time: 0, lives: 2, eggsMax: 2, path: ['worm'], genes: {}, mutDone: false, pend: [], won: false, winT: 0, deadT: 0, clock: 0, shake: 0,
+    hurtFx: 0, flashFx: 0, stop: 0, ts: 1, calm: 0, hunters: 0, amb: [], beatT: 0 });
+  cam.kx = cam.ky = 0;
   const P = new Cr('worm', W.start.x, W.start.y, .8, rand(0, TAU), Object.assign({}, BASE_MODS));
   P.isPlayer = true; P.alpha = 1; P.pop = 0; P.vis = true; G.player = P; G.crs.push(P);
   rebuildMods(); applyGrowth(true); P.hp = P.hpMax;
@@ -2391,7 +2694,8 @@ function startGame(){
 function toMenu(){
   G.mode = 'menu'; G.player = null; G.boss = null;
   genWorld((Math.random() * 1e9) | 0); G.fresh = true;
-  Object.assign(G, { crs: [], items: [], projs: [], parts: [], floats: [], decals: [], tele: [], rings: [], decoys: [], pend: [], shake: 0 });
+  Object.assign(G, { crs: [], items: [], projs: [], parts: [], floats: [], decals: [], tele: [], rings: [], decoys: [], pend: [], shake: 0, hurtFx: 0, flashFx: 0, stop: 0, ts: 1, amb: [] });
+  cam.kx = cam.ky = 0;
   G.focus.a = rand(0, TAU); cam.init = false; camUpdate(0); populate();
   showOnly('menu'); buildTree(); $('bestMenu').textContent = fmt(G.best);
   setTimeout(() => $('btnStart').focus({ preventScroll: true }), 30);
@@ -2441,13 +2745,15 @@ function nz(dur, vol, f0, f1, q = 1, type = 'bandpass', delay = 0){
 }
 function sfx(k, a){
   if (!AU.on || !AU.c || AU.c.state !== 'running') return;
-  const now = performance.now(), gap = { bite: 70, eat: 60, hurt: 130, step: 160, boom: 90 }[k] || 40;
+  const now = performance.now(), gap = { bite: 70, eat: 60, hurt: 130, step: 160, boom: 90, kill: 60, beat: 300 }[k] || 40;
   if (now - (AU.last[k] || 0) < gap) return; AU.last[k] = now;
   const P = G.player, sz = P ? clamp(Math.log2(P.len / 13) / 5, 0, 1) : .5;
   try {
     switch (k){
       case 'bite': nz(.09, .3, 2600 - sz * 2000, 500, 1.2); osc('square', 230 - sz * 160, 70, .08, .07 * Math.min(2, a || 1)); break;
       case 'eat': osc('sine', 540 - sz * 220, 1000 - sz * 320, .12, .13); osc('triangle', 800, 1300, .08, .05, .05); break;
+      case 'kill': nz(.14, .36, 1600 - sz * 900, 260, .9); osc('sine', 150 - sz * 60, 45, .16, .22); osc('triangle', 880, 1320, .09, .06, .06); osc('sine', 1320, 1760, .1, .04, .1); break;
+      case 'beat': osc('sine', 64, 42, .12, .26); osc('sine', 60, 40, .1, .18, .17); break;
       case 'hurt': osc('sawtooth', 210, 80, .2, .12); nz(.12, .18, 900, 300, .8); break;
       case 'ability': nz(.25, .22, 400, 2400, .7); osc('triangle', 300, 620, .18, .07); break;
       case 'roar': nz(1, .45, 340 - sz * 120, 110, .9, 'lowpass'); osc('sawtooth', 120 - sz * 40, 55, .9, .15); osc('sawtooth', 170 - sz * 50, 70, .8, .08, .05); break;
@@ -2515,9 +2821,15 @@ function frame(now){
   requestAnimationFrame(frame);
   let dt = (now - lastT) / 1000; lastT = now; if (!(dt > 0)) dt = 0; dt = Math.min(dt, .05);
   const T = now / 1000;
+  // 帧率掉下来就自动少放点粒子
+  FXQ.avg += (dt - FXQ.avg) * .05; FXQ.q = clamp(FXQ.q + (FXQ.avg > 1 / 38 ? -dt * .25 : FXQ.avg < 1 / 52 ? dt * .2 : 0), .35, 1);
+  // 顿帧时世界停住（镜头照样抖）；慢动作慢慢恢复到正常速度
+  let wdt = dt * G.ts; G.ts += (1 - G.ts) * (1 - Math.exp(-dt * 2.2));
+  if (G.stop > 0){ G.stop -= dt; wdt = 0; }
+  G.hurtFx = Math.max(0, G.hurtFx - dt * 1.6); G.flashFx = Math.max(0, G.flashFx - dt * 2);
   try {
     if (G.mode === 'play' && G.pend.length && G.player && !G.player.dead) openChoose(G.pend.shift());
-    else if (G.mode === 'play' || G.mode === 'menu' || G.mode === 'over') updateWorld(dt);
+    else if ((G.mode === 'play' || G.mode === 'menu' || G.mode === 'over') && wdt > 0){ updateWorld(wdt); ambTick(wdt); }
   } catch (e) { if (!frame.err){ frame.err = 1; console.error(e); } }
   if (G.mode === 'choose') animCards(dt, T);
   camUpdate(dt); render(T); updateHUD(dt);
