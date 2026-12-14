@@ -72,10 +72,6 @@
   .crow .btn[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}
   #wear-thumb{background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/12px 12px;border:1px solid var(--line);border-radius:6px;padding:4px;text-align:center;line-height:0}
   #wear-thumb canvas{max-width:100%;max-height:120px}
-  .copy-row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-  .copy-row[hidden],#copy-rep-l[hidden],#copy-layout-l[hidden]{display:none}
-  .copy-row .hint{grid-column:1/-1;margin:0}
-  .copy-row .drop{padding:14px 6px}
   /* 头像替换：修图工具栏 + 工具选项栏（类似 PS） */
   .work{display:flex;flex-direction:column;gap:8px;min-width:0}
   .topbar{grid-column:1/-1;min-width:0;display:flex;flex-direction:column;gap:6px;background:var(--card)}
@@ -236,34 +232,13 @@
         <option value="88x60">驾驶证 / 行驶证（88×60mm）</option>
         <option value="125x88">护照资料页（125×88mm）</option>
       </select></label>
-      <label>排几行<select id="copy-rows"><option value="1">1 行（1 个证件）</option><option value="2">2 行（2 个证件）</option><option value="3">3 行（3 个证件）</option></select></label>
-      <label id="copy-layout-l">正反面位置<select id="copy-layout"><option value="row">正反面同一行</option><option value="col">正反面上下</option></select></label>
+      <label>纸张方向<select id="copy-orient"><option value="portrait">竖版 A4</option><option value="landscape">横版 A4</option></select></label>
       <label>打印大小<select id="copy-scale"><option value="1">实物大小</option><option value="1.5">放大到 1.5 倍</option><option value="2">放大到 2 倍</option></select></label>
       <label>文字加强（0 为原样）<input type="range" id="copy-sharp" min="0" max="100" value="50"></label>
       <label class="row"><input type="checkbox" id="copy-round" checked>圆角（按实物尺寸，约 3mm）</label>
-      <div class="copy-row" data-row="0">
-        <p class="hint">第 1 行</p>
-        <div class="drop" role="button" tabindex="0" data-input="copy-f0" aria-label="第 1 行正面照片">正面照片</div>
-        <input type="file" id="copy-f0" accept="image/*" hidden>
-        <div class="drop" role="button" tabindex="0" data-input="copy-f1" aria-label="第 1 行反面照片，可选">反面（可选）</div>
-        <input type="file" id="copy-f1" accept="image/*" hidden>
-      </div>
-      <div class="copy-row" data-row="1" hidden>
-        <p class="hint">第 2 行</p>
-        <div class="drop" role="button" tabindex="0" data-input="copy-f2" aria-label="第 2 行正面照片">正面照片</div>
-        <input type="file" id="copy-f2" accept="image/*" hidden>
-        <div class="drop" role="button" tabindex="0" data-input="copy-f3" aria-label="第 2 行反面照片，可选">反面（可选）</div>
-        <input type="file" id="copy-f3" accept="image/*" hidden>
-      </div>
-      <div class="copy-row" data-row="2" hidden>
-        <p class="hint">第 3 行</p>
-        <div class="drop" role="button" tabindex="0" data-input="copy-f4" aria-label="第 3 行正面照片">正面照片</div>
-        <input type="file" id="copy-f4" accept="image/*" hidden>
-        <div class="drop" role="button" tabindex="0" data-input="copy-f5" aria-label="第 3 行反面照片，可选">反面（可选）</div>
-        <input type="file" id="copy-f5" accept="image/*" hidden>
-      </div>
-      <label class="row" id="copy-rep-l" hidden><input type="checkbox" id="copy-rep">没传照片的行，重复上一行的证件</label>
-      <p class="hint">上传后自动识别证件四个角并拉正。小字不清楚就调大“文字加强”；识别不准时在下方拖动四个角点。</p>
+      <div class="drop" role="button" tabindex="0" data-input="copy-files">添加证件照片（可多选）</div>
+      <input type="file" id="copy-files" accept="image/*" multiple hidden>
+      <p class="hint">按添加顺序排，每行两张，排满自动换到下一行；正反面依次添加即可。上传后自动识别四个角并拉正，识别不准时在下方拖动角点。小字不清楚就调大“文字加强”。</p>
       <div id="copy-eds" style="display:flex;flex-direction:column;gap:10px"></div>
       <button class="btn" id="copy-dl" disabled>下载 A4（PNG，600dpi）</button>
       <button class="btn ghost" id="copy-print" disabled>打印 A4</button>
@@ -2071,12 +2046,15 @@ renderPresets(); syncWmKind(); syncWmRot();
 
 // ---------- 证件处理：识别四角 → 透视拉正 → 按实际尺寸放到 A4 ----------
 // slots：每行两个，偶数是正面、奇数是反面，最多 3 行
-const cp = { slots: Array(6).fill(null), canvas: document.createElement('canvas'), dpi: 0 };
+const cp = { cards: [], canvas: document.createElement('canvas'), dpi: 0 };
 const mm2px = mm => Math.round(mm / 25.4 * cp.dpi);
+const COPY_MAX = 12;
+const pageMM = () => $('copy-orient').value === 'landscape' ? [297, 210] : [210, 297]; // 纸张宽、高（毫米）
 // 按 600dpi 建 A4 画布；部分手机浏览器画布有面积上限，超出会画不上去，依次降到 400、300
 function sizeA4(c, ctx) {
+  const [pw, ph] = pageMM();
   for (const dpi of cp.dpi ? [cp.dpi] : [600, 400, 300]) {
-    cp.dpi = dpi; c.width = mm2px(210); c.height = mm2px(297); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    cp.dpi = dpi; c.width = mm2px(pw); c.height = mm2px(ph); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
     try { if (ctx.getImageData(c.width - 1, c.height - 1, 1, 1).data[3]) break; } catch {}
   }
   $('copy-dl').textContent = `下载 A4（PNG，${cp.dpi}dpi）`;
@@ -2126,7 +2104,7 @@ const insetQuad = img => { const m = .04; return [[img.width * m, img.height * m
 // 长边对应证件宽度：竖着拍的自动转向
 function orient(q) { const L = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]); return L(q[0], q[1]) + L(q[2], q[3]) >= L(q[1], q[2]) + L(q[3], q[0]) ? q : [q[3], q[0], q[1], q[2]]; }
 // [宽, 高, 实际倍数]；放大后超出 A4 可打印范围（四边各留 10mm）就缩到刚好放下
-function copySize() { const [w, h] = $('copy-type').value.split('x').map(Number), k = Math.min(+$('copy-scale').value, 190 / w, 277 / h); return [mm2px(w * k), mm2px(h * k), k]; }
+function copySize() { const [w, h] = $('copy-type').value.split('x').map(Number), [pw, ph] = pageMM(), k = Math.min(+$('copy-scale').value, (pw - 20) / w, (ph - 20) / h); return [mm2px(w * k), mm2px(h * k), k]; }
 // 文字加强：只改明暗、不改色相。比周围暗的笔画压得更暗，亮的一侧只提一点，避免白边；细微差别当噪点忽略
 function boostText(src, amount) {
   const W = src.width, H = src.height, id = src.getContext('2d').getImageData(0, 0, W, H), d = id.data, N = W * H, L = new Float32Array(N);
@@ -2141,20 +2119,25 @@ function boostText(src, amount) {
   for (let i = 0, j = 0; i < N; i++, j += 4) { let v = (core(L[i] - fine[i]) * 1.6 + core(L[i] - wide[i]) * 1.2) * amount; if (v > 0) v *= .3; d[j] += v; d[j + 1] += v; d[j + 2] += v; }
   const o = document.createElement('canvas'); o.width = W; o.height = H; o.getContext('2d').putImageData(id, 0, 0); return o;
 }
-cp.slots.forEach((_, i) => bindDrop(document.querySelector(`[data-input=copy-f${i}]`), async files => {
-  $('copy-err').textContent = ''; if (!files[0]) return;
-  try {
-    const r = await loadImg(files[0]); URL.revokeObjectURL(r.url); const img = r.img;
-    if (img.width * img.height > MAX_PX) throw new Error('图片过大');
-    let quad = null;
-    const off = busyOn($('copy-stage'), $('copy-status'), '识别证件中…');
-    try { quad = quadFromMask(await removeBg(img, $('copy-status'))); } catch (e) { $('copy-status').textContent = '自动识别不可用（' + e.message + '），请手动拖动四个角'; }
-    off();
-    if (!quad) { quad = insetQuad(img); if (!$('copy-status').textContent.includes('手动')) $('copy-status').textContent = '没识别到证件边缘，请手动拖动四个角'; }
-    else $('copy-status').textContent = '已识别四个角，可拖动微调';
-    cp.slots[i] = { img, quad: orient(quad) }; buildEditor(i); renderCopy();
-  } catch (e) { $('copy-err').textContent = e.message; }
-}));
+// 可一次选多张，按顺序识别后接在已有照片后面
+bindDrop(document.querySelector('[data-input=copy-files]'), async files => {
+  $('copy-err').textContent = ''; files = files.filter(f => f.type.startsWith('image/'));
+  const room = COPY_MAX - cp.cards.length;
+  if (files.length > room) { $('copy-err').textContent = `最多 ${COPY_MAX} 张，${room ? `只添加了前 ${room} 张` : '请先移除一些'}`; files = files.slice(0, Math.max(0, room)); }
+  for (const [n, file] of files.entries()) {
+    try {
+      const r = await loadImg(file); URL.revokeObjectURL(r.url); const img = r.img;
+      if (img.width * img.height > MAX_PX) throw new Error(`${file.name}：图片过大`);
+      let quad = null;
+      const off = busyOn($('copy-stage'), $('copy-status'), files.length > 1 ? `识别证件中（${n + 1}/${files.length}）…` : '识别证件中…');
+      try { quad = quadFromMask(await removeBg(img, $('copy-status'))); } catch (e) { $('copy-status').textContent = '自动识别不可用（' + e.message + '），请手动拖动四个角'; }
+      off();
+      if (!quad) { quad = insetQuad(img); if (!$('copy-status').textContent.includes('手动')) $('copy-status').textContent = '没识别到证件边缘，请手动拖动四个角'; }
+      else $('copy-status').textContent = '已识别四个角，可拖动微调';
+      const card = { img, quad: orient(quad) }; cp.cards.push(card); buildEditor(card); renderCopy();
+    } catch (e) { $('copy-err').textContent = e.message; }
+  }
+});
 // 拉正并加强后的单张证件；结果留着，调整一张时不用重算其他几张
 function cardImage(s, W, H) {
   const key = [s.quad, W, H].join(), sharp = +$('copy-sharp').value;
@@ -2162,26 +2145,24 @@ function cardImage(s, W, H) {
   if (s.sharp !== sharp) { s.out = sharp ? boostText(s.raw, sharp / 50) : s.raw; s.sharp = sharp; }
   return s.out;
 }
-function buildEditor(i) {
-  const s = cp.slots[i], box = $('copy-eds');
-  let wrapEl = box.querySelector(`[data-slot="${i}"]`);
-  if (!wrapEl) { wrapEl = document.createElement('div'); wrapEl.dataset.slot = i; box.append(wrapEl); [...box.children].sort((a, b) => a.dataset.slot - b.dataset.slot).forEach(n => box.append(n)); }
-  const label = `第 ${(i >> 1) + 1} 行${i % 2 ? '反面' : '正面'}`;
-  wrapEl.innerHTML = `<p class="hint">${label}：拖动角点调整</p>`;
+const cardLabel = s => `第 ${cp.cards.indexOf(s) + 1} 张`;
+function buildEditor(s) {
+  const wrapEl = s.el = document.createElement('div'); $('copy-eds').append(wrapEl);
+  wrapEl.innerHTML = '<p class="hint"></p>';
   const c = document.createElement('canvas'); c.width = s.img.width; c.height = s.img.height;
   c.style.cssText = 'width:100%;height:auto;touch-action:none;cursor:crosshair;border:1px solid var(--line);border-radius:6px';
-  c.setAttribute('aria-label', `${label}四角调整`);
-  const row = document.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:6px';
-  row.innerHTML = '<button class="btn ghost" type="button">旋转 90°</button><button class="btn ghost" type="button">使用整张图</button><button class="btn ghost" type="button">移除</button><button class="btn" type="button">下载这张</button>';
-  const [rot, full, del, dl] = row.querySelectorAll('button');
+    const row = document.createElement('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:6px';
+  row.innerHTML = '<button class="btn ghost" type="button">旋转 90°</button><button class="btn ghost" type="button">使用整张图</button><button class="btn ghost" type="button">往前排</button><button class="btn ghost" type="button">移除</button><button class="btn" type="button">下载这张</button>';
+  const [rot, full, up, del, dl] = row.querySelectorAll('button');
   rot.onclick = () => { s.quad = [s.quad[3], s.quad[0], s.quad[1], s.quad[2]]; draw(); renderCopy(); };
   full.onclick = () => { s.quad = orient([[0, 0], [s.img.width, 0], [s.img.width, s.img.height], [0, s.img.height]]); draw(); renderCopy(); };
-  del.onclick = () => { cp.slots[i] = null; wrapEl.remove(); renderCopy(); };
+  up.onclick = () => { const i = cp.cards.indexOf(s); if (i < 1) return; cp.cards.splice(i, 1); cp.cards.splice(i - 1, 0, s); wrapEl.previousElementSibling.before(wrapEl); renderCopy(); };
+  del.onclick = () => { cp.cards.splice(cp.cards.indexOf(s), 1); wrapEl.remove(); renderCopy(); };
   // 单张：拉正、文字加强、圆角和打印大小都跟 A4 上一致，圆角外为白色
   dl.onclick = () => {
     const [W, H, k] = copySize(), o = document.createElement('canvas'), x = o.getContext('2d'); o.width = W; o.height = H;
     x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.beginPath(); x.roundRect(0, 0, W, H, $('copy-round').checked ? mm2px(3.18 * k) : 0); x.clip();
-    x.drawImage(cardImage(s, W, H), 0, 0); download(o, `证件-${label.replace(/ /g, '')}.png`, cp.dpi);
+    x.drawImage(cardImage(s, W, H), 0, 0); download(o, `证件-${cardLabel(s).replace(/ /g, '')}.png`, cp.dpi);
   };
   wrapEl.append(c, row);
   function draw() {
@@ -2197,29 +2178,24 @@ function buildEditor(i) {
   requestAnimationFrame(draw);
 }
 function renderCopy() {
-  const n = +$('copy-rows').value, note = $('copy-note'); note.textContent = '';
-  document.querySelectorAll('.copy-row').forEach(el => el.hidden = +el.dataset.row >= n);
-  [...$('copy-eds').children].forEach(el => el.hidden = +el.dataset.slot >= n * 2);
-  $('copy-rep-l').hidden = n < 2; $('copy-layout-l').hidden = n > 1;
-  const groups = []; // 每行 [正面, 反面]
-  for (let i = 0; i < n; i++) { const g = cp.slots.slice(i * 2, i * 2 + 2); groups.push(i && $('copy-rep').checked && !g[0] && !g[1] ? groups[i - 1] : g); }
-  const cards = groups.flat().filter(Boolean); $('copy-dl').disabled = $('copy-print').disabled = !cards.length;
-  if (!cards.length) { $('copy-stage').innerHTML = '<span class="empty">A4 预览</span>'; return; }
+  const note = $('copy-note'), all = cp.cards; note.textContent = '';
+  all.forEach((s, i) => { const label = cardLabel(s), [p, cv] = s.el.children, [, , up] = s.el.querySelectorAll('button');
+    p.textContent = `${label}：拖动角点调整`; cv.setAttribute('aria-label', `${label}四角调整`); up.disabled = !i; });
+  $('copy-dl').disabled = $('copy-print').disabled = !all.length;
+  if (!all.length) { $('copy-stage').innerHTML = '<span class="empty">A4 预览</span>'; return; }
   const c = cp.canvas, ctx = c.getContext('2d'); sizeA4(c, ctx);
   const [W, H, k] = copySize(), A4W = c.width, A4H = c.height, lw = mm2px(.17), notes = [];
-  if (k < +$('copy-scale').value) notes.push(`该证件最多放大到 ${Math.floor(k * 100) / 100} 倍，再大就超出 A4 了`);
-  // 排版：同一行放得下就并排（间距 10mm），放不下（护照页、放大后）自动改为每行一张
-  const gap = mm2px(10), margin = mm2px(10), minGap = mm2px(5), fitsRow = 2 * W + gap <= A4W - 2 * margin;
-  const mid = (A4W - W) / 2, left = (A4W - 2 * W - gap) / 2, right = (A4W + gap) / 2;
-  const both = groups.some(g => g[0] && g[1]), wantRow = both && (n > 1 || $('copy-layout').value === 'row'), pair = wantRow && fitsRow;
-  if (wantRow && !fitsRow) notes.push('一行放不下正反面两张，已改为每行一张');
-  let lines = pair || !both ? groups : cards.map(s => [s]);
-  const cap = Math.min(3, Math.floor((A4H - 2 * margin + minGap) / (H + minGap))), lost = lines.slice(cap).flat().filter(Boolean).length;
-  lines = lines.slice(0, cap); if (lost) notes.push(`这个大小一页最多 ${cap} 行，有 ${lost} 张没有放进来`);
-  const m = lines.length; // 每行的中心高度；放大后挤不下就改为紧凑居中
-  let ys = (n > 1 ? lines.map((_, i) => (i + .5) / m) : m > 1 ? [.27, .62] : [pair ? .22 : .3]).map(v => Math.min(A4H - margin - H / 2, Math.max(margin + H / 2, A4H * v)));
-  if (m > 1 && ys[1] - ys[0] < H + minGap) { const g = Math.min(gap, (A4H - 2 * margin - m * H) / (m - 1)); ys = ys.map((_, i) => A4H / 2 + (i - (m - 1) / 2) * (H + g)); }
-  const put = []; lines.forEach((g, i) => g.forEach((s, j) => { if (s) put.push([s, pair ? (j ? right : left) : mid, ys[i]]); }));
+  if (k < +$('copy-scale').value) notes.push(`该证件最多放大到 ${Math.floor(k * 100) / 100} 倍，再大就超出纸张了`);
+  // 排版：按顺序每行两张（间距 10mm），排满换行；一行放不下两张（护照页竖版、放大后）就每行一张
+  const gap = mm2px(10), margin = mm2px(10), minGap = mm2px(5), cols = 2 * W + gap <= A4W - 2 * margin ? 2 : 1;
+  const cap = cols * Math.floor((A4H - 2 * margin + minGap) / (H + minGap)), cards = all.slice(0, cap);
+  if (cols === 1 && all.length > 1) notes.push('这个大小一行放不下两张，已改为每行一张' + ($('copy-orient').value === 'portrait' && 2 * W + gap <= A4H - 2 * margin && H <= A4W - 2 * margin ? '，换成横版 A4 可以并排' : ''));
+  if (all.length > cap) notes.push(`一页最多 ${cap} 张，第 ${cap + 1} 张起没有放进来`);
+  // 行距尽量 10mm，挤不下就收紧；整块放在页面上部三分之一附近，太高就往下放
+  const m = Math.ceil(cards.length / cols), g = m > 1 ? Math.min(gap, (A4H - 2 * margin - m * H) / (m - 1)) : 0, block = m * H + (m - 1) * g;
+  const top = Math.min(A4H - margin - block, Math.max(margin, A4H * .3 - block / 2));
+  const put = cards.map((s, i) => { const row = Math.floor(i / cols), alone = cols === 1 || i === cards.length - 1 && i % 2 === 0;
+    return [s, alone ? (A4W - W) / 2 : i % 2 ? (A4W + gap) / 2 : (A4W - 2 * W - gap) / 2, top + row * (H + g) + H / 2]; });
   const r = $('copy-round').checked ? mm2px(3.18 * k) : 0; // ID-1 卡标准圆角 3.18mm
   let low = Infinity;
   put.forEach(([s, px, cy]) => { const x = Math.round(px), y = Math.round(cy - H / 2);
@@ -2236,14 +2212,15 @@ function renderCopy() {
   px.imageSmoothingQuality = 'high'; px.drawImage(from, 0, 0, pv.width, pv.height);
   pv.style.cssText = `width:${pv.width / dpr}px;box-shadow:0 1px 6px rgba(0,0,0,.15)`; show($('copy-stage'), pv);
 }
-['copy-type','copy-rows','copy-rep','copy-layout','copy-scale','copy-round'].forEach(id => $(id).addEventListener('input', renderCopy));
+['copy-type','copy-orient','copy-scale','copy-round'].forEach(id => $(id).addEventListener('input', renderCopy));
 $('copy-sharp').addEventListener('change', renderCopy);
 $('copy-dl').onclick = () => download(cp.canvas, 'id-copy-A4.png', cp.dpi);
 $('copy-print').onclick = () => {
   const w = open('', '_blank');
   if (!w) { $('copy-err').textContent = '浏览器拦截了打印窗口，请允许弹窗或先下载再打印'; return; }
+  const land = $('copy-orient').value === 'landscape';
   cp.canvas.toBlob(b => {
-    w.document.write(`<!doctype html><title>证件处理 A4</title><style>@page{size:A4;margin:0}html,body{margin:0}img{width:210mm;height:297mm;display:block}</style><img src="${URL.createObjectURL(b)}" onload="setTimeout(()=>print(),100)">`);
+    w.document.write(`<!doctype html><title>证件处理 A4</title><style>@page{size:A4 ${land ? 'landscape' : 'portrait'};margin:0}html,body{margin:0}img{width:${land ? '297mm;height:210mm' : '210mm;height:297mm'};display:block}</style><img src="${URL.createObjectURL(b)}" onload="setTimeout(()=>print(),100)">`);
     w.document.close();
   }, 'image/png');
 };
