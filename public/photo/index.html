@@ -236,15 +236,14 @@
       <label>纸张方向<select id="copy-orient"><option value="portrait">竖版 A4</option><option value="landscape">横版 A4</option></select></label>
       <label>A4 背景<select id="copy-bg">
         <option value="white">白色</option>
+        <option value="p:wood-grey">浅灰木纹</option>
+        <option value="p:marble-grey">灰色大理石</option>
+        <option value="p:stone-white">浅灰白石材</option>
+        <option value="p:breccia-beige">米黄碎石大理石</option>
+        <option value="color">纯色…</option>
         <option value="photo">照片里的背景（取第 1 张证件周围）</option>
         <option value="upload">上传一张背景图（整张铺满）…</option>
         <option value="sample">用一小块纹理截图拼满…</option>
-        <option value="wood">浅色木纹桌面</option>
-        <option value="walnut">深色木纹桌面</option>
-        <option value="greywood">淡灰色木纹桌面</option>
-        <option value="marble">白色大理石桌面</option>
-        <option value="linen">亚麻桌布</option>
-        <option value="color">纯色…</option>
       </select></label>
       <div class="crow" id="copy-bg-c-row" hidden><span>背景颜色</span><input type="color" id="copy-bg-color" value="#e6ebf2" aria-label="A4 背景颜色"></div>
       <div class="crow" id="copy-bg-f-row" hidden><span id="copy-bg-fname">还没选图片</span><button type="button" class="btn ghost" id="copy-bg-pick">选择图片</button></div>
@@ -2233,64 +2232,17 @@ function renderCopy() {
 // ---------- A4 背景：白色 / 照片里的背景 / 上传的图 / 桌面样式 / 纯色 ----------
 // 桌面纹理按毫米生成（与 dpi 无关），100dpi 算一张整页再放大，木纹、大理石都是平滑的，放大看不出；亚麻布线细，按实际 dpi 做小块平铺
 const bgTex = {}, bgUp = { img: null };
-const bgHash = (x, y, s) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1442695041) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
-function bgNoise(x, y, s) {
-  const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
-  const a = bgHash(xi, yi, s), b = bgHash(xi + 1, yi, s), c = bgHash(xi, yi + 1, s), d = bgHash(xi + 1, yi + 1, s);
-  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
-}
-const bgFbm = (x, y, s, n) => { let t = 0, a = .5, f = 1, w = 0; for (let i = 0; i < n; i++, a /= 2, f *= 2) { t += a * bgNoise(x * f, y * f, s + i); w += a; } return t / w; };
-function bgTexture(style, pw, ph) {
-  const key = style + pw + 'x' + ph; if (bgTex[key]) return bgTex[key];
-  const dpi = 150, w = Math.round(pw / 25.4 * dpi), h = Math.round(ph / 25.4 * dpi), mm = 25.4 / dpi;
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), id = x.createImageData(w, h), d = id.data;
-  const wood = style === 'wood' || style === 'walnut' || style === 'greywood';
-  // 整块实木桌面，没有拼缝：直纹，木纹顺着纸的长边平行走，中间没有山形纹
-  // 每圈年轮里浅色早材慢慢过渡到深色晚材，再突然回到浅色，所以纹线一侧清晰、一侧柔和
-  // 真木头不规整：年轮宽窄不一、有的深有的浅，纹线粗细也不同；表面有顺纹的细导管和零星棕眼；整体有大片色差和一点拍照时的光照明暗
-  const [early, late] = { walnut: [[124, 85, 58], [60, 38, 26]], greywood: [[218, 215, 209], [160, 155, 148]] }[style] || [[218, 183, 140], [158, 110, 66]]; // 淡灰：略带暖调的灰，不发蓝
-  const gap = style === 'walnut' ? 3.2 : 4;
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const X = i * mm, Y = j * mm, o = (j * w + i) * 4; let r, g, b;
-    if (wood) {
-      const u = ph >= pw ? Y : X, vv = ph >= pw ? X : Y; // u：顺纹方向，v：横纹方向
-      // 纹理基本顺直：缓慢的大弯 + 轻微扭动 + 一点点抖动
-      const v = vv + (bgFbm(u / 220, vv / 120, 11, 2) - .5) * 16 + (bgFbm(u / 70, vv / 40, 12, 2) - .5) * 3.5 + (bgFbm(u / 20, vv / 12, 14, 2) - .5) * 1.2;
-      let R = v + (bgFbm(u / 60, v / 18, 13, 2) - .5) * 2; // 直纹：年轮是顺着长边的平行线，没有山形纹
-      R += (bgFbm(R / 12, u / 400, 15, 3) - .5) * gap * 2.4; // 年轮宽窄不一
-      const ph1 = R / gap, k = Math.floor(ph1), f = ph1 - k;
-      const hk = bgHash(k, 3, 16), strength = .22 + .78 * hk * hk, band = .12 + .22 * bgHash(k, 5, 18); // 这一圈多深、晚材多宽：多数浅，偶尔深
-      const late1 = f > 1 - band ? Math.pow((f - (1 - band)) / band, .8) : 0;
-      const ring = (late1 * .75 + f * .12) * strength;
-      const fiber = (bgNoise(u / 30, v / .3, 19) - .5) * .14 + (bgNoise(u / 10, v / .14, 23) - .5) * .08; // 顺纹的细导管
-      const pore = Math.max(0, bgNoise(u / 1.6, v / .16, 27) - .8) * 1.1; // 零星的短棕眼
-      const tone = (bgFbm(u / 260, v / 80, 29, 3) - .5) * .42 + (bgFbm(u / 400, v / 7, 33, 2) - .5) * .16; // 大片色差 + 顺纹的深浅色带
-      const t = Math.min(1, Math.max(0, .1 + ring * .62 + fiber + pore + tone));
-      const nx = i / w - .5, ny = j / h - .5, light = 1.04 - (nx * nx + ny * ny) * .22 - (nx + ny) * .04; // 中间亮、四周略暗，像台灯下拍的
-      const grain = 1 + (bgHash(i, j, 31) - .5) * .03; // 一点点照片颗粒
-      r = (early[0] + (late[0] - early[0]) * t) * light * grain; g = (early[1] + (late[1] - early[1]) * t) * light * grain; b = (early[2] + (late[2] - early[2]) * t) * light * grain;
-    } else { // 大理石：白底，几条弯曲的灰色纹路 + 淡淡的云状明暗
-      const t = bgFbm(X / 45, Y / 45, 31, 5), cloud = bgFbm(X / 90, Y / 90, 41, 3);
-      const v1 = Math.pow(1 - Math.abs(Math.sin((X * .55 + Y * .35) / 14 + t * 9)), 14);
-      const v2 = Math.pow(1 - Math.abs(Math.sin((X * .2 - Y * .5) / 9 + t * 12 + 2)), 30) * .5;
-      const dark = Math.min(1, v1 * .55 + v2) , base = 246 - cloud * 14;
-      r = base - dark * 95; g = base - dark * 93; b = base + 2 - dark * 88;
-    }
-    d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = 255;
-  }
-  x.putImageData(id, 0, 0); return bgTex[key] = c;
-}
-function linenTile() {
-  const key = 'linen' + cp.dpi; if (bgTex[key]) return bgTex[key];
-  const t = Math.max(2, mm2px(.32)), n = 160, S = t * n; // 一根线约 0.32mm；小块边长是线宽整数倍，平铺没有接缝
-  const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), id = x.createImageData(S, S), d = id.data;
-  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
-    const r = j / t | 0, q = i / t | 0, fy = j % t / t, fx = i % t / t, over = (r + q) & 1, o = (j * S + i) * 4;
-    const along = over ? (bgHash(0, r, 1) - .5) * 26 + Math.sin(fy * Math.PI) * 8 : (bgHash(q, 0, 2) - .5) * 26 + Math.sin(fx * Math.PI) * 8;
-    const v = along + (bgHash(i, j, 3) - .5) * 10;
-    d[o] = 222 + v; d[o + 1] = 213 + v; d[o + 2] = 194 + v; d[o + 3] = 255;
-  }
-  x.putImageData(id, 0, 0); return bgTex[key] = c;
+// 内置背景：实拍的桌面、石材照片，放在 bg/ 下，用到时才下载，直接铺满整页（横版 A4 时转 90°，少裁一些）。
+// 灰色大理石原图只有约 300×400 像素，打印出来会偏柔和
+const BG_PRESETS = {
+  'wood-grey': { src: 'bg/wood-grey.webp' }, 'stone-white': { src: 'bg/stone-white.webp' }, 'breccia-beige': { src: 'bg/breccia-beige.webp' },
+  'marble-grey': { src: 'bg/marble-grey.jpg' },
+};
+function presetImg(name) {
+  const p = BG_PRESETS[name]; if (p.img) return p.img.complete && p.img.naturalWidth ? p.img : null;
+  p.img = new Image(); p.img.onload = () => { if ($('copy-bg').value === 'p:' + name) renderCopy(); };
+  p.img.onerror = () => { p.failed = true; if ($('copy-bg').value === 'p:' + name) renderCopy(); };
+  p.img.src = p.src; return null;
 }
 // 照片里的背景：取第 1 张照片里证件四周最大的一条空白区域，按实际尺寸镜像铺满（镜像拼接没有接缝）
 function photoBgTile(s) {
@@ -2304,17 +2256,21 @@ function photoBgTile(s) {
 // 再沿着两块差别最小的一条曲线切开接上，所以纹线能自然接上、看不出方块，也不是镜像重复。
 // 截图按约 0.25mm/像素当实物大小，可用“纹理大小”调
 const bgSample = { img: null, id: 0 };
+// im：纹理图；id：缓存用的名字；mmPx：图上一个像素当实物多少毫米
 function flattenLight(S, w, h, r) {
   const n = w * h, L = new Float32Array(n), t = new Float32Array(n), m = new Float32Array(n); let avg = 0;
   for (let i = 0; i < n; i++) { L[i] = S[i * 4] * .3 + S[i * 4 + 1] * .59 + S[i * 4 + 2] * .11; avg += L[i]; } avg /= n;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let z = 0, c = 0; for (let k = Math.max(0, x - r); k <= Math.min(w - 1, x + r); k++) { z += L[y * w + k]; c++; } t[y * w + x] = z / c; }
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let z = 0, c = 0; for (let k = Math.max(0, y - r); k <= Math.min(h - 1, y + r); k++) { z += t[k * w + x]; c++; } m[y * w + x] = z / c; }
+  // 横、竖各做一次滑动窗口平均（加一个出一个），半径再大也一样快
+  for (let y = 0; y < h; y++) { const o = y * w; let z = 0, c = 0; for (let k = 0; k <= Math.min(w - 1, r); k++) { z += L[o + k]; c++; }
+    for (let x = 0; x < w; x++) { t[o + x] = z / c; const add = x + r + 1, del = x - r; if (add < w) { z += L[o + add]; c++; } if (del >= 0) { z -= L[o + del]; c--; } } }
+  for (let x = 0; x < w; x++) { let z = 0, c = 0; for (let k = 0; k <= Math.min(h - 1, r); k++) { z += t[k * w + x]; c++; }
+    for (let y = 0; y < h; y++) { m[y * w + x] = z / c; const add = y + r + 1, del = y - r; if (add < h) { z += t[add * w + x]; c++; } if (del >= 0) { z -= t[del * w + x]; c--; } } }
   for (let i = 0; i < n; i++) { const f = Math.min(1.25, Math.max(.8, avg / Math.max(1, m[i]))); S[i * 4] *= f; S[i * 4 + 1] *= f; S[i * 4 + 2] *= f; }
 }
-function sampleFill(pw, ph) {
-  const im = bgSample.img, scale = +$('copy-bg-scale').value / 100, key = 'sample' + bgSample.id + '|' + scale + '|' + pw + 'x' + ph;
+function quiltFill(im, id, mmPx, pw, ph) {
+  const key = 'quilt' + id + '|' + mmPx + '|' + pw + 'x' + ph;
   if (bgTex[key]) return bgTex[key];
-  const mmPx = .25 * scale, W0 = pw / mmPx, H0 = ph / mmPx, f = Math.min(1, 2400 / Math.max(W0, H0)); // 输出太大就把截图和输出一起缩小，纹理比例不变
+  const W0 = pw / mmPx, H0 = ph / mmPx, f = Math.min(1, 2400 / Math.max(W0, H0)); // 输出太大就把截图和输出一起缩小，纹理比例不变
   const sw = Math.max(8, Math.round(im.width * f)), sh = Math.max(8, Math.round(im.height * f)), W = Math.round(W0 * f), H = Math.round(H0 * f);
   const sc = document.createElement('canvas'); sc.width = sw; sc.height = sh; const scx = sc.getContext('2d'); scx.imageSmoothingQuality = 'high'; scx.drawImage(im, 0, 0, sw, sh);
   const S = scx.getImageData(0, 0, sw, sh).data;
@@ -2322,7 +2278,7 @@ function sampleFill(pw, ph) {
   flattenLight(S, sw, sh, Math.max(B, Math.round(Math.min(sw, sh) * .5))); // 截图里一边亮一边暗的话，拼出来会一块亮一块暗：先把大范围的明暗拉平
   const nx = Math.max(1, Math.ceil((W - O) / step)), ny = Math.max(1, Math.ceil((H - O) / step)), OW = nx * step + O, OH = ny * step + O;
   const out = new Uint8ClampedArray(OW * OH * 4);
-  let seed = bgSample.id * 9301 + 49297; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let seed = Math.abs([...String(id)].reduce((a, ch) => a * 31 + ch.charCodeAt(0) | 0, 7)) % 2147483646 + 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const e = new Float32Array(B * O), cost = new Float32Array(B * O), cutX = new Int16Array(B), cutY = new Int16Array(B);
   const px = (sx, sy, X, Y) => { const a = ((sy) * sw + sx) * 4, b = (Y * OW + X) * 4, r = S[a] - out[b], g = S[a + 1] - out[b + 1], bl = S[a + 2] - out[b + 2]; return r * r + g * g + bl * bl; };
   // 沿重叠带找一条代价最小的切线（动态规划）；along 是切线走向的长度，across 是重叠带宽度
@@ -2367,15 +2323,20 @@ function drawCopyBg(ctx, A4W, A4H) {
   let note = '';
   try {
     if (style === 'color') { ctx.fillStyle = $('copy-bg-color').value; ctx.fillRect(0, 0, A4W, A4H); }
-    else if (style === 'wood' || style === 'walnut' || style === 'greywood' || style === 'marble') ctx.drawImage(bgTexture(style, pw, ph), 0, 0, A4W, A4H);
-    else if (style === 'linen') { ctx.fillStyle = ctx.createPattern(linenTile(), 'repeat'); ctx.fillRect(0, 0, A4W, A4H); }
+    else if (style.startsWith('p:')) {
+      const name = style.slice(2), p = BG_PRESETS[name], im = presetImg(name);
+      if (!im) return p.failed ? '背景图片加载失败，先用白色' : '背景图片加载中…';
+      const turn = (A4W > A4H) !== (im.width > im.height), iw = turn ? im.height : im.width, ih = turn ? im.width : im.height; // 方向不一致就转 90°，少裁一些
+      const k = Math.max(A4W / iw, A4H / ih); ctx.translate(A4W / 2, A4H / 2); if (turn) ctx.rotate(Math.PI / 2);
+      ctx.drawImage(im, -im.width * k / 2, -im.height * k / 2, im.width * k, im.height * k);
+    }
     else if (style === 'upload') {
       const im = bgUp.img; if (!im) return '还没选背景图片，先用白色';
       const k = Math.max(A4W / im.width, A4H / im.height), w = im.width * k, h = im.height * k; // 铺满整页，多出的部分居中裁掉
       ctx.drawImage(im, (A4W - w) / 2, (A4H - h) / 2, w, h);
     } else if (style === 'sample') {
       if (!bgSample.img) return '还没选纹理截图，先用白色';
-      ctx.drawImage(sampleFill(pw, ph), 0, 0, A4W, A4H);
+      ctx.drawImage(quiltFill(bgSample.img, 'u' + bgSample.id, .25 * +$('copy-bg-scale').value / 100, pw, ph), 0, 0, A4W, A4H);
       if (Math.min(bgSample.img.width, bgSample.img.height) < 40) note = '纹理截图太小，拼出来会有明显重复：截大一点（短边至少 100 像素）效果更好';
     } else if (style === 'photo') {
       const s = cp.cards[0], strip = photoBgTile(s);
