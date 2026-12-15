@@ -66,6 +66,7 @@
   #wear .btn{padding:4px 9px;font-size:13px}
   .crow{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
   .crow span{margin-right:auto}
+  .crow[hidden]{display:none}
   .crow select{padding:3px 4px;font-size:13px;width:auto}
   .crow input[type=color]{width:36px;height:28px;flex:none}
   .crow .btn{padding:4px 9px;font-size:13px;flex:none}
@@ -233,12 +234,27 @@
         <option value="125x88">护照资料页（125×88mm）</option>
       </select></label>
       <label>纸张方向<select id="copy-orient"><option value="portrait">竖版 A4</option><option value="landscape">横版 A4</option></select></label>
+      <label>A4 背景<select id="copy-bg">
+        <option value="white">白色</option>
+        <option value="p:wood-grey">浅灰木纹</option>
+        <option value="p:marble-grey">灰色大理石</option>
+        <option value="p:stone-white">浅灰白石材</option>
+        <option value="p:breccia-beige">米黄碎石大理石</option>
+        <option value="color">纯色…</option>
+        <option value="photo">照片里的背景（取第 1 张证件周围）</option>
+        <option value="upload">上传一张背景图（整张铺满）…</option>
+        <option value="sample">用一小块纹理截图拼满…</option>
+      </select></label>
+      <div class="crow" id="copy-bg-c-row" hidden><span>背景颜色</span><input type="color" id="copy-bg-color" value="#e6ebf2" aria-label="A4 背景颜色"></div>
+      <div class="crow" id="copy-bg-f-row" hidden><span id="copy-bg-fname">还没选图片</span><button type="button" class="btn ghost" id="copy-bg-pick">选择图片</button></div>
+      <div class="crow" id="copy-bg-s-row" hidden><span>纹理大小</span><input type="range" id="copy-bg-scale" min="30" max="300" value="100" aria-label="纹理大小"></div>
+      <input type="file" id="copy-bg-file" accept="image/*" hidden>
       <label>打印大小<select id="copy-scale"><option value="1">实物大小</option><option value="1.5">放大到 1.5 倍</option><option value="2">放大到 2 倍</option></select></label>
       <label>文字加强（0 为原样）<input type="range" id="copy-sharp" min="0" max="100" value="50"></label>
       <label class="row"><input type="checkbox" id="copy-round" checked>圆角（按实物尺寸，约 3mm）</label>
       <div class="drop" role="button" tabindex="0" data-input="copy-files">添加证件照片（可多选）</div>
       <input type="file" id="copy-files" accept="image/*" multiple hidden>
-      <p class="hint">按添加顺序排，每行两张，排满自动换到下一行；正反面依次添加即可。上传后自动识别四个角并拉正，识别不准时在下方拖动角点。小字不清楚就调大“文字加强”。</p>
+      <p class="hint">按添加顺序排，每行两张，排满自动换到下一行；正反面依次添加即可。上传后自动识别四个角并拉正，识别不准时在下方拖动角点。小字不清楚就调大“文字加强”。换了 A4 背景后，多数打印机四边仍会留 3–5mm 白边，这是打印机的限制。</p>
       <div id="copy-eds" style="display:flex;flex-direction:column;gap:10px"></div>
       <button class="btn" id="copy-dl" disabled>下载 A4（PNG，600dpi）</button>
       <button class="btn ghost" id="copy-print" disabled>打印 A4</button>
@@ -2185,6 +2201,7 @@ function renderCopy() {
   if (!all.length) { $('copy-stage').innerHTML = '<span class="empty">A4 预览</span>'; return; }
   const c = cp.canvas, ctx = c.getContext('2d'); sizeA4(c, ctx);
   const [W, H, k] = copySize(), A4W = c.width, A4H = c.height, lw = mm2px(.17), notes = [];
+  const bgNote = drawCopyBg(ctx, A4W, A4H); if (bgNote) notes.push(bgNote);
   if (k < +$('copy-scale').value) notes.push(`该证件最多放大到 ${Math.floor(k * 100) / 100} 倍，再大就超出纸张了`);
   // 排版：按顺序每行两张（间距 10mm），排满换行；一行放不下两张（护照页竖版、放大后）就每行一张
   const gap = mm2px(10), margin = mm2px(10), minGap = mm2px(5), cols = 2 * W + gap <= A4W - 2 * margin ? 2 : 1;
@@ -2212,6 +2229,154 @@ function renderCopy() {
   px.imageSmoothingQuality = 'high'; px.drawImage(from, 0, 0, pv.width, pv.height);
   pv.style.cssText = `width:${pv.width / dpr}px;box-shadow:0 1px 6px rgba(0,0,0,.15)`; show($('copy-stage'), pv);
 }
+// ---------- A4 背景：白色 / 照片里的背景 / 上传的图 / 桌面样式 / 纯色 ----------
+// 桌面纹理按毫米生成（与 dpi 无关），100dpi 算一张整页再放大，木纹、大理石都是平滑的，放大看不出；亚麻布线细，按实际 dpi 做小块平铺
+const bgTex = {}, bgUp = { img: null };
+// 内置背景：实拍的桌面、石材照片，放在 bg/ 下，用到时才下载，直接铺满整页（横版 A4 时转 90°，少裁一些）。
+// 灰色大理石原图只有约 300×400 像素，打印出来会偏柔和
+const BG_PRESETS = {
+  'wood-grey': { src: 'bg/wood-grey.webp' }, 'stone-white': { src: 'bg/stone-white.webp' }, 'breccia-beige': { src: 'bg/breccia-beige.webp' },
+  'marble-grey': { src: 'bg/marble-grey.jpg' },
+};
+function presetImg(name) {
+  const p = BG_PRESETS[name]; if (p.img) return p.img.complete && p.img.naturalWidth ? p.img : null;
+  p.img = new Image(); p.img.onload = () => { if ($('copy-bg').value === 'p:' + name) renderCopy(); };
+  p.img.onerror = () => { p.failed = true; if ($('copy-bg').value === 'p:' + name) renderCopy(); };
+  p.img.src = p.src; return null;
+}
+// 照片里的背景：取第 1 张照片里证件四周最大的一条空白区域，按实际尺寸镜像铺满（镜像拼接没有接缝）
+function photoBgTile(s) {
+  const { img, quad } = s, iw = img.width, ih = img.height, xs = quad.map(p => p[0]), ys = quad.map(p => p[1]), pad = .02 * Math.max(iw, ih);
+  const x0 = Math.max(0, Math.min(...xs) - pad), x1 = Math.min(iw, Math.max(...xs) + pad), y0 = Math.max(0, Math.min(...ys) - pad), y1 = Math.min(ih, Math.max(...ys) + pad);
+  const min = Math.max(24, .06 * Math.min(iw, ih));
+  const strips = [[0, 0, iw, y0], [0, y1, iw, ih - y1], [0, 0, x0, ih], [x1, 0, iw - x1, ih]].map(r => r.map(Math.round)).filter(r => r[2] >= min && r[3] >= min).sort((a, b) => b[2] * b[3] - a[2] * a[3]);
+  return strips[0] || null;
+}
+// 用一小块纹理截图拼满：纹理合成（image quilting）。按网格一块块往上拼，每块都从截图里挑和旁边已拼好部分最吻合的，
+// 再沿着两块差别最小的一条曲线切开接上，所以纹线能自然接上、看不出方块，也不是镜像重复。
+// 截图按约 0.25mm/像素当实物大小，可用“纹理大小”调
+const bgSample = { img: null, id: 0 };
+// im：纹理图；id：缓存用的名字；mmPx：图上一个像素当实物多少毫米
+function flattenLight(S, w, h, r) {
+  const n = w * h, L = new Float32Array(n), t = new Float32Array(n), m = new Float32Array(n); let avg = 0;
+  for (let i = 0; i < n; i++) { L[i] = S[i * 4] * .3 + S[i * 4 + 1] * .59 + S[i * 4 + 2] * .11; avg += L[i]; } avg /= n;
+  // 横、竖各做一次滑动窗口平均（加一个出一个），半径再大也一样快
+  for (let y = 0; y < h; y++) { const o = y * w; let z = 0, c = 0; for (let k = 0; k <= Math.min(w - 1, r); k++) { z += L[o + k]; c++; }
+    for (let x = 0; x < w; x++) { t[o + x] = z / c; const add = x + r + 1, del = x - r; if (add < w) { z += L[o + add]; c++; } if (del >= 0) { z -= L[o + del]; c--; } } }
+  for (let x = 0; x < w; x++) { let z = 0, c = 0; for (let k = 0; k <= Math.min(h - 1, r); k++) { z += t[k * w + x]; c++; }
+    for (let y = 0; y < h; y++) { m[y * w + x] = z / c; const add = y + r + 1, del = y - r; if (add < h) { z += t[add * w + x]; c++; } if (del >= 0) { z -= t[del * w + x]; c--; } } }
+  for (let i = 0; i < n; i++) { const f = Math.min(1.25, Math.max(.8, avg / Math.max(1, m[i]))); S[i * 4] *= f; S[i * 4 + 1] *= f; S[i * 4 + 2] *= f; }
+}
+function quiltFill(im, id, mmPx, pw, ph) {
+  const key = 'quilt' + id + '|' + mmPx + '|' + pw + 'x' + ph;
+  if (bgTex[key]) return bgTex[key];
+  const W0 = pw / mmPx, H0 = ph / mmPx, f = Math.min(1, 2400 / Math.max(W0, H0)); // 输出太大就把截图和输出一起缩小，纹理比例不变
+  const sw = Math.max(8, Math.round(im.width * f)), sh = Math.max(8, Math.round(im.height * f)), W = Math.round(W0 * f), H = Math.round(H0 * f);
+  const sc = document.createElement('canvas'); sc.width = sw; sc.height = sh; const scx = sc.getContext('2d'); scx.imageSmoothingQuality = 'high'; scx.drawImage(im, 0, 0, sw, sh);
+  const S = scx.getImageData(0, 0, sw, sh).data;
+  const B = Math.max(8, Math.min(80, Math.round(Math.min(sw, sh) * .6))), O = Math.max(3, Math.round(B / 4)), step = B - O;
+  flattenLight(S, sw, sh, Math.max(B, Math.round(Math.min(sw, sh) * .5))); // 截图里一边亮一边暗的话，拼出来会一块亮一块暗：先把大范围的明暗拉平
+  const nx = Math.max(1, Math.ceil((W - O) / step)), ny = Math.max(1, Math.ceil((H - O) / step)), OW = nx * step + O, OH = ny * step + O;
+  const out = new Uint8ClampedArray(OW * OH * 4);
+  let seed = Math.abs([...String(id)].reduce((a, ch) => a * 31 + ch.charCodeAt(0) | 0, 7)) % 2147483646 + 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const e = new Float32Array(B * O), cost = new Float32Array(B * O), cutX = new Int16Array(B), cutY = new Int16Array(B);
+  const px = (sx, sy, X, Y) => { const a = ((sy) * sw + sx) * 4, b = (Y * OW + X) * 4, r = S[a] - out[b], g = S[a + 1] - out[b + 1], bl = S[a + 2] - out[b + 2]; return r * r + g * g + bl * bl; };
+  // 沿重叠带找一条代价最小的切线（动态规划）；along 是切线走向的长度，across 是重叠带宽度
+  const minCut = (err, along, across, cut) => {
+    for (let a = 0; a < along; a++) for (let c = 0; c < across; c++) { const i = a * across + c; let m = 0;
+      if (a) { m = cost[i - across]; if (c) m = Math.min(m, cost[i - across - 1]); if (c < across - 1) m = Math.min(m, cost[i - across + 1]); } cost[i] = err[i] + m; }
+    let c = 0; for (let q = 1; q < across; q++) if (cost[(along - 1) * across + q] < cost[(along - 1) * across + c]) c = q;
+    for (let a = along - 1; a >= 0; a--) { cut[a] = c; if (a) { const i = (a - 1) * across; let best = c; for (const q of [c - 1, c + 1]) if (q >= 0 && q < across && cost[i + q] < cost[i + best]) best = q; c = best; } }
+  };
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const X = i * step, Y = j * step; let pick;
+    if (!i && !j) pick = [Math.floor(rnd() * (sw - B + 1)), Math.floor(rnd() * (sh - B + 1))];
+    else { // 随机试一批位置，按重叠处的差别挑（隔一个像素算，够用且快），在最好的几个里随机选一个，避免总用同一块
+      const cand = [];
+      for (let t = 0; t < 150; t++) { const sx = Math.floor(rnd() * (sw - B + 1)), sy = Math.floor(rnd() * (sh - B + 1)); let err = 0;
+        if (i) for (let y = 0; y < B; y += 2) for (let x = 0; x < O; x += 2) err += px(sx + x, sy + y, X + x, Y + y);
+        if (j) for (let y = 0; y < O; y += 2) for (let x = i ? O : 0; x < B; x += 2) err += px(sx + x, sy + y, X + x, Y + y);
+        cand.push([err, sx, sy]); }
+      const min = Math.min(...cand.map(q => q[0])), ok = cand.filter(q => q[0] <= min * 1.1 + 1);
+      pick = ok[Math.floor(rnd() * ok.length)].slice(1);
+    }
+    const [sx, sy] = pick;
+    if (i) { for (let y = 0; y < B; y++) for (let x = 0; x < O; x++) e[y * O + x] = px(sx + x, sy + y, X + x, Y + y); minCut(e, B, O, cutX); }
+    if (j) { for (let x = 0; x < B; x++) for (let y = 0; y < O; y++) e[x * O + y] = px(sx + x, sy + y, X + x, Y + y); minCut(e, B, O, cutY); }
+    // 切线两侧各 2 像素渐变过渡，切口不会是一条硬边
+    for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) {
+      let al = 1; if (i && x < O) al = Math.min(al, (x - cutX[y] + 2) / 4); if (j && y < O) al = Math.min(al, (y - cutY[x] + 2) / 4);
+      if (al <= 0) continue; if (al > 1) al = 1;
+      const a = ((sy + y) * sw + sx + x) * 4, b = ((Y + y) * OW + X + x) * 4;
+      if (al === 1 || !out[b + 3]) { out[b] = S[a]; out[b + 1] = S[a + 1]; out[b + 2] = S[a + 2]; }
+      else { out[b] += (S[a] - out[b]) * al; out[b + 1] += (S[a + 1] - out[b + 1]) * al; out[b + 2] += (S[a + 2] - out[b + 2]) * al; }
+      out[b + 3] = 255;
+    }
+  }
+  const oc = document.createElement('canvas'); oc.width = OW; oc.height = OH; oc.getContext('2d').putImageData(new ImageData(out, OW, OH), 0, 0);
+  const res = document.createElement('canvas'); res.width = W; res.height = H; res.getContext('2d').drawImage(oc, 0, 0);
+  return bgTex[key] = res;
+}
+function drawCopyBg(ctx, A4W, A4H) {
+  const style = $('copy-bg').value, [pw, ph] = pageMM();
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  let note = '';
+  try {
+    if (style === 'color') { ctx.fillStyle = $('copy-bg-color').value; ctx.fillRect(0, 0, A4W, A4H); }
+    else if (style.startsWith('p:')) {
+      const name = style.slice(2), p = BG_PRESETS[name], im = presetImg(name);
+      if (!im) return p.failed ? '背景图片加载失败，先用白色' : '背景图片加载中…';
+      const turn = (A4W > A4H) !== (im.width > im.height), iw = turn ? im.height : im.width, ih = turn ? im.width : im.height; // 方向不一致就转 90°，少裁一些
+      const k = Math.max(A4W / iw, A4H / ih); ctx.translate(A4W / 2, A4H / 2); if (turn) ctx.rotate(Math.PI / 2);
+      ctx.drawImage(im, -im.width * k / 2, -im.height * k / 2, im.width * k, im.height * k);
+    }
+    else if (style === 'upload') {
+      const im = bgUp.img; if (!im) return '还没选背景图片，先用白色';
+      const k = Math.max(A4W / im.width, A4H / im.height), w = im.width * k, h = im.height * k; // 铺满整页，多出的部分居中裁掉
+      ctx.drawImage(im, (A4W - w) / 2, (A4H - h) / 2, w, h);
+    } else if (style === 'sample') {
+      if (!bgSample.img) return '还没选纹理截图，先用白色';
+      ctx.drawImage(quiltFill(bgSample.img, 'u' + bgSample.id, .25 * +$('copy-bg-scale').value / 100, pw, ph), 0, 0, A4W, A4H);
+      if (Math.min(bgSample.img.width, bgSample.img.height) < 40) note = '纹理截图太小，拼出来会有明显重复：截大一点（短边至少 100 像素）效果更好';
+    } else if (style === 'photo') {
+      const s = cp.cards[0], strip = photoBgTile(s);
+      if (!strip) {
+        // 证件几乎占满照片：取照片最外一圈的平均颜色
+        const t = document.createElement('canvas'); t.width = t.height = 32; const tx = t.getContext('2d'); tx.drawImage(s.img, 0, 0, 32, 32);
+        const dd = tx.getImageData(0, 0, 32, 32).data; let R = 0, G = 0, B = 0, n = 0;
+        for (let i = 0; i < 1024; i++) { const x = i % 32, y = i / 32 | 0; if (x && y && x < 31 && y < 31) continue; R += dd[i * 4]; G += dd[i * 4 + 1]; B += dd[i * 4 + 2]; n++; }
+        ctx.fillStyle = `rgb(${R / n | 0},${G / n | 0},${B / n | 0})`; ctx.fillRect(0, 0, A4W, A4H);
+        note = '第 1 张照片里证件周围几乎没有背景，只取了边缘的颜色：拍照时多留一些桌面，或上传一张背景图';
+      } else {
+        const [sx, sy, sw, sh] = strip, [cw] = $('copy-type').value.split('x').map(Number), q = s.quad;
+        const pxPerMM = (Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]) + Math.hypot(q[3][0] - q[2][0], q[3][1] - q[2][1])) / 2 / cw;
+        const k = cp.dpi / 25.4 / pxPerMM, tw = Math.max(8, sw * k), th = Math.max(8, sh * k); // 按实际尺寸放大，纹理粗细跟实物一样
+        for (let j = 0; j * th < A4H; j++) for (let i = 0; i * tw < A4W; i++) {
+          ctx.save(); ctx.translate(i * tw + (i & 1 ? tw : 0), j * th + (j & 1 ? th : 0)); ctx.scale(i & 1 ? -1 : 1, j & 1 ? -1 : 1);
+          ctx.drawImage(s.img, sx, sy, sw, sh, 0, 0, tw + 1, th + 1); ctx.restore();
+        }
+      }
+    }
+  } finally { ctx.restore(); }
+  return note;
+}
+function syncCopyBg() {
+  const v = $('copy-bg').value, im = v === 'sample' ? bgSample : bgUp; $('copy-bg-c-row').hidden = v !== 'color';
+  $('copy-bg-f-row').hidden = v !== 'upload' && v !== 'sample'; $('copy-bg-s-row').hidden = v !== 'sample';
+  $('copy-bg-fname').textContent = im.name || (v === 'sample' ? '还没选纹理截图' : '还没选图片');
+}
+$('copy-bg').addEventListener('change', () => { const v = $('copy-bg').value; syncCopyBg(); if ((v === 'upload' && !bgUp.img) || (v === 'sample' && !bgSample.img)) $('copy-bg-file').click(); renderCopy(); });
+$('copy-bg-scale').addEventListener('change', renderCopy);
+$('copy-bg-color').addEventListener('change', renderCopy);
+$('copy-bg-pick').onclick = () => $('copy-bg-file').click();
+$('copy-bg-file').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const r = await loadImg(f); URL.revokeObjectURL(r.url); if (r.img.width * r.img.height > MAX_PX) throw new Error('背景图片过大');
+    const into = $('copy-bg').value === 'sample' ? bgSample : bgUp; into.img = r.img; into.name = f.name; into.id = (into.id || 0) + 1;
+    syncCopyBg(); $('copy-err').textContent = ''; renderCopy();
+  } catch (err) { $('copy-err').textContent = err.message; }
+});
+syncCopyBg();
 ['copy-type','copy-orient','copy-scale','copy-round'].forEach(id => $(id).addEventListener('input', renderCopy));
 $('copy-sharp').addEventListener('change', renderCopy);
 $('copy-dl').onclick = () => download(cp.canvas, 'id-copy-A4.png', cp.dpi);
