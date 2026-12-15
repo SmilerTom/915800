@@ -249,6 +249,7 @@
       <div class="crow" id="copy-bg-f-row" hidden><span id="copy-bg-fname">还没选图片</span><button type="button" class="btn ghost" id="copy-bg-pick">选择图片</button></div>
       <div class="crow" id="copy-bg-s-row" hidden><span>纹理大小</span><input type="range" id="copy-bg-scale" min="30" max="300" value="100" aria-label="纹理大小"></div>
       <input type="file" id="copy-bg-file" accept="image/*" hidden>
+      <label class="row" id="copy-shadow-row" hidden><input type="checkbox" id="copy-shadow" checked>卡片阴影（像放在桌面上）</label>
       <label>打印大小<select id="copy-scale"><option value="1">实物大小</option><option value="1.5">放大到 1.5 倍</option><option value="2">放大到 2 倍</option></select></label>
       <label>文字加强（0 为原样）<input type="range" id="copy-sharp" min="0" max="100" value="50"></label>
       <label class="row"><input type="checkbox" id="copy-round" checked>圆角（按实物尺寸，约 3mm）</label>
@@ -2214,11 +2215,18 @@ function renderCopy() {
   const put = cards.map((s, i) => { const row = Math.floor(i / cols), alone = cols === 1 || i === cards.length - 1 && i % 2 === 0;
     return [s, alone ? (A4W - W) / 2 : i % 2 ? (A4W + gap) / 2 : (A4W - 2 * W - gap) / 2, top + row * (H + g) + H / 2]; });
   const r = $('copy-round').checked ? mm2px(3.18 * k) : 0; // ID-1 卡标准圆角 3.18mm
-  let low = Infinity;
+  let low = Infinity; const onDesk = $('copy-bg').value !== 'white';
   put.forEach(([s, px, cy]) => { const x = Math.round(px), y = Math.round(cy - H / 2);
     low = Math.min(low, Math.hypot(s.quad[0][0] - s.quad[1][0], s.quad[0][1] - s.quad[1][1]) / W * cp.dpi);
+    if (onDesk && $('copy-shadow').checked) { // 卡片放在桌面上的阴影：一层贴边的深色细影 + 一层往下偏的柔和大影（灯在上方略偏左）
+      for (const [a, blur, dx, dy] of [[.22, 4.5, .5, 2.2], [.3, .6, .1, .3]]) {
+        ctx.save(); ctx.shadowColor = `rgba(20,16,12,${a})`; ctx.shadowBlur = mm2px(blur); ctx.shadowOffsetX = mm2px(dx); ctx.shadowOffsetY = mm2px(dy);
+        ctx.fillStyle = '#777'; ctx.beginPath(); ctx.roundRect(x, y, W, H, r); ctx.fill(); ctx.restore();
+      }
+    }
     ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, W, H, r); ctx.clip(); ctx.drawImage(cardImage(s, W, H), x, y); ctx.restore();
-    ctx.strokeStyle = '#d0d0d0'; ctx.lineWidth = lw; ctx.beginPath(); ctx.roundRect(x - lw / 2, y - lw / 2, W + lw, H + lw, r && r + lw / 2); ctx.stroke(); });
+    // 白纸上画浅灰裁剪线；铺了背景时只留一圈很淡的卡片边缘
+    ctx.strokeStyle = onDesk ? 'rgba(0,0,0,.16)' : '#d0d0d0'; ctx.lineWidth = onDesk ? mm2px(.1) : lw; ctx.beginPath(); ctx.roundRect(x - lw / 2, y - lw / 2, W + lw, H + lw, r && r + lw / 2); ctx.stroke(); });
   if (low < 300) notes.push(`原图里的证件偏小（打印出来只有约 ${Math.round(low)}dpi），小字会糊：拍近一点，让证件占满画面`);
   note.textContent = notes.join('；');
   // 预览用缩小图：600dpi 原图一次缩到位会有锯齿，所以每次缩一半，逐级缩到预览大小
@@ -2238,6 +2246,33 @@ const BG_PRESETS = {
   'wood-grey': { src: 'bg/wood-grey.webp' }, 'stone-white': { src: 'bg/stone-white.webp' }, 'breccia-beige': { src: 'bg/breccia-beige.webp' },
   'marble-grey': { src: 'bg/marble-grey.jpg' },
 };
+// 背景照片分辨率比打印低（1500×2000 铺满 A4 约 180dpi），直接放大到 600dpi 会发糊。先按 300dpi 铺满整页，
+// 按放大倍数做一次锐化（把放大时抹平的细节找回一些），再加一层很细的照片颗粒，打印出来更细腻；结果缓存
+function boxBlur(a, w, h, r) {
+  const t = new Float32Array(w * h), o = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) { const q = y * w; let z = 0, c = 0; for (let k = 0; k <= Math.min(w - 1, r); k++) { z += a[q + k]; c++; }
+    for (let x = 0; x < w; x++) { t[q + x] = z / c; const ad = x + r + 1, de = x - r; if (ad < w) { z += a[q + ad]; c++; } if (de >= 0) { z -= a[q + de]; c--; } } }
+  for (let x = 0; x < w; x++) { let z = 0, c = 0; for (let k = 0; k <= Math.min(h - 1, r); k++) { z += t[k * w + x]; c++; }
+    for (let y = 0; y < h; y++) { o[y * w + x] = z / c; const ad = y + r + 1, de = y - r; if (ad < h) { z += t[ad * w + x]; c++; } if (de >= 0) { z -= t[de * w + x]; c--; } } }
+  return o;
+}
+function finePage(im, key, turnOk) {
+  const [pw, ph] = pageMM(), dpi = Math.min(300, cp.dpi), w = Math.round(pw / 25.4 * dpi), h = Math.round(ph / 25.4 * dpi);
+  key = 'fine|' + key + '|' + w + 'x' + h; if (bgTex[key]) return bgTex[key];
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+  const turn = turnOk && (w > h) !== (im.width > im.height), iw = turn ? im.height : im.width, ih = turn ? im.width : im.height; // 方向不一致就转 90°，少裁一些
+  const k = Math.max(w / iw, h / ih); x.translate(w / 2, h / 2); if (turn) x.rotate(Math.PI / 2);
+  x.drawImage(im, -im.width * k / 2, -im.height * k / 2, im.width * k, im.height * k); x.setTransform(1, 0, 0, 1, 0, 0);
+  const id = x.getImageData(0, 0, w, h), d = id.data, n = w * h, L = new Float32Array(n);
+  for (let i = 0; i < n; i++) L[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11;
+  const r = Math.max(1, Math.min(8, Math.round(k * .7))), b = boxBlur(boxBlur(L, w, h, r), w, h, r); // 两次方框模糊≈高斯
+  let seed = 12345;
+  for (let i = 0; i < n; i++) {
+    seed = Math.imul(seed ^ seed >>> 15, 2246822507) + i | 0; const grain = ((seed >>> 8) / 16777216 - .5) * 7; // 细颗粒
+    const v = (L[i] - b[i]) * .8 + grain; d[i * 4] += v; d[i * 4 + 1] += v; d[i * 4 + 2] += v;
+  }
+  x.putImageData(id, 0, 0); return bgTex[key] = c;
+}
 function presetImg(name) {
   const p = BG_PRESETS[name]; if (p.img) return p.img.complete && p.img.naturalWidth ? p.img : null;
   p.img = new Image(); p.img.onload = () => { if ($('copy-bg').value === 'p:' + name) renderCopy(); };
@@ -2326,14 +2361,11 @@ function drawCopyBg(ctx, A4W, A4H) {
     else if (style.startsWith('p:')) {
       const name = style.slice(2), p = BG_PRESETS[name], im = presetImg(name);
       if (!im) return p.failed ? '背景图片加载失败，先用白色' : '背景图片加载中…';
-      const turn = (A4W > A4H) !== (im.width > im.height), iw = turn ? im.height : im.width, ih = turn ? im.width : im.height; // 方向不一致就转 90°，少裁一些
-      const k = Math.max(A4W / iw, A4H / ih); ctx.translate(A4W / 2, A4H / 2); if (turn) ctx.rotate(Math.PI / 2);
-      ctx.drawImage(im, -im.width * k / 2, -im.height * k / 2, im.width * k, im.height * k);
+      ctx.drawImage(finePage(im, 'p:' + name, true), 0, 0, A4W, A4H);
     }
     else if (style === 'upload') {
       const im = bgUp.img; if (!im) return '还没选背景图片，先用白色';
-      const k = Math.max(A4W / im.width, A4H / im.height), w = im.width * k, h = im.height * k; // 铺满整页，多出的部分居中裁掉
-      ctx.drawImage(im, (A4W - w) / 2, (A4H - h) / 2, w, h);
+      ctx.drawImage(finePage(im, 'up' + bgUp.id, false), 0, 0, A4W, A4H); // 铺满整页，多出的部分居中裁掉
     } else if (style === 'sample') {
       if (!bgSample.img) return '还没选纹理截图，先用白色';
       ctx.drawImage(quiltFill(bgSample.img, 'u' + bgSample.id, .25 * +$('copy-bg-scale').value / 100, pw, ph), 0, 0, A4W, A4H);
@@ -2364,6 +2396,7 @@ function syncCopyBg() {
   const v = $('copy-bg').value, im = v === 'sample' ? bgSample : bgUp; $('copy-bg-c-row').hidden = v !== 'color';
   $('copy-bg-f-row').hidden = v !== 'upload' && v !== 'sample'; $('copy-bg-s-row').hidden = v !== 'sample';
   $('copy-bg-fname').textContent = im.name || (v === 'sample' ? '还没选纹理截图' : '还没选图片');
+  $('copy-shadow-row').hidden = v === 'white';
 }
 $('copy-bg').addEventListener('change', () => { const v = $('copy-bg').value; syncCopyBg(); if ((v === 'upload' && !bgUp.img) || (v === 'sample' && !bgSample.img)) $('copy-bg-file').click(); renderCopy(); });
 $('copy-bg-scale').addEventListener('change', renderCopy);
@@ -2377,7 +2410,7 @@ $('copy-bg-file').addEventListener('change', async e => {
   } catch (err) { $('copy-err').textContent = err.message; }
 });
 syncCopyBg();
-['copy-type','copy-orient','copy-scale','copy-round'].forEach(id => $(id).addEventListener('input', renderCopy));
+['copy-type','copy-orient','copy-scale','copy-round','copy-shadow'].forEach(id => $(id).addEventListener('input', renderCopy));
 $('copy-sharp').addEventListener('change', renderCopy);
 $('copy-dl').onclick = () => download(cp.canvas, 'id-copy-A4.png', cp.dpi);
 $('copy-print').onclick = () => {
