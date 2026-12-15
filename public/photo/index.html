@@ -66,6 +66,7 @@
   #wear .btn{padding:4px 9px;font-size:13px}
   .crow{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
   .crow span{margin-right:auto}
+  .crow[hidden]{display:none}
   .crow select{padding:3px 4px;font-size:13px;width:auto}
   .crow input[type=color]{width:36px;height:28px;flex:none}
   .crow .btn{padding:4px 9px;font-size:13px;flex:none}
@@ -233,12 +234,26 @@
         <option value="125x88">护照资料页（125×88mm）</option>
       </select></label>
       <label>纸张方向<select id="copy-orient"><option value="portrait">竖版 A4</option><option value="landscape">横版 A4</option></select></label>
+      <label>A4 背景<select id="copy-bg">
+        <option value="white">白色</option>
+        <option value="photo">照片里的背景（取第 1 张证件周围）</option>
+        <option value="upload">上传一张背景图…</option>
+        <option value="wood">浅色木纹桌面</option>
+        <option value="walnut">深色木纹桌面</option>
+        <option value="greywood">淡灰色木纹桌面</option>
+        <option value="marble">白色大理石桌面</option>
+        <option value="linen">亚麻桌布</option>
+        <option value="color">纯色…</option>
+      </select></label>
+      <div class="crow" id="copy-bg-c-row" hidden><span>背景颜色</span><input type="color" id="copy-bg-color" value="#e6ebf2" aria-label="A4 背景颜色"></div>
+      <div class="crow" id="copy-bg-f-row" hidden><span id="copy-bg-fname">还没选图片</span><button type="button" class="btn ghost" id="copy-bg-pick">选择图片</button></div>
+      <input type="file" id="copy-bg-file" accept="image/*" hidden>
       <label>打印大小<select id="copy-scale"><option value="1">实物大小</option><option value="1.5">放大到 1.5 倍</option><option value="2">放大到 2 倍</option></select></label>
       <label>文字加强（0 为原样）<input type="range" id="copy-sharp" min="0" max="100" value="50"></label>
       <label class="row"><input type="checkbox" id="copy-round" checked>圆角（按实物尺寸，约 3mm）</label>
       <div class="drop" role="button" tabindex="0" data-input="copy-files">添加证件照片（可多选）</div>
       <input type="file" id="copy-files" accept="image/*" multiple hidden>
-      <p class="hint">按添加顺序排，每行两张，排满自动换到下一行；正反面依次添加即可。上传后自动识别四个角并拉正，识别不准时在下方拖动角点。小字不清楚就调大“文字加强”。</p>
+      <p class="hint">按添加顺序排，每行两张，排满自动换到下一行；正反面依次添加即可。上传后自动识别四个角并拉正，识别不准时在下方拖动角点。小字不清楚就调大“文字加强”。换了 A4 背景后，多数打印机四边仍会留 3–5mm 白边，这是打印机的限制。</p>
       <div id="copy-eds" style="display:flex;flex-direction:column;gap:10px"></div>
       <button class="btn" id="copy-dl" disabled>下载 A4（PNG，600dpi）</button>
       <button class="btn ghost" id="copy-print" disabled>打印 A4</button>
@@ -2185,6 +2200,7 @@ function renderCopy() {
   if (!all.length) { $('copy-stage').innerHTML = '<span class="empty">A4 预览</span>'; return; }
   const c = cp.canvas, ctx = c.getContext('2d'); sizeA4(c, ctx);
   const [W, H, k] = copySize(), A4W = c.width, A4H = c.height, lw = mm2px(.17), notes = [];
+  const bgNote = drawCopyBg(ctx, A4W, A4H); if (bgNote) notes.push(bgNote);
   if (k < +$('copy-scale').value) notes.push(`该证件最多放大到 ${Math.floor(k * 100) / 100} 倍，再大就超出纸张了`);
   // 排版：按顺序每行两张（间距 10mm），排满换行；一行放不下两张（护照页竖版、放大后）就每行一张
   const gap = mm2px(10), margin = mm2px(10), minGap = mm2px(5), cols = 2 * W + gap <= A4W - 2 * margin ? 2 : 1;
@@ -2212,6 +2228,123 @@ function renderCopy() {
   px.imageSmoothingQuality = 'high'; px.drawImage(from, 0, 0, pv.width, pv.height);
   pv.style.cssText = `width:${pv.width / dpr}px;box-shadow:0 1px 6px rgba(0,0,0,.15)`; show($('copy-stage'), pv);
 }
+// ---------- A4 背景：白色 / 照片里的背景 / 上传的图 / 桌面样式 / 纯色 ----------
+// 桌面纹理按毫米生成（与 dpi 无关），100dpi 算一张整页再放大，木纹、大理石都是平滑的，放大看不出；亚麻布线细，按实际 dpi 做小块平铺
+const bgTex = {}, bgUp = { img: null };
+const bgHash = (x, y, s) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1442695041) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+function bgNoise(x, y, s) {
+  const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  const a = bgHash(xi, yi, s), b = bgHash(xi + 1, yi, s), c = bgHash(xi, yi + 1, s), d = bgHash(xi + 1, yi + 1, s);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+const bgFbm = (x, y, s, n) => { let t = 0, a = .5, f = 1, w = 0; for (let i = 0; i < n; i++, a /= 2, f *= 2) { t += a * bgNoise(x * f, y * f, s + i); w += a; } return t / w; };
+function bgTexture(style, pw, ph) {
+  const key = style + pw + 'x' + ph; if (bgTex[key]) return bgTex[key];
+  const dpi = 150, w = Math.round(pw / 25.4 * dpi), h = Math.round(ph / 25.4 * dpi), mm = 25.4 / dpi;
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), id = x.createImageData(w, h), d = id.data;
+  const wood = style === 'wood' || style === 'walnut' || style === 'greywood';
+  // 整块实木桌面，没有拼缝：直纹，木纹顺着纸的长边平行走，中间没有山形纹
+  // 每圈年轮里浅色早材慢慢过渡到深色晚材，再突然回到浅色，所以纹线一侧清晰、一侧柔和
+  // 真木头不规整：年轮宽窄不一、有的深有的浅，纹线粗细也不同；表面有顺纹的细导管和零星棕眼；整体有大片色差和一点拍照时的光照明暗
+  const [early, late] = { walnut: [[124, 85, 58], [60, 38, 26]], greywood: [[218, 215, 209], [160, 155, 148]] }[style] || [[218, 183, 140], [158, 110, 66]]; // 淡灰：略带暖调的灰，不发蓝
+  const gap = style === 'walnut' ? 3.2 : 4;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const X = i * mm, Y = j * mm, o = (j * w + i) * 4; let r, g, b;
+    if (wood) {
+      const u = ph >= pw ? Y : X, vv = ph >= pw ? X : Y; // u：顺纹方向，v：横纹方向
+      // 纹理基本顺直：缓慢的大弯 + 轻微扭动 + 一点点抖动
+      const v = vv + (bgFbm(u / 220, vv / 120, 11, 2) - .5) * 16 + (bgFbm(u / 70, vv / 40, 12, 2) - .5) * 3.5 + (bgFbm(u / 20, vv / 12, 14, 2) - .5) * 1.2;
+      let R = v + (bgFbm(u / 60, v / 18, 13, 2) - .5) * 2; // 直纹：年轮是顺着长边的平行线，没有山形纹
+      R += (bgFbm(R / 12, u / 400, 15, 3) - .5) * gap * 2.4; // 年轮宽窄不一
+      const ph1 = R / gap, k = Math.floor(ph1), f = ph1 - k;
+      const hk = bgHash(k, 3, 16), strength = .22 + .78 * hk * hk, band = .12 + .22 * bgHash(k, 5, 18); // 这一圈多深、晚材多宽：多数浅，偶尔深
+      const late1 = f > 1 - band ? Math.pow((f - (1 - band)) / band, .8) : 0;
+      const ring = (late1 * .75 + f * .12) * strength;
+      const fiber = (bgNoise(u / 30, v / .3, 19) - .5) * .14 + (bgNoise(u / 10, v / .14, 23) - .5) * .08; // 顺纹的细导管
+      const pore = Math.max(0, bgNoise(u / 1.6, v / .16, 27) - .8) * 1.1; // 零星的短棕眼
+      const tone = (bgFbm(u / 260, v / 80, 29, 3) - .5) * .42 + (bgFbm(u / 400, v / 7, 33, 2) - .5) * .16; // 大片色差 + 顺纹的深浅色带
+      const t = Math.min(1, Math.max(0, .1 + ring * .62 + fiber + pore + tone));
+      const nx = i / w - .5, ny = j / h - .5, light = 1.04 - (nx * nx + ny * ny) * .22 - (nx + ny) * .04; // 中间亮、四周略暗，像台灯下拍的
+      const grain = 1 + (bgHash(i, j, 31) - .5) * .03; // 一点点照片颗粒
+      r = (early[0] + (late[0] - early[0]) * t) * light * grain; g = (early[1] + (late[1] - early[1]) * t) * light * grain; b = (early[2] + (late[2] - early[2]) * t) * light * grain;
+    } else { // 大理石：白底，几条弯曲的灰色纹路 + 淡淡的云状明暗
+      const t = bgFbm(X / 45, Y / 45, 31, 5), cloud = bgFbm(X / 90, Y / 90, 41, 3);
+      const v1 = Math.pow(1 - Math.abs(Math.sin((X * .55 + Y * .35) / 14 + t * 9)), 14);
+      const v2 = Math.pow(1 - Math.abs(Math.sin((X * .2 - Y * .5) / 9 + t * 12 + 2)), 30) * .5;
+      const dark = Math.min(1, v1 * .55 + v2) , base = 246 - cloud * 14;
+      r = base - dark * 95; g = base - dark * 93; b = base + 2 - dark * 88;
+    }
+    d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = 255;
+  }
+  x.putImageData(id, 0, 0); return bgTex[key] = c;
+}
+function linenTile() {
+  const key = 'linen' + cp.dpi; if (bgTex[key]) return bgTex[key];
+  const t = Math.max(2, mm2px(.32)), n = 160, S = t * n; // 一根线约 0.32mm；小块边长是线宽整数倍，平铺没有接缝
+  const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), id = x.createImageData(S, S), d = id.data;
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+    const r = j / t | 0, q = i / t | 0, fy = j % t / t, fx = i % t / t, over = (r + q) & 1, o = (j * S + i) * 4;
+    const along = over ? (bgHash(0, r, 1) - .5) * 26 + Math.sin(fy * Math.PI) * 8 : (bgHash(q, 0, 2) - .5) * 26 + Math.sin(fx * Math.PI) * 8;
+    const v = along + (bgHash(i, j, 3) - .5) * 10;
+    d[o] = 222 + v; d[o + 1] = 213 + v; d[o + 2] = 194 + v; d[o + 3] = 255;
+  }
+  x.putImageData(id, 0, 0); return bgTex[key] = c;
+}
+// 照片里的背景：取第 1 张照片里证件四周最大的一条空白区域，按实际尺寸镜像铺满（镜像拼接没有接缝）
+function photoBgTile(s) {
+  const { img, quad } = s, iw = img.width, ih = img.height, xs = quad.map(p => p[0]), ys = quad.map(p => p[1]), pad = .02 * Math.max(iw, ih);
+  const x0 = Math.max(0, Math.min(...xs) - pad), x1 = Math.min(iw, Math.max(...xs) + pad), y0 = Math.max(0, Math.min(...ys) - pad), y1 = Math.min(ih, Math.max(...ys) + pad);
+  const min = Math.max(24, .06 * Math.min(iw, ih));
+  const strips = [[0, 0, iw, y0], [0, y1, iw, ih - y1], [0, 0, x0, ih], [x1, 0, iw - x1, ih]].map(r => r.map(Math.round)).filter(r => r[2] >= min && r[3] >= min).sort((a, b) => b[2] * b[3] - a[2] * a[3]);
+  return strips[0] || null;
+}
+function drawCopyBg(ctx, A4W, A4H) {
+  const style = $('copy-bg').value, [pw, ph] = pageMM();
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  let note = '';
+  try {
+    if (style === 'color') { ctx.fillStyle = $('copy-bg-color').value; ctx.fillRect(0, 0, A4W, A4H); }
+    else if (style === 'wood' || style === 'walnut' || style === 'greywood' || style === 'marble') ctx.drawImage(bgTexture(style, pw, ph), 0, 0, A4W, A4H);
+    else if (style === 'linen') { ctx.fillStyle = ctx.createPattern(linenTile(), 'repeat'); ctx.fillRect(0, 0, A4W, A4H); }
+    else if (style === 'upload') {
+      const im = bgUp.img; if (!im) return '还没选背景图片，先用白色';
+      const k = Math.max(A4W / im.width, A4H / im.height), w = im.width * k, h = im.height * k; // 铺满整页，多出的部分居中裁掉
+      ctx.drawImage(im, (A4W - w) / 2, (A4H - h) / 2, w, h);
+    } else if (style === 'photo') {
+      const s = cp.cards[0], strip = photoBgTile(s);
+      if (!strip) {
+        // 证件几乎占满照片：取照片最外一圈的平均颜色
+        const t = document.createElement('canvas'); t.width = t.height = 32; const tx = t.getContext('2d'); tx.drawImage(s.img, 0, 0, 32, 32);
+        const dd = tx.getImageData(0, 0, 32, 32).data; let R = 0, G = 0, B = 0, n = 0;
+        for (let i = 0; i < 1024; i++) { const x = i % 32, y = i / 32 | 0; if (x && y && x < 31 && y < 31) continue; R += dd[i * 4]; G += dd[i * 4 + 1]; B += dd[i * 4 + 2]; n++; }
+        ctx.fillStyle = `rgb(${R / n | 0},${G / n | 0},${B / n | 0})`; ctx.fillRect(0, 0, A4W, A4H);
+        note = '第 1 张照片里证件周围几乎没有背景，只取了边缘的颜色：拍照时多留一些桌面，或上传一张背景图';
+      } else {
+        const [sx, sy, sw, sh] = strip, [cw] = $('copy-type').value.split('x').map(Number), q = s.quad;
+        const pxPerMM = (Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]) + Math.hypot(q[3][0] - q[2][0], q[3][1] - q[2][1])) / 2 / cw;
+        const k = cp.dpi / 25.4 / pxPerMM, tw = Math.max(8, sw * k), th = Math.max(8, sh * k); // 按实际尺寸放大，纹理粗细跟实物一样
+        for (let j = 0; j * th < A4H; j++) for (let i = 0; i * tw < A4W; i++) {
+          ctx.save(); ctx.translate(i * tw + (i & 1 ? tw : 0), j * th + (j & 1 ? th : 0)); ctx.scale(i & 1 ? -1 : 1, j & 1 ? -1 : 1);
+          ctx.drawImage(s.img, sx, sy, sw, sh, 0, 0, tw + 1, th + 1); ctx.restore();
+        }
+      }
+    }
+  } finally { ctx.restore(); }
+  return note;
+}
+function syncCopyBg() {
+  const v = $('copy-bg').value; $('copy-bg-c-row').hidden = v !== 'color'; $('copy-bg-f-row').hidden = v !== 'upload';
+}
+$('copy-bg').addEventListener('change', () => { syncCopyBg(); if ($('copy-bg').value === 'upload' && !bgUp.img) $('copy-bg-file').click(); renderCopy(); });
+$('copy-bg-color').addEventListener('change', renderCopy);
+$('copy-bg-pick').onclick = () => $('copy-bg-file').click();
+$('copy-bg-file').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const r = await loadImg(f); URL.revokeObjectURL(r.url); if (r.img.width * r.img.height > MAX_PX) throw new Error('背景图片过大');
+    bgUp.img = r.img; $('copy-bg-fname').textContent = f.name; $('copy-err').textContent = ''; renderCopy();
+  } catch (err) { $('copy-err').textContent = err.message; }
+});
+syncCopyBg();
 ['copy-type','copy-orient','copy-scale','copy-round'].forEach(id => $(id).addEventListener('input', renderCopy));
 $('copy-sharp').addEventListener('change', renderCopy);
 $('copy-dl').onclick = () => download(cp.canvas, 'id-copy-A4.png', cp.dpi);
