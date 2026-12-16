@@ -5,8 +5,9 @@ const ru: Messages = {
   'site.desc': '915800 Playground: оригинальные мини-игры в браузере. Без скачивания и регистрации — на телефоне и компьютере.',
   'site.name': 'Playground',
   'lang.label': 'Язык',
-  'news.label': 'Главное',
-  'news.hot': 'В тренде',
+  'ticker.games': 'Игры',
+  'ticker.tools': 'Инструменты',
+  'ticker.new': 'НОВОЕ',
 
   'nav.home': 'Главная',
   'nav.fav': 'Избранное',

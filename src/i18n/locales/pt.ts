@@ -5,8 +5,9 @@ const pt: Messages = {
   'site.desc': '915800 Playground: minijogos originais para o navegador. Sem download nem cadastro, no celular ou no computador.',
   'site.name': 'Playground',
   'lang.label': 'Idioma',
-  'news.label': 'Destaques',
-  'news.hot': 'Em alta',
+  'ticker.games': 'Jogos',
+  'ticker.tools': 'Ferramentas',
+  'ticker.new': 'NOVO',
 
   'nav.home': 'Início',
   'nav.fav': 'Favoritos',

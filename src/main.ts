@@ -6,8 +6,8 @@ import './pageMeta'
 import './style.css'
 import App from './App.vue'
 import { initAnalytics } from './analytics'
-import { initNews } from './news'
+import { initTicker } from './ticker'
 
 createApp(App).mount('#app')
 initAnalytics()
-initNews()
+initTicker()
