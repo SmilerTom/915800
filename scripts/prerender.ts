@@ -19,6 +19,7 @@ import ru from '../src/i18n/locales/ru.ts'
 import { tickerBar, tickerRows } from '../src/ticker-markup.ts'
 import { normalize } from './page-normalize.ts'
 import { buildPhotoPages } from './photo-pages.ts'
+import { buildWheelPages } from './wheel-pages.ts'
 
 const SITE = 'https://915800.xyz'
 const DIST = join(import.meta.dirname, '..', 'dist')
@@ -269,9 +270,10 @@ ${links}
   }),
 )
 // 独立工具页（public/ 下的 pindou、wheel、blindbox、fortune、photo，不走 Vue 路由），
-// 加上图片工具的单项功能页（photo/id-copy-a4 等，由 photo-pages.ts 生成）
+// 加上图片工具的单项功能页（photo/id-copy-a4 等，由 photo-pages.ts 生成）和转盘专题页（wheel/annual-party，由 wheel-pages.ts 生成）
 const photoPages = buildPhotoPages(DIST)
-for (const p of ['pindou', 'wheel', 'blindbox', 'fortune', 'photo', ...photoPages]) {
+const wheelPages = buildWheelPages(DIST)
+for (const p of ['pindou', 'wheel', 'blindbox', 'fortune', 'photo', ...photoPages, ...wheelPages]) {
   const file = join(DIST, p, 'index.html')
   entries.push(`  <url>
     <loc>${SITE}/${p}/</loc>
@@ -292,4 +294,4 @@ ${entries.join('\n')}
 
 writeFileSync(join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`)
 
-console.log(`prerender: ${count} pages, sitemap ${entries.length} urls（${kept} 个沿用原来的修改日期）, robots.txt, 404.html, 图片功能页 ${photoPages.length} 个`)
+console.log(`prerender: ${count} pages, sitemap ${entries.length} urls（${kept} 个沿用原来的修改日期）, robots.txt, 404.html, 图片功能页 ${photoPages.length} 个, 转盘专题页 ${wheelPages.length} 个`)

@@ -28,19 +28,24 @@ const NEW_COUNT = 2
 /** 独立工具页（public/ 下，不走 Vue 路由），名字和说明用词典里的 footer.<key> / footer.<key>.desc */
 const TOOLS = ['pindou', 'wheel', 'blindbox', 'fortune']
 
-/** 图片工具的单项功能页（只有中文页面，只在中文版里推荐；见 scripts/photo-pages.ts） */
-const PHOTO: Record<string, [string, string][]> = {
+/**
+ * 只有中文页面的工具，只在中文版里推荐，排在工具行最前面：
+ * 季节专题（年会抽奖，见 scripts/wheel-pages.ts；过了季节可以挪到后面）+ 图片工具的单项功能页（见 scripts/photo-pages.ts）
+ */
+const ZH_ONLY: Record<string, [string, string][]> = {
   'zh-CN': [
-    ['id-copy-a4', '身份证复印件 A4 排版'],
-    ['id-photo-background', '证件照换底色'],
-    ['cutout', 'AI 抠图'],
-    ['watermark', '图片加水印'],
+    ['/wheel/annual-party/', '年会抽奖转盘'],
+    ['/photo/id-copy-a4/', '身份证复印件 A4 排版'],
+    ['/photo/id-photo-background/', '证件照换底色'],
+    ['/photo/cutout/', 'AI 抠图'],
+    ['/photo/watermark/', '图片加水印'],
   ],
   'zh-TW': [
-    ['id-copy-a4', '身分證影本 A4 排版'],
-    ['id-photo-background', '證件照換底色'],
-    ['cutout', 'AI 去背'],
-    ['watermark', '圖片加浮水印'],
+    ['/wheel/annual-party/', '尾牙抽獎轉盤'],
+    ['/photo/id-copy-a4/', '身分證影本 A4 排版'],
+    ['/photo/id-photo-background/', '證件照換底色'],
+    ['/photo/cutout/', 'AI 去背'],
+    ['/photo/watermark/', '圖片加浮水印'],
   ],
 }
 
@@ -57,11 +62,11 @@ export function tickerRows(games: string[], t: (key: string) => string, lang: st
     badge: i < NEW_COUNT ? t('ticker.new') : undefined,
     game: slug,
   }))
-  const photo = (PHOTO[lang] ?? []).map(([slug, title]) => ({ title, url: `/photo/${slug}/` }))
+  const zhOnly = (ZH_ONLY[lang] ?? []).map(([url, title]) => ({ title, url }))
   const tools = TOOLS.map(k => ({ title: t(`footer.${k}`), url: `/${k}/`, tip: t(`footer.${k}.desc`) }))
   return [
     { label: t('ticker.games'), items: gameItems },
-    { label: t('ticker.tools'), items: [...photo, ...tools] },
+    { label: t('ticker.tools'), items: [...zhOnly, ...tools] },
   ]
 }
 
