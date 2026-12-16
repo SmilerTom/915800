@@ -15,7 +15,8 @@
 <meta property="og:image" content="https://915800.xyz/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;500;700&family=ZCOOL+XiaoWei&display=swap">
+<!-- 字体异步加载：fonts.googleapis.com 在国内常连不上，同步加载会让页面白屏到超时；没加载到时用系统字体，加载好后转盘会重画 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;500;700&family=ZCOOL+XiaoWei&display=swap" media="print" onload="this.media='all'">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2002415694423435" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -101,6 +102,15 @@ main{max-width:1040px;margin:0 auto}
 .btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink-soft)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .note{font-size:12px;color:var(--ink-soft)}
+.top-act{display:flex;gap:8px}
+.tog{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--ink)}
+.tog input{width:16px;height:16px;accent-color:var(--ember)}
+/* 专题页（scripts/wheel-pages.ts 生成）下方的使用说明和常见问题 */
+.howto{max-width:1040px;margin:36px auto 0;background:var(--paper);color:var(--ink-soft);border-radius:14px;padding:20px 24px;line-height:1.8;font-size:14px}
+.howto h2{margin:6px 0 8px;font-family:var(--f-display);font-weight:400;font-size:22px;letter-spacing:.06em;color:var(--ink)}
+.howto h3{margin:14px 0 2px;font-size:15px;color:var(--ink)}
+.howto ol{margin:0 0 18px;padding-left:1.4em}
+.howto p{margin:0}
 
 .site-foot{max-width:1040px;margin:40px auto 0;padding-top:16px;border-top:1px solid var(--line);display:flex;gap:6px 14px;flex-wrap:wrap;justify-content:center;font-size:13px;color:var(--paper-2)}
 .site-foot a{color:var(--gold);text-decoration:none}
@@ -143,7 +153,10 @@ textarea{width:100%;min-height:170px;resize:vertical;border:1.5px solid var(--pa
 <header class="top">
   <div class="top-inner">
     <a class="brand" href="/"><div class="seal">转</div><span class="brand-name">915800 游乐场</span></a>
-    <button class="sound" id="soundBtn" type="button" aria-pressed="true">声音：开</button>
+    <div class="top-act">
+      <button class="sound" id="fsBtn" type="button" hidden>全屏</button>
+      <button class="sound" id="soundBtn" type="button" aria-pressed="true">声音：开</button>
+    </div>
   </div>
 </header>
 
@@ -172,13 +185,16 @@ textarea{width:100%;min-height:170px;resize:vertical;border:1.5px solid var(--pa
             <button class="btn ghost" id="resetPrizes" type="button">恢复默认</button>
             <span class="note" id="prizeMsg" role="status"></span>
           </div>
+          <label class="tog"><input type="checkbox" id="removeWon">抽中后从转盘去掉这一项（奖品有数量时用）</label>
         </div>
       </div>
     </div>
   </section>
 </main>
 
-<footer class="site-foot"><span>更多好玩</span><a href="/blindbox/">拆盲盒</a><a href="/fortune/">今日运势</a><a href="/">915800 游乐场 · 免费在线小游戏</a></footer>
+<!--guide-->
+
+<footer class="site-foot"><span>更多好玩</span><a href="/wheel/annual-party/">年会抽奖转盘</a><a href="/blindbox/">拆盲盒</a><a href="/fortune/">今日运势</a><a href="/">915800 游乐场 · 免费在线小游戏</a></footer>
 
 <div class="modal" id="modal" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalText">
@@ -246,8 +262,12 @@ function showModal(label, text){
 $('#modalOk').onclick = () => { $('#modal').hidden = true; $('#spinBtn').focus(); };
 
 /* =================== WHEEL =================== */
-const DEFAULT_PRIZES = ['奶茶一杯', '再转一次', '红包 8.88', '谢谢参与', '零食大礼包', '今天不洗碗', '摸鱼半小时', '一等奖 · 免单'];
-const W = { list: store.get('lucky.prizes', DEFAULT_PRIZES), rot: 0, spinning: false, history: [] };
+// 专题页（构建时由 scripts/wheel-pages.ts 生成）在 <html data-preset> 里指定默认奖项；奖项和设置各存各的，不覆盖普通转盘
+const PRESETS = { annual: ['特等奖', '一等奖', '二等奖', '三等奖', '幸运奖', '老板红包', '再转一次', '谢谢参与'] };
+const PRESET = PRESETS[document.documentElement.dataset.preset] ? document.documentElement.dataset.preset : '';
+const KEY = PRESET ? 'lucky.' + PRESET + '.' : 'lucky.';
+const DEFAULT_PRIZES = PRESETS[PRESET] || ['奶茶一杯', '再转一次', '红包 8.88', '谢谢参与', '零食大礼包', '今天不洗碗', '摸鱼半小时', '一等奖 · 免单'];
+const W = { list: store.get(KEY + 'prizes', DEFAULT_PRIZES), rot: 0, spinning: false, history: [] };
 const cvs = $('#wheel'), ctx = cvs.getContext('2d');
 const SEG = [['#c3362f', '#fbf2dc'], ['#fbe7b5', '#8c1c22'], ['#a21f26', '#f3c45a'], ['#f3c45a', '#5a0f13']];
 
@@ -312,11 +332,16 @@ function spin(){
     const pi = pointerIndex(rot); if(pi !== last){ last = pi; tone(1300, .025, .04); }
     if(t < 1) return requestAnimationFrame(frame);
     W.rot = end; W.spinning = false; $('#spinBtn').disabled = false; $('#wheelWrap').classList.remove('spinning');
-    landed(W.list[pointerIndex(end)]);
+    landed(pointerIndex(end));
   })(t0);
 }
-function landed(prize){
-  const miss = /谢谢|没中|再接再厉/.test(prize);
+function landed(idx){
+  const prize = W.list[idx], miss = /谢谢|没中|再接再厉/.test(prize);
+  // 奖品有数量：抽中的这一格去掉（“谢谢参与”“再转一次”不算奖品，留着；至少留 2 格才能转）
+  if($('#removeWon').checked && !miss && !/再转/.test(prize) && W.list.length > 2){
+    W.list.splice(idx, 1); store.set(KEY + 'prizes', W.list); fillPrizeInput(); drawWheel();
+    $('#prizeMsg').textContent = `已去掉「${prize}」，还剩 ${W.list.length} 项。`;
+  }
   W.history.unshift({ prize, at: new Date() }); W.history = W.history.slice(0, 20);
   renderHistory();
   if(miss){ tone(220, .3, .05, 'sawtooth'); showModal('差一点点', prize); }
@@ -337,10 +362,23 @@ $('#applyPrizes').onclick = () => {
   const msg = $('#prizeMsg');
   if(list.length < 2){ msg.textContent = '至少要 2 项。'; return; }
   if(list.length > 12){ msg.textContent = `最多 12 项，现在有 ${list.length} 项。`; return; }
-  W.list = list; store.set('lucky.prizes', list); drawWheel(); msg.textContent = '转盘已更新。';
+  W.list = list; store.set(KEY + 'prizes', list); drawWheel(); msg.textContent = '转盘已更新。';
 };
-$('#resetPrizes').onclick = () => { W.list = DEFAULT_PRIZES.slice(); store.set('lucky.prizes', W.list); fillPrizeInput(); drawWheel(); $('#prizeMsg').textContent = '已恢复默认。'; };
+$('#resetPrizes').onclick = () => { W.list = DEFAULT_PRIZES.slice(); store.set(KEY + 'prizes', W.list); fillPrizeInput(); drawWheel(); $('#prizeMsg').textContent = '已恢复默认。'; };
 $('#spinBtn').onclick = spin;
+$('#removeWon').checked = store.get(KEY + 'removeWon', false);
+$('#removeWon').onchange = e => store.set(KEY + 'removeWon', e.target.checked);
+
+/* ---------- 全屏（投到会场大屏幕时用；浏览器不支持就不显示按钮） ---------- */
+const fsBtn = $('#fsBtn'), root = document.documentElement;
+if(root.requestFullscreen){
+  fsBtn.hidden = false;
+  // 有的浏览器（内嵌网页、部分 App 里打开）不允许网页全屏：按钮上提示用浏览器自己的全屏
+  fsBtn.onclick = () => document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen().catch(() => {
+    fsBtn.textContent = '请用浏览器菜单全屏'; setTimeout(() => { fsBtn.textContent = '全屏'; }, 2500);
+  });
+  document.addEventListener('fullscreenchange', () => { fsBtn.textContent = document.fullscreenElement ? '退出全屏' : '全屏'; });
+}
 placeBulbs(); fillPrizeInput();
 addEventListener('resize', () => { if(!$('#room-wheel').hidden) drawWheel(); });
 
