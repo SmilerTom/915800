@@ -8,6 +8,7 @@ const ja: Messages = {
   'ticker.games': 'ゲーム',
   'ticker.tools': 'ツール',
   'ticker.new': '新作',
+  'ticker.christmas': 'クリスマスギフト',
 
   'nav.home': 'ホーム',
   'nav.fav': 'お気に入り',

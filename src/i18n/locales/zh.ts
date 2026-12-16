@@ -7,6 +7,7 @@ const zh = {
   'ticker.games': '游戏推荐',
   'ticker.tools': '实用工具',
   'ticker.new': '新',
+  'ticker.christmas': '圣诞礼物盒',
 
   'nav.home': '首页',
   'nav.fav': '收藏',

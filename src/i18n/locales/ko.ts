@@ -8,6 +8,7 @@ const ko: Messages = {
   'ticker.games': '게임',
   'ticker.tools': '도구',
   'ticker.new': 'NEW',
+  'ticker.christmas': '크리스마스 선물 상자',
 
   'nav.home': '홈',
   'nav.fav': '즐겨찾기',

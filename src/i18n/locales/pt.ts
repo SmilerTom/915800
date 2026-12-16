@@ -8,6 +8,7 @@ const pt: Messages = {
   'ticker.games': 'Jogos',
   'ticker.tools': 'Ferramentas',
   'ticker.new': 'NOVO',
+  'ticker.christmas': 'Presente de Natal',
 
   'nav.home': 'Início',
   'nav.fav': 'Favoritos',

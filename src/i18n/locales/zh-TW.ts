@@ -8,6 +8,7 @@ const zhTW: Messages = {
   'ticker.games': '遊戲推薦',
   'ticker.tools': '實用工具',
   'ticker.new': '新',
+  'ticker.christmas': '聖誕禮物盒',
 
   'nav.home': '首頁',
   'nav.fav': '收藏',
