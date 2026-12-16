@@ -153,6 +153,49 @@ where exists (select 1 from public.games g where g.slug = e.key)
 on conflict (player, game) do update set score = excluded.score, t = excluded.t
   where (ranks.score, ranks.t) is distinct from (excluded.score, excluded.t);
 
+-- ================================================================ 安全加固（2026-12-16）
+-- 昵称清洗：去掉控制字符、零宽字符和文字方向控制符（RLO 之类能把昵称显示成倒着的、伪装成别人），
+-- 再去掉首尾空白、截到 12 个字；清完是空的就叫“匿名玩家”
+create or replace function public.clean_nick(p text)
+returns text
+language sql
+immutable
+as $$
+  select coalesce(nullif(left(btrim(regexp_replace(coalesce(p, ''),
+    '[\x01-\x1F\x7F\u00AD\u061C\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]', '', 'g')), 12), ''), '匿名玩家');
+$$;
+
+-- 全站总量上限：玩家 ID 是浏览器自己生成的，换个 ID 就能绕过“每个玩家”的限制。
+-- 这里不看 IP（隐私政策承诺不记录 IP），只限制全站每小时一共能新建多少行，刷子再怎么换 ID，
+-- 数据库也只能按这个速度增长。正常流量远到不了；超过时本小时内新的写入会被安静地跳过。
+-- 只存（类别, 小时, 次数），不含任何玩家信息
+create table if not exists public.write_budget (
+  kind    text        not null,
+  bucket  timestamptz not null,
+  n       integer     not null default 0,
+  primary key (kind, bucket)
+);
+alter table public.write_budget enable row level security;
+revoke all on public.write_budget from anon, authenticated;
+
+-- 记一次，返回本小时还在不在上限内
+create or replace function public.budget_ok(p_kind text, p_limit integer)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  cnt integer;
+begin
+  insert into write_budget (kind, bucket, n) values (p_kind, date_trunc('hour', now()), 1)
+  on conflict (kind, bucket) do update set n = write_budget.n + 1
+  returning n into cnt;
+  if random() < 0.01 then delete from write_budget where bucket < now() - interval '1 day'; end if;
+  return cnt <= p_limit;
+end;
+$$;
+
 -- ================================================================ 提交分数（一次提交所有游戏）
 -- p_scores = {"slime": 120, "wooden-fish": 3300}
 create or replace function public.submit_scores(p_player uuid, p_nick text, p_scores jsonb)
@@ -180,8 +223,7 @@ begin
     raise exception 'too many games';
   end if;
 
-  p_nick := left(btrim(coalesce(p_nick, '')), 12);
-  if p_nick = '' then p_nick := '匿名玩家'; end if;
+  p_nick := clean_nick(p_nick);
 
   select s into cur from players where player = p_player for update;
   is_new := not found;
@@ -213,6 +255,8 @@ begin
   end loop;
 
   if is_new then
+    -- 全站每小时最多新建 2000 个玩家（防刷子换 ID 无限建行）
+    if changed and not budget_ok('new-player', 2000) then changed := false; end if;
     if changed then  -- 没分数的玩家不建行
       insert into players (player, nick, s, region) values (p_player, p_nick, cur, request_country())
       on conflict (player) do nothing;
@@ -255,7 +299,8 @@ declare
   my_t   bigint;
   my_rk  bigint;
 begin
-  select coalesce(jsonb_agg(jsonb_build_array(p.nick, x.score) order by x.score desc, x.t), '[]'::jsonb)
+  -- 昵称输出时再清洗一遍：加固之前存进来的旧昵称也不会带控制符
+  select coalesce(jsonb_agg(jsonb_build_array(clean_nick(p.nick), x.score) order by x.score desc, x.t), '[]'::jsonb)
   into top
   from (select player, score, t from ranks where game = p_game order by score desc, t limit 50) x
   join players p on p.player = x.player;
@@ -290,9 +335,13 @@ as $$
   select s from players where player = p_player;
 $$;
 
-revoke all on function public.games_limit() from public;
-revoke all on function public.country_name(text) from public;
-revoke all on function public.request_country() from public;
+-- Supabase 默认把新函数的执行权限直接授给 anon / authenticated，只 revoke from public 收不回来：
+-- 内部函数要对这两个角色也显式收回，浏览器只能调用下面 grant 的三个
+revoke all on function public.games_limit() from public, anon, authenticated;
+revoke all on function public.country_name(text) from public, anon, authenticated;
+revoke all on function public.request_country() from public, anon, authenticated;
+revoke all on function public.clean_nick(text) from public, anon, authenticated;
+revoke all on function public.budget_ok(text, integer) from public, anon, authenticated;
 revoke all on function public.submit_scores(uuid, text, jsonb) from public;
 revoke all on function public.get_board(text, uuid) from public;
 revoke all on function public.get_me(uuid) from public;
