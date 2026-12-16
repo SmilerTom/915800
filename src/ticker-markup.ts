@@ -20,7 +20,7 @@ export interface TickerRow {
 }
 
 /** 跑马灯用到的文字（各语言词典里的键） */
-export type TickerKey = 'ticker.games' | 'ticker.tools' | 'ticker.new'
+export type TickerKey = 'ticker.games' | 'ticker.tools' | 'ticker.new' | 'ticker.christmas'
 
 /** 标“新”的游戏个数（列表顺序 = 新到旧） */
 const NEW_COUNT = 2
@@ -30,7 +30,7 @@ const TOOLS = ['pindou', 'wheel', 'blindbox', 'fortune']
 
 /**
  * 只有中文页面的工具，只在中文版里推荐，排在工具行最前面：
- * 季节专题（年会抽奖，见 scripts/wheel-pages.ts；过了季节可以挪到后面）+ 图片工具的单项功能页（见 scripts/photo-pages.ts）
+ * 季节专题（年会抽奖，见 scripts/wheel-pages.ts；过了季节挪到后面或去掉）+ 图片工具的单项功能页（见 scripts/photo-pages.ts）
  */
 const ZH_ONLY: Record<string, [string, string][]> = {
   'zh-CN': [
@@ -63,10 +63,12 @@ export function tickerRows(games: string[], t: (key: string) => string, lang: st
     game: slug,
   }))
   const zhOnly = (ZH_ONLY[lang] ?? []).map(([url, title]) => ({ title, url }))
+  // 季节专题：圣诞礼物盒每种语言都有（/christmas/、/christmas/en/…，见 scripts/christmas-pages.ts），过了圣诞去掉
+  const christmas = { title: t('ticker.christmas'), url: lang === 'zh-CN' ? '/christmas/' : `/christmas/${lang.toLowerCase()}/` }
   const tools = TOOLS.map(k => ({ title: t(`footer.${k}`), url: `/${k}/`, tip: t(`footer.${k}.desc`) }))
   return [
     { label: t('ticker.games'), items: gameItems },
-    { label: t('ticker.tools'), items: [...zhOnly, ...tools] },
+    { label: t('ticker.tools'), items: [christmas, ...zhOnly, ...tools] },
   ]
 }
 

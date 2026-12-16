@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>圣诞礼物盒｜在线送朋友一份圣诞礼物，写祝福生成专属链接，免费</title>
+<meta name="description" content="免费在线圣诞礼物盒：写下祝福、挑一份礼物，生成专属链接发给朋友。对方打开是飘雪星空里的 3D 礼盒，点一下盖子飞起、彩带烟花炸开，礼物升起、祝福卡展开。不用下载，手机电脑都能拆。">
+<link rel="canonical" href="https://915800.xyz/christmas/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="theme-color" content="#070b1f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="915800 游乐场">
+<meta property="og:title" content="圣诞礼物盒｜送朋友一份会发光的圣诞礼物">
+<meta property="og:description" content="写下祝福、挑一份礼物，生成专属链接发给朋友，对方打开就能拆开你的圣诞礼物。">
+<meta property="og:url" content="https://915800.xyz/christmas/">
+<meta property="og:image" content="https://915800.xyz/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"圣诞礼物盒","url":"https://915800.xyz/christmas/","description":"写下祝福、挑一份礼物，生成专属链接发给朋友，对方打开就能拆开 3D 圣诞礼盒，看到礼物和祝福。","inLanguage":"zh-CN","applicationCategory":"EntertainmentApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"},"publisher":{"@type":"Organization","name":"915800","url":"https://915800.xyz/"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"对方需要下载什么吗？","acceptedAnswer":{"@type":"Answer","text":"不需要。对方点开链接就能在浏览器里拆礼物，手机和电脑都可以。"}},{"@type":"Question","name":"祝福保存在哪里？别人能看到吗？","acceptedAnswer":{"@type":"Answer","text":"祝福和礼物写在链接的 # 后面，不会上传到我们的服务器。拿到这个链接的人都能打开，所以只发给你想送的人。"}},{"@type":"Question","name":"发出去之后还能改吗？","acceptedAnswer":{"@type":"Answer","text":"链接本身不能改。改好祝福后重新生成一个链接，再发一次就行。"}},{"@type":"Question","name":"礼物是真的吗？","acceptedAnswer":{"@type":"Answer","text":"是一份电子礼物：一个能拆开的 3D 礼盒、你挑的礼物和你写的祝福卡，不涉及付款和真实商品。"}}]}]}</script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2002415694423435" crossorigin="anonymous"></script>
+<style>
+/* 布局：底层一张全屏画布画星空、飘雪和烟花；上面两个界面二选一：
+   制作页（#make：写祝福、挑礼物、生成链接，下面是说明）和拆礼物页（#open：3D 礼盒 + 祝福卡，全屏）。
+   链接里 # 后面带着礼物数据时直接进拆礼物页。 */
+:root{
+  --night:#070b1f; --night-2:#121a3d; --gold:#f6c453; --gold-2:#ffe7a3; --snow:#f4f7ff; --muted:#aeb7d6;
+  --red:#d62839; --green:#1f8a55; --card:#fff8ea; --ink:#3a2412;
+  --body:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  --hand:"Kaiti SC","STKaiti","KaiTi","BiauKai",serif;
+  --script:"Snell Roundhand","Apple Chancery","Brush Script MT","Segoe Script",cursive;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(120% 80% at 50% 0%,#1b2a6b 0%,var(--night-2) 38%,var(--night) 75%) fixed;color:var(--snow);font:15px/1.7 var(--body);-webkit-tap-highlight-color:transparent}
+a{color:var(--gold)}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+#sky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+/* 地上的积雪 */
+body::after{content:"";position:fixed;left:-10%;right:-10%;bottom:-40px;height:110px;z-index:0;pointer-events:none;
+  background:radial-gradient(60% 100% at 20% 100%,rgba(244,247,255,.16),transparent 70%),radial-gradient(50% 90% at 75% 100%,rgba(244,247,255,.12),transparent 70%)}
+
+.top{position:relative;z-index:4;display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:980px;margin:0 auto;padding:14px 18px}
+.brand{display:flex;align-items:center;gap:8px;color:var(--snow);text-decoration:none;font-weight:700;letter-spacing:.04em}
+.brand i{font-style:normal;font-size:22px}
+.pill{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:var(--snow);border-radius:999px;padding:5px 14px;font-size:13px}
+
+/* ---------- 制作页 ---------- */
+#make{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:8px 18px 60px}
+.hero{text-align:center;margin:10px 0 22px}
+.hero .en{font:400 clamp(30px,6vw,46px)/1 var(--script);color:var(--gold);text-shadow:0 0 18px rgba(246,196,83,.45)}
+.hero h1{margin:6px 0 4px;font-size:clamp(28px,6vw,42px);letter-spacing:.12em;background:linear-gradient(180deg,#fff,#ffe7a3);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:0;color:var(--muted)}
+.panel{background:rgba(14,20,52,.72);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:22px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px}
+.form .wide{grid-column:1/-1}
+@media (max-width:640px){.form{grid-template-columns:1fr}}
+.field label,.field .lbl{display:block;margin-bottom:6px;font-size:13px;color:var(--muted);letter-spacing:.06em}
+input[type=text],textarea{width:100%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:var(--snow);border-radius:12px;padding:10px 12px;font:inherit}
+input[type=text]::placeholder,textarea::placeholder{color:rgba(174,183,214,.6)}
+textarea{min-height:84px;resize:vertical}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.count{margin-left:auto;font-size:12px;color:var(--muted)}
+.gifts{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+@media (max-width:640px){.gifts{grid-template-columns:repeat(4,1fr)}}
+.gifts button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px 8px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:var(--muted);font-size:12px;transition:transform .15s,border-color .15s,background .15s}
+.gifts button span{font-size:28px;line-height:1.2}
+.gifts button:hover{transform:translateY(-2px)}
+.gifts button[aria-pressed=true]{border-color:var(--gold);background:rgba(246,196,83,.14);color:var(--snow);box-shadow:0 0 0 1px var(--gold),0 8px 24px rgba(246,196,83,.18)}
+.themes{display:flex;gap:10px}
+.themes button{width:40px;height:40px;border-radius:12px;border:2px solid transparent;padding:0;background:var(--c);box-shadow:inset 0 0 0 6px rgba(0,0,0,.08);position:relative}
+.themes button::after{content:"";position:absolute;left:44%;right:44%;top:0;bottom:0;background:var(--r)}
+.themes button[aria-pressed=true]{border-color:#fff}
+.btn{border:0;border-radius:999px;padding:12px 24px;font-weight:700;letter-spacing:.06em;color:#3a2108;background:linear-gradient(180deg,#ffe08a,var(--gold));box-shadow:0 6px 0 #b98522,0 12px 30px rgba(246,196,83,.3);transition:transform .1s,box-shadow .1s}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #b98522}
+.btn.ghost{background:rgba(255,255,255,.08);color:var(--snow);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.btn.small{padding:8px 16px;font-size:13px}
+.actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+.result{margin-top:18px;padding:16px;border-radius:16px;background:rgba(246,196,83,.08);border:1px dashed rgba(246,196,83,.5)}
+.result p{margin:0 0 8px;color:var(--gold-2)}
+.result input{font-size:13px}
+.note{font-size:12px;color:var(--muted)}
+.howto{margin-top:28px;color:var(--muted)}
+.howto h2{color:var(--snow);font-size:20px;margin:22px 0 8px;letter-spacing:.06em}
+.howto h3{color:var(--snow);font-size:15px;margin:14px 0 2px}
+.howto p{margin:0}
+.howto ol{margin:0;padding-left:1.4em}
+.foot{margin-top:32px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12);display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;font-size:13px;color:var(--muted)}
+.foot a{text-decoration:none}
+.langs{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;margin-top:10px;font-size:13px;color:var(--muted)}
+.langs a{text-decoration:none;color:var(--muted)}
+.langs a[aria-current]{color:var(--gold)}
+
+/* ---------- 拆礼物页 ---------- */
+/* 拆礼物页盖在制作页上面，顶栏（回首页、声音开关）留在最上层，内容从顶栏下面开始 */
+#open{position:fixed;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;overflow:hidden auto;padding:calc(52px + env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom))}
+.o-head{text-align:center;margin-top:min(2vh,16px);transition:opacity .6s}
+.o-head .en{font:400 clamp(34px,8vw,60px)/1 var(--script);color:var(--gold);text-shadow:0 0 24px rgba(246,196,83,.55)}
+.o-head p{margin:10px 0 0;font-size:clamp(16px,4vw,20px);letter-spacing:.06em}
+.o-head .tap{margin-top:4px;font-size:14px;color:var(--muted);animation:breathe 2.2s ease-in-out infinite}
+.stage{--s:min(44vw,190px);--h:calc(var(--s)*.78);--lw:calc(var(--s)*1.1);--lh:calc(var(--s)*.24);
+  position:relative;flex:none;width:100%;height:calc(var(--s)*2.25);display:grid;place-items:center;perspective:1000px;margin-top:2vh}
+.glow{position:absolute;left:50%;top:58%;width:calc(var(--s)*2.6);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%) scale(.55);
+  background:radial-gradient(circle,rgba(255,231,163,.55),rgba(246,196,83,.18) 40%,transparent 68%);transition:transform 1.4s cubic-bezier(.2,.8,.2,1),opacity 1.4s;animation:pulse 3s ease-in-out infinite}
+.rays{position:absolute;left:50%;top:40%;width:calc(var(--s)*3.2);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%) scale(.2);opacity:0;
+  background:repeating-conic-gradient(from 0deg,rgba(255,231,163,.22) 0 6deg,transparent 6deg 18deg);
+  -webkit-mask:radial-gradient(circle,#000 20%,transparent 68%);mask:radial-gradient(circle,#000 20%,transparent 68%);transition:opacity 1s,transform 1.2s cubic-bezier(.2,.8,.2,1)}
+.box-btn{position:relative;border:0;background:none;padding:0;margin-top:calc(var(--s)*.5);width:var(--s);height:var(--h);transform-style:preserve-3d;touch-action:manipulation}
+.shaker{position:absolute;inset:0;transform-style:preserve-3d}
+.box{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(-18deg) rotateY(-32deg);animation:sway 6s ease-in-out infinite}
+.face,.lid>*{position:absolute;left:0;top:0;backface-visibility:visible}
+.face{width:var(--s);height:var(--h)}
+.f-front{transform:translateZ(calc(var(--s)/2))}
+.f-back{transform:rotateY(180deg) translateZ(calc(var(--s)/2))}
+.f-right{transform:rotateY(90deg) translateZ(calc(var(--s)/2))}
+.f-left{transform:rotateY(-90deg) translateZ(calc(var(--s)/2))}
+.f-bottom{top:calc(var(--h) - var(--s)/2);height:var(--s);transform:rotateX(90deg)}
+.f-inner{top:calc(var(--h)*.12 - var(--s)/2);height:var(--s);transform:rotateX(90deg);background:radial-gradient(circle,#2a0c0c,#120505)!important;opacity:.95}
+/* 盒身：主色 + 竖丝带 + 雪花点点 + 明暗 */
+.face{background:
+  linear-gradient(90deg,transparent 43%,var(--ribbon) 43% 57%,transparent 57%),
+  radial-gradient(circle at 30% 30%,rgba(255,255,255,.22) 0 2px,transparent 3px) 0 0/34px 34px,
+  radial-gradient(circle at 70% 75%,rgba(255,255,255,.14) 0 1.5px,transparent 2.5px) 0 0/34px 34px,
+  linear-gradient(180deg,var(--box),var(--box2))}
+.f-right,.f-back{filter:brightness(.72)}
+.f-left{filter:brightness(.85)}
+.lid{position:absolute;left:calc((var(--s) - var(--lw))/2);top:calc(var(--lh)*-1 + 3px);width:var(--lw);height:var(--lh);transform-style:preserve-3d;
+  transition:transform 1.15s cubic-bezier(.18,.9,.25,1),opacity .5s .75s}
+.lid>*{width:var(--lw);height:var(--lh);background:linear-gradient(90deg,transparent 43%,var(--ribbon) 43% 57%,transparent 57%),linear-gradient(180deg,var(--box),var(--box2))}
+.l-front{transform:translateZ(calc(var(--lw)/2))}
+.l-back{transform:rotateY(180deg) translateZ(calc(var(--lw)/2));filter:brightness(.72)}
+.l-right{transform:rotateY(90deg) translateZ(calc(var(--lw)/2));filter:brightness(.72)}
+.l-left{transform:rotateY(-90deg) translateZ(calc(var(--lw)/2));filter:brightness(.85)}
+.l-top{top:calc(var(--lw)/-2)!important;height:var(--lw)!important;transform:rotateX(90deg);filter:brightness(1.12);
+  background:linear-gradient(90deg,transparent 43%,var(--ribbon) 43% 57%,transparent 57%),linear-gradient(0deg,transparent 43%,var(--ribbon) 43% 57%,transparent 57%),var(--box)!important}
+/* 蝴蝶结：两片交叉的竖直面，看起来是立体的 */
+.bow{left:50%!important;top:0!important;width:calc(var(--s)*.62)!important;height:calc(var(--s)*.34)!important;background:none!important;transform-style:preserve-3d;transform:translate(-50%,-92%)}
+.bow.b2{transform:translate(-50%,-92%) rotateY(90deg)}
+.bow::before,.bow::after{content:"";position:absolute;bottom:4%;width:46%;height:78%;border:calc(var(--s)*.05) solid var(--ribbon);border-radius:50% 50% 50% 50%/60% 60% 40% 40%;box-shadow:inset 0 0 0 2px rgba(0,0,0,.12)}
+.bow::before{left:4%;transform:rotate(-24deg)}
+.bow::after{right:4%;transform:rotate(24deg)}
+.bow i{position:absolute;left:50%;bottom:0;width:22%;height:30%;transform:translateX(-50%);border-radius:40%;background:var(--ribbon);box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+/* 礼物和卡片 */
+.gift{position:absolute;left:50%;top:52%;font-size:calc(var(--s)*.72);line-height:1;transform:translate(-50%,-50%) scale(.2);opacity:0;pointer-events:none;
+  filter:drop-shadow(0 0 22px rgba(255,231,163,.75));transition:transform 1.3s cubic-bezier(.2,1.4,.3,1) .35s,opacity .5s .35s}
+.card{position:relative;max-width:440px;width:100%;margin-top:6px;padding:22px 24px 18px;border-radius:16px;color:var(--ink);text-align:left;
+  background:linear-gradient(180deg,#fffdf6,var(--card));box-shadow:0 0 0 2px var(--gold),0 0 0 7px rgba(246,196,83,.18),0 30px 70px rgba(0,0,0,.5);
+  font-family:var(--hand);transform-origin:50% 0;animation:unfold .9s cubic-bezier(.2,.9,.3,1.2) both}
+.card::before{content:"❄";position:absolute;right:16px;top:10px;color:#c9d6f5;font-size:22px}
+.card .to{margin:0 0 8px;font-size:18px}
+.card .msg{margin:0;font-size:clamp(19px,4.6vw,23px);line-height:1.7;white-space:pre-wrap;word-break:break-word}
+.card .gname{margin:12px 0 0;font:13px var(--body);color:#8a6a43}
+.card .from{margin:6px 0 0;text-align:right;font-size:18px}
+.o-actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin:18px 0 10px;opacity:0;transition:opacity .6s .9s}
+/* 拆开以后 */
+#open.opened .o-head .tap{display:none}
+#open.opened .lid{transform:translate3d(calc(var(--s)*.55),calc(var(--s)*-1.9),calc(var(--s)*.4)) rotateX(-70deg) rotateZ(38deg);opacity:0}
+#open.opened .glow{transform:translate(-50%,-50%) scale(1.25);animation:none}
+#open.opened .rays{opacity:1;transform:translate(-50%,-50%) scale(1);animation:turn 24s linear infinite}
+#open.opened .gift{transform:translate(-50%,calc(-50% - var(--s)*.8)) scale(1);opacity:1;animation:hover 3.2s ease-in-out 1.7s infinite}
+#open.opened .o-actions{opacity:1}
+#open.opened .box{animation-play-state:paused}
+.shaker.shake{animation:shake .7s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes sway{0%,100%{transform:rotateX(-18deg) rotateY(-38deg) translateY(0)}50%{transform:rotateX(-14deg) rotateY(-22deg) translateY(-8px)}}
+@keyframes shake{10%,90%{transform:translateX(-2px) rotateZ(-2deg)}20%,80%{transform:translateX(4px) rotateZ(3deg)}30%,50%,70%{transform:translateX(-7px) rotateZ(-5deg)}40%,60%{transform:translateX(7px) rotateZ(5deg)}}
+@keyframes pulse{50%{transform:translate(-50%,-50%) scale(.68);opacity:.8}}
+@keyframes turn{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes hover{0%,100%{transform:translate(-50%,calc(-50% - var(--s)*.8)) scale(1)}50%{transform:translate(-50%,calc(-50% - var(--s)*.9)) scale(1.04)}}
+@keyframes unfold{from{transform:perspective(800px) rotateX(-80deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes breathe{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){
+  .box,.glow,.o-head .tap{animation:none!important}
+  .lid,.gift,.glow,.rays,.o-actions{transition:none!important}
+  #open.opened .gift,#open.opened .rays{animation:none!important}
+  .card{animation:none}
+}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<header class="top">
+  <a class="brand" href="/" data-home><i>🎄</i><span data-t="brand">915800 游乐场</span></a>
+  <button class="pill" id="soundBtn" type="button" aria-pressed="true" data-t="soundOn">声音：开</button>
+</header>
+
+<main id="make">
+  <section class="hero">
+    <div class="en" aria-hidden="true">Merry Christmas</div>
+    <h1 data-t="h1">圣诞礼物盒</h1>
+    <p data-t="sub">写一句祝福，挑一份礼物，生成链接发给朋友 —— 对方打开就能拆开你的圣诞礼物</p>
+  </section>
+
+  <section class="panel" aria-labelledby="makeH">
+    <div class="form">
+      <div class="field">
+        <label for="toName" data-t="lblTo">送给</label>
+        <input type="text" id="toName" maxlength="12" placeholder="朋友的名字或昵称" data-tp="phTo" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="fromName" data-t="lblFrom">你的名字</label>
+        <input type="text" id="fromName" maxlength="12" placeholder="让对方知道是谁送的" data-tp="phFrom" autocomplete="off">
+      </div>
+      <div class="field wide">
+        <span class="lbl" id="giftLbl" data-t="lblGift">挑一份礼物</span>
+        <div class="gifts" id="gifts" role="group" aria-labelledby="giftLbl"></div>
+      </div>
+      <div class="field wide">
+        <label for="msg" data-t="lblMsg">祝福语</label>
+        <textarea id="msg" maxlength="80"></textarea>
+        <div class="row"><button class="btn ghost small" id="nextWish" type="button" data-t="nextWish">换一句</button><span class="count" id="count"></span></div>
+      </div>
+      <div class="field wide">
+        <span class="lbl" id="themeLbl" data-t="lblTheme">礼盒颜色</span>
+        <div class="row">
+          <div class="themes" id="themes" role="group" aria-labelledby="themeLbl"></div>
+        </div>
+      </div>
+      <div class="actions wide">
+        <button class="btn ghost" id="previewBtn" type="button" data-t="previewBtn">先拆开看看</button>
+        <button class="btn" id="makeBtn" type="button" data-t="makeBtn">生成礼物链接</button>
+      </div>
+    </div>
+    <div class="result" id="result" hidden>
+      <p id="resLine"></p>
+      <input type="text" id="link" readonly aria-label="礼物链接" data-ta="linkAria">
+      <div class="row" style="margin-top:10px">
+        <button class="btn small" id="copyBtn" type="button" data-t="copyBtn">复制链接</button>
+        <button class="btn ghost small" id="shareBtn" type="button" hidden data-t="shareBtn">发送给…</button>
+        <span class="note" id="copyMsg" role="status"></span>
+      </div>
+      <p class="note" style="margin-top:8px" data-t="resNote">可以发到微信、QQ 或任何聊天软件；改了祝福要重新生成一次链接。</p>
+    </div>
+  </section>
+
+  <section class="howto">
+    <h2 id="makeH" data-t="howH2">怎么送一份圣诞礼物</h2>
+    <ol>
+      <li data-t="step1">填上朋友的名字和你的名字，挑一份礼物：小熊、围巾、巧克力、热可可，或者“一整年好运”。</li>
+      <li data-t="step2">写一句祝福，或者点“换一句”用现成的圣诞祝福，再选一个礼盒颜色。</li>
+      <li data-t="step3">点“先拆开看看”自己预览一遍，满意了点“生成礼物链接”，复制发给朋友。</li>
+      <li data-t="step4">朋友打开链接，会看到飘雪星空里的 3D 礼盒。点一下，盖子飞起、彩带和烟花炸开，礼物升起来，你的祝福卡也跟着展开。</li>
+    </ol>
+    <h2 data-t="faqH2">常见问题</h2>
+    <h3 data-t="faq1q">对方需要下载什么吗？</h3>
+    <p data-t="faq1a">不需要。对方点开链接就能在浏览器里拆礼物，手机和电脑都可以。</p>
+    <h3 data-t="faq2q">祝福保存在哪里？别人能看到吗？</h3>
+    <p data-t="faq2a">祝福和礼物写在链接的 # 后面，不会上传到我们的服务器。拿到这个链接的人都能打开，所以只发给你想送的人。</p>
+    <h3 data-t="faq3q">发出去之后还能改吗？</h3>
+    <p data-t="faq3a">链接本身不能改。改好祝福后重新生成一个链接，再发一次就行。</p>
+    <h3 data-t="faq4q">礼物是真的吗？</h3>
+    <p data-t="faq4a">是一份电子礼物：一个能拆开的 3D 礼盒、你挑的礼物和你写的祝福卡，不涉及付款和真实商品。</p>
+  </section>
+
+  <!-- 页脚：其他语言版由 scripts/christmas-pages.ts 换成回各语言首页的链接；页脚下面的语言列表也由它生成 -->
+  <footer class="foot">
+    <!--more--><span>更多好玩</span>
+    <a href="/wheel/annual-party/">年会抽奖转盘</a>
+    <a href="/blindbox/">拆盲盒</a>
+    <a href="/fortune/">今日运势</a>
+    <a href="/">915800 游乐场 · 免费在线小游戏</a><!--/more-->
+  </footer>
+  <!--langs-->
+</main>
+
+<section id="open" hidden aria-live="polite">
+  <div class="o-head">
+    <div class="en" aria-hidden="true">Merry Christmas</div>
+    <p id="oTitle"></p>
+    <p class="tap" data-t="tapHint">点一下礼盒，拆开看看</p>
+  </div>
+  <div class="stage" id="stage">
+    <div class="rays" aria-hidden="true"></div>
+    <div class="glow" aria-hidden="true"></div>
+    <button class="box-btn" id="boxBtn" type="button" aria-label="拆开礼物" data-ta="boxAria">
+      <div class="shaker" id="shaker">
+        <div class="box">
+          <div class="face f-bottom"></div>
+          <div class="face f-inner"></div>
+          <div class="face f-back"></div>
+          <div class="face f-left"></div>
+          <div class="face f-right"></div>
+          <div class="face f-front"></div>
+          <div class="lid">
+            <div class="l-back"></div><div class="l-left"></div><div class="l-right"></div><div class="l-front"></div>
+            <div class="l-top"></div>
+            <div class="bow"><i></i></div><div class="bow b2"><i></i></div>
+          </div>
+        </div>
+      </div>
+    </button>
+    <div class="gift" id="giftShow" aria-hidden="true"></div>
+  </div>
+  <div class="card" id="card" hidden>
+    <p class="to" id="cTo"></p>
+    <p class="msg" id="cMsg"></p>
+    <p class="gname" id="cGift"></p>
+    <p class="from" id="cFrom"></p>
+  </div>
+  <div class="o-actions">
+    <button class="btn ghost" id="againBtn" type="button" data-t="again">再拆一次</button>
+    <button class="btn" id="mineBtn" type="button" data-t="mine">我也送一份</button>
+  </div>
+  <!--langs-->
+</section>
+
+<!--l10n-->
+<script>
+(function(){
+const $ = s => document.querySelector(s);
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- 文字：这里是简体中文；其他语言版由 scripts/christmas-pages.ts 在 window.XMAS_L 里放翻译（键和这里一样） ---------- */
+const L = Object.assign({
+  soundOn: '声音：开', soundOff: '声音：关',
+  result: '礼物包好了！把链接发给 {t}：', friend: '朋友', copied: '已复制，去发给 TA 吧', emptyMsg: '先写一句祝福吧',
+  shareTitle: '{f}送你一份圣诞礼物', shareText: '点开拆礼物 🎁', someone: '有人',
+  oTitleTo: '{f} 给 {t} 送来一份圣诞礼物', oTitleYou: '{f} 给你送来一份圣诞礼物',
+  docTitle: '{f}送你一份圣诞礼物 🎁', previewTitle: '预览：圣诞礼物盒',
+  dear: '亲爱的 {t}：', dearNone: '亲爱的你：', giftLine: '🎁 送你{g}', sign: '—— {f}',
+  again: '再拆一次', back: '← 返回修改', mine: '我也送一份', makeBtn: '生成礼物链接',
+  // 礼物：[按钮上的短名, 卡片上的全称]，顺序和下面的 EMOJI 对应
+  gifts: [['泰迪熊', '一只泰迪熊'], ['围巾', '一条暖暖的围巾'], ['巧克力', '一盒巧克力'], ['热可可', '一杯热可可'], ['耳机', '一副耳机'], ['鲜花', '一束鲜花'],
+    ['游戏机', '一台游戏机'], ['好书', '一本好书'], ['圣诞蛋糕', '一个圣诞蛋糕'], ['手表', '一块手表'], ['戒指', '一枚戒指'], ['好运', '一整年的好运']],
+  wishes: [
+    '圣诞快乐！愿你新的一年，所求皆如愿，所行皆坦途。',
+    '平安夜平平安安，圣诞节开开心心，往后的日子都闪闪发光。',
+    '今年的雪还没下，想你的心已经先到了。圣诞快乐！',
+    '谢谢你今年一直都在。圣诞快乐，明年也请多多关照。',
+    '愿你被这个世界温柔以待，有人陪你看雪，也有人陪你过冬。',
+    '给你最好的礼物，是一整年的好运气。圣诞快乐！',
+  ],
+  themes: ['经典红', '松林绿', '冰雪蓝', '香槟金'],
+}, window.XMAS_L || {});
+const fill = (tpl, v) => tpl.replace(/\{(\w)\}/g, (_, k) => v[k] ?? '');
+const EMOJI = ['🧸', '🧣', '🍫', '☕', '🎧', '💐', '🎮', '📚', '🍰', '⌚', '💍', '🍀'];
+const GIFTS = EMOJI.map((e, i) => [e, L.gifts[i][0], L.gifts[i][1]]);
+const WISHES = L.wishes;
+// 礼盒颜色：主色、暗面、丝带
+const THEMES = [['#d62839', '#8f0f22', '#f6c453'], ['#1f8a55', '#0e4a2c', '#f6c453'], ['#3a6fd0', '#1b3c80', '#eef3ff'], ['#e2b25a', '#9c6a1f', '#b5172b']].map((c, i) => [L.themes[i], ...c]);
+const pageTitle = document.title;
+
+/* ---------- 礼物数据 ⇄ 链接（写在 # 后面，不会发到服务器） ---------- */
+const str = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
+const idx = (v, n) => Number.isInteger(v) && v >= 0 && v < n ? v : 0;
+const clean = o => o && typeof o === 'object' ? { t: str(o.t, 12), f: str(o.f, 12), m: str(o.m, 80), g: idx(o.g, GIFTS.length), c: idx(o.c, THEMES.length) } : null;
+function encode(o){
+  let bin = ''; new TextEncoder().encode(JSON.stringify(o)).forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function decode(s){
+  try{
+    const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
+    return clean(JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)))));
+  }catch(e){ return null; }
+}
+// 链接指向当前这个语言版（/christmas/、/christmas/en/…），对方打开看到的是同一种语言
+const linkFor = o => location.origin + location.pathname + '#g=' + encode(o);
+
+/* ---------- 声音：铃铛和弦（Web Audio 现场合成） ---------- */
+let audio = null, soundOn = store.get('xmas.sound', true);
+const soundBtn = $('#soundBtn');
+function paintSound(){ soundBtn.textContent = soundOn ? L.soundOn : L.soundOff; soundBtn.setAttribute('aria-pressed', soundOn); }
+paintSound();
+soundBtn.onclick = () => { soundOn = !soundOn; store.set('xmas.sound', soundOn); paintSound(); };
+function ensureAudio(){ if(!audio){ try{ audio = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} } if(audio && audio.state === 'suspended') audio.resume(); }
+function bell(freq, at, dur = 1.8, vol = .07){
+  if(!soundOn || !audio) return;
+  const t = audio.currentTime + at, g = audio.createGain();
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  g.connect(audio.destination);
+  // 基音 + 铃铛的非整数泛音
+  [[1, 1], [2.76, .35], [5.4, .12]].forEach(([m, v]) => {
+    const o = audio.createOscillator(), og = audio.createGain();
+    o.type = 'sine'; o.frequency.value = freq * m; og.gain.value = v;
+    o.connect(og).connect(g); o.start(t); o.stop(t + dur + .05);
+  });
+}
+const rattle = () => [0, .09, .18, .27, .36, .45].forEach((t, i) => bell(1800 + (i % 2) * 400, t, .12, .025));
+const chime = () => [784, 988, 1175, 1568, 1976].forEach((f, i) => bell(f, .05 + i * .11, 2.2, .06));
+
+/* ---------- 背景：星空、飘雪、烟花彩带（一张画布） ---------- */
+const cv = $('#sky'), cx = cv.getContext('2d');
+let W = 0, H = 0, flakes = [], stars = [], sparks = [];
+const flake = top => ({ x: Math.random() * W, y: top ? -8 : Math.random() * H, r: .6 + Math.random() * 2.6, vy: .25 + Math.random() * .9, ph: Math.random() * 6.3, sw: .2 + Math.random() * .7 });
+function resize(){
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const n = Math.round(W * H / (reduce ? 40000 : 9000));
+  flakes = Array.from({ length: n }, () => flake(false));
+  stars = Array.from({ length: Math.round(W * H / 6000) }, () => ({ x: Math.random() * W, y: Math.random() * H * .6, r: Math.random() * 1.2 + .2, ph: Math.random() * 6.3, sp: .5 + Math.random() * 1.5 }));
+}
+const COLORS = ['#f6c453', '#ffe7a3', '#ff4d6d', '#d62839', '#3ddc84', '#1f8a55', '#ffffff', '#8ec5ff'];
+function burst(x, y, n = 170){
+  if(reduce) n = 40;
+  for(let i = 0; i < n; i++){
+    const a = Math.random() * Math.PI * 2, sp = 2 + Math.random() * 9, ribbon = i % 3 === 0;
+    sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 3.5, life: 0, max: 70 + Math.random() * 60, c: COLORS[i % COLORS.length],
+      ribbon, w: 4 + Math.random() * 5, h: 8 + Math.random() * 10, rot: Math.random() * 6, vr: (Math.random() - .5) * .35, r: 1.2 + Math.random() * 2.2 });
+  }
+}
+let last = 0, glitter = 0;
+function frame(now){
+  const t = now / 1000, dt = Math.min(2, (now - last) / 16.7 || 1); last = now;
+  cx.clearRect(0, 0, W, H);
+  for(const s of stars){ cx.globalAlpha = .25 + .75 * Math.abs(Math.sin(t * s.sp + s.ph)); cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(s.x, s.y, s.r, 0, 7); cx.fill(); }
+  cx.fillStyle = '#f4f7ff';
+  for(const f of flakes){
+    f.y += f.vy * (.6 + f.r / 3) * dt * (reduce ? .3 : 1); f.x += Math.sin(t * .8 + f.ph) * f.sw * .6 * dt;
+    if(f.y > H + 6){ Object.assign(f, flake(true)); }
+    cx.globalAlpha = .35 + f.r / 5; cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 7); cx.fill();
+  }
+  // 拆开后礼物周围一直冒一点金粉
+  if(glitter && !reduce && Math.random() < .5){
+    const g = $('#giftShow').getBoundingClientRect();
+    sparks.push({ x: g.left + g.width * (.2 + Math.random() * .6), y: g.top + g.height * (.3 + Math.random() * .5), vx: (Math.random() - .5) * 1.2, vy: -.4 - Math.random() * 1.2,
+      life: 0, max: 50 + Math.random() * 40, c: Math.random() < .7 ? '#ffe7a3' : '#ffffff', ribbon: false, r: .8 + Math.random() * 1.6, g: .01 });
+  }
+  cx.globalCompositeOperation = 'lighter';
+  sparks = sparks.filter(p => p.life < p.max);
+  for(const p of sparks){
+    p.life += dt; p.vy += (p.g ?? .12) * dt; p.vx *= .985; p.vy *= .985; p.x += p.vx * dt; p.y += p.vy * dt;
+    const a = 1 - p.life / p.max; cx.globalAlpha = Math.max(0, a);
+    if(p.ribbon){
+      cx.globalCompositeOperation = 'source-over'; p.rot += p.vr * dt;
+      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot); cx.scale(1, Math.cos(p.life * .25)); cx.fillStyle = p.c; cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); cx.restore();
+      cx.globalCompositeOperation = 'lighter';
+    } else {
+      const grd = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 4);
+      grd.addColorStop(0, p.c); grd.addColorStop(1, 'rgba(0,0,0,0)');
+      cx.fillStyle = grd; cx.beginPath(); cx.arc(p.x, p.y, p.r * 4, 0, 7); cx.fill();
+    }
+  }
+  cx.globalCompositeOperation = 'source-over'; cx.globalAlpha = 1;
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize); resize(); requestAnimationFrame(frame);
+
+/* ---------- 制作页 ---------- */
+const state = { t: '', f: '', m: WISHES[0], g: 0, c: 0 };
+let wishAt = 0;
+const giftsEl = $('#gifts'), themesEl = $('#themes');
+GIFTS.forEach(([e, short, name], i) => {
+  const b = document.createElement('button'); b.type = 'button'; b.dataset.i = i; b.title = name;
+  b.innerHTML = '<span aria-hidden="true"></span>'; b.querySelector('span').textContent = e; b.append(short);
+  b.onclick = () => { state.g = i; paint(); };
+  giftsEl.appendChild(b);
+});
+THEMES.forEach(([name, c, , r], i) => {
+  const b = document.createElement('button'); b.type = 'button'; b.title = name; b.setAttribute('aria-label', name);
+  b.style.setProperty('--c', c); b.style.setProperty('--r', r);
+  b.onclick = () => { state.c = i; paint(); };
+  themesEl.appendChild(b);
+});
+function paint(){
+  giftsEl.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === state.g));
+  themesEl.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === state.c));
+  $('#count').textContent = `${$('#msg').value.length} / 80`;
+  $('#result').hidden = true;
+}
+$('#msg').value = state.m;
+$('#toName').oninput = e => { state.t = e.target.value; paint(); };
+$('#fromName').oninput = e => { state.f = e.target.value; paint(); };
+$('#msg').oninput = e => { state.m = e.target.value; paint(); };
+$('#nextWish').onclick = () => { wishAt = (wishAt + 1) % WISHES.length; state.m = $('#msg').value = WISHES[wishAt]; paint(); };
+paint();
+
+$('#makeBtn').onclick = () => {
+  const o = clean(state);
+  if(!o.m){ $('#msg').focus(); $('#count').textContent = L.emptyMsg; return; }
+  $('#link').value = linkFor(o);
+  $('#resLine').textContent = fill(L.result, { t: o.t || L.friend });
+  $('#result').hidden = false; $('#copyMsg').textContent = '';
+  $('#shareBtn').hidden = !navigator.share;
+  $('#link').select();
+};
+$('#copyBtn').onclick = async () => {
+  const v = $('#link').value;
+  try{ await navigator.clipboard.writeText(v); }
+  catch(e){ $('#link').select(); try{ document.execCommand('copy'); }catch(_){} }
+  $('#copyMsg').textContent = L.copied;
+};
+$('#shareBtn').onclick = () => {
+  const o = clean(state);
+  navigator.share({ title: fill(L.shareTitle, { f: o.f || L.someone }), text: L.shareText, url: $('#link').value }).catch(() => {});
+};
+$('#previewBtn').onclick = () => { const o = clean(state); showGift(o.m ? o : { ...o, m: WISHES[0] }, true); };
+
+/* ---------- 拆礼物页 ---------- */
+let current = null, preview = false, opened = false;
+function showGift(o, isPreview){
+  current = o; preview = isPreview; opened = false;
+  const [, c, c2, r] = THEMES[o.c];
+  const st = $('#stage').style; st.setProperty('--box', c); st.setProperty('--box2', c2); st.setProperty('--ribbon', r);
+  $('#oTitle').textContent = fill(o.t ? L.oTitleTo : L.oTitleYou, { f: o.f || L.someone, t: o.t });
+  $('#giftShow').textContent = GIFTS[o.g][0];
+  $('#cTo').textContent = o.t ? fill(L.dear, { t: o.t }) : L.dearNone;
+  $('#cMsg').textContent = o.m;
+  $('#cGift').textContent = fill(L.giftLine, { g: GIFTS[o.g][2] });
+  $('#cFrom').textContent = o.f ? fill(L.sign, { f: o.f }) : '';
+  $('#card').hidden = true; glitter = 0;
+  $('#open').classList.remove('opened');
+  $('#againBtn').textContent = preview ? L.back : L.again;
+  $('#mineBtn').textContent = preview ? L.makeBtn : L.mine;
+  $('#make').hidden = true; $('#open').hidden = false; scrollTo(0, 0);
+  document.title = isPreview ? L.previewTitle : fill(L.docTitle, { f: o.f || L.someone });
+  $('#boxBtn').focus({ preventScroll: true });
+}
+function openBox(){
+  if(opened) return; opened = true;
+  ensureAudio(); rattle();
+  const sh = $('#shaker'); sh.classList.remove('shake'); void sh.offsetWidth; if(!reduce) sh.classList.add('shake');
+  setTimeout(() => {
+    $('#open').classList.add('opened'); chime();
+    const b = $('#boxBtn').getBoundingClientRect();
+    burst(b.left + b.width / 2, b.top + b.height * .1);
+    setTimeout(() => burst(b.left + b.width * .15, b.top - b.height * .6, 70), 260);
+    setTimeout(() => burst(b.left + b.width * .85, b.top - b.height * .7, 70), 480);
+    glitter = 1;
+    setTimeout(() => { $('#card').hidden = false; }, reduce ? 0 : 1200);
+  }, reduce ? 0 : 700);
+}
+$('#boxBtn').onclick = openBox;
+$('#againBtn').onclick = () => { if(preview) backToMake(); else showGift(current, false); };
+$('#mineBtn').onclick = () => { backToMake(); if(preview) $('#makeBtn').click(); };
+function backToMake(){
+  if(location.hash) history.replaceState(null, '', location.pathname);
+  $('#open').hidden = true; $('#make').hidden = false; glitter = 0;
+  document.title = pageTitle;
+}
+
+// 链接里带着礼物：直接进拆礼物页
+function route(){ const m = location.hash.match(/^#g=([\w-]+)$/), o = m && decode(m[1]); if(o && o.m) showGift(o, false); }
+addEventListener('hashchange', route);
+// 换语言时带上 # 后面的礼物：拆到一半换语言，礼物还在
+document.querySelectorAll('.langs a').forEach(a => a.addEventListener('click', () => { if(location.hash) a.href = a.pathname + location.hash; }));
+route();
+})();
+</script>
+</body>
+</html>

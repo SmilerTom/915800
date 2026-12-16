@@ -8,6 +8,7 @@ const ru: Messages = {
   'ticker.games': 'Игры',
   'ticker.tools': 'Инструменты',
   'ticker.new': 'НОВОЕ',
+  'ticker.christmas': 'Новогодний подарок',
 
   'nav.home': 'Главная',
   'nav.fav': 'Избранное',

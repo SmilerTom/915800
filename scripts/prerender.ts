@@ -20,6 +20,7 @@ import { tickerBar, tickerRows } from '../src/ticker-markup.ts'
 import { normalize } from './page-normalize.ts'
 import { buildPhotoPages } from './photo-pages.ts'
 import { buildWheelPages } from './wheel-pages.ts'
+import { buildChristmasPages } from './christmas-pages.ts'
 
 const SITE = 'https://915800.xyz'
 const DIST = join(import.meta.dirname, '..', 'dist')
@@ -269,11 +270,13 @@ ${links}
   </url>`
   }),
 )
-// 独立工具页（public/ 下的 pindou、wheel、blindbox、fortune、photo，不走 Vue 路由），
+// 独立工具页（public/ 下的 pindou、wheel、blindbox、fortune、photo、christmas，不走 Vue 路由），
 // 加上图片工具的单项功能页（photo/id-copy-a4 等，由 photo-pages.ts 生成）和转盘专题页（wheel/annual-party，由 wheel-pages.ts 生成）
 const photoPages = buildPhotoPages(DIST)
 const wheelPages = buildWheelPages(DIST)
-for (const p of ['pindou', 'wheel', 'blindbox', 'fortune', 'photo', ...photoPages, ...wheelPages]) {
+// 圣诞礼物盒的其他语言版（christmas/en 等，由 christmas-pages.ts 生成；简体中文版 christmas/ 在上面的列表里）
+const xmasPages = buildChristmasPages(DIST, LANGS.map(l => ({ code: l.code, slug: l.slug, hreflang: l.hreflang, ogLocale: l.ogLocale, siteName: l.dict['site.name'] })))
+for (const p of ['pindou', 'wheel', 'blindbox', 'fortune', 'photo', 'christmas', ...xmasPages, ...photoPages, ...wheelPages]) {
   const file = join(DIST, p, 'index.html')
   entries.push(`  <url>
     <loc>${SITE}/${p}/</loc>
@@ -294,4 +297,4 @@ ${entries.join('\n')}
 
 writeFileSync(join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`)
 
-console.log(`prerender: ${count} pages, sitemap ${entries.length} urls（${kept} 个沿用原来的修改日期）, robots.txt, 404.html, 图片功能页 ${photoPages.length} 个, 转盘专题页 ${wheelPages.length} 个`)
+console.log(`prerender: ${count} pages, sitemap ${entries.length} urls（${kept} 个沿用原来的修改日期）, robots.txt, 404.html, 图片功能页 ${photoPages.length} 个, 转盘专题页 ${wheelPages.length} 个, 圣诞其他语言版 ${xmasPages.length} 个`)
