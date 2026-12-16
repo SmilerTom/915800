@@ -691,6 +691,8 @@ function loadOrt() {
   return ortReady ||= new Promise((ok, fail) => {
     if (window.ort) return ok();
     const sc = document.createElement('script'); sc.src = ORT_BASE + 'ort.webgpu.min.js'; sc.async = true;
+    // CDN 上的文件被篡改时浏览器拒绝执行（升级版本要同时更新哈希）
+    sc.integrity = 'sha384-kLVmxu3ZkURUzln+3FiMoTAFDFOD8PoImWtQkQG9BudtlZyzyFAfNErJUTSB7at7'; sc.crossOrigin = 'anonymous';
     sc.onload = () => window.ort ? ok() : fail(); sc.onerror = () => { sc.remove(); fail(); };
     document.head.append(sc);
   }).then(() => {
