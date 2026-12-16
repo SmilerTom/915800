@@ -56,7 +56,8 @@ insert into public.games (slug, rate, cap) values
   ('moto-brawl',  null, 1000000),
   ('pitch-duel',  0.05, 1000000),     -- 累计胜场：一场 150 秒
   ('city-lord',   0.05, 1000),        -- 已平定关卡数
-  ('dino-island', null, 100000000)    -- 2026-12-09：恐龙岛最高分
+  ('dino-island', null, 100000000),   -- 2026-12-09：恐龙岛最高分
+  ('star-ember',  null, 1000)         -- 2026-12-16：星烬裂空最远波次
 on conflict (slug) do update set rate = excluded.rate, cap = excluded.cap;
 
 -- ================================================================ 玩家（一人一行）

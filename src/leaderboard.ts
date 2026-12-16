@@ -155,6 +155,7 @@ const LOCAL_KEY: Record<string, string> = {
   'port-strike': 'port-strike:best',
   'moto-brawl': 'moto-brawl:best',
   'dino-island': 'di:best',
+  'star-ember': 'se:best',
 }
 
 /** 本机记录的这款游戏的成绩（最高分或累计数），没有就是 0 */
