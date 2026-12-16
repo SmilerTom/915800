@@ -16,7 +16,7 @@ import pt from '../src/i18n/locales/pt.ts'
 import fr from '../src/i18n/locales/fr.ts'
 import de from '../src/i18n/locales/de.ts'
 import ru from '../src/i18n/locales/ru.ts'
-import { barRows, newsBar, type NewsFile } from '../src/news-markup.ts'
+import { tickerBar, tickerRows } from '../src/ticker-markup.ts'
 import { normalize } from './page-normalize.ts'
 import { buildPhotoPages } from './photo-pages.ts'
 
@@ -195,14 +195,10 @@ const base = template
   .replace(/<link rel="canonical"[^>]*>\s*/, '')
   .replace(/<meta property="og:[^>]*>\s*/g, '')
 
-// 顶部两行跑马灯：scripts/news.ts 抓好的 public/news.json（vite 构建时复制进 dist）。
-// 写在 #app 外面，Vue 接管页面时不会动它；前后加注释标记，search-ping.ts 对比页面时会去掉这一段
-const NEWS = join(DIST, 'news.json')
-const news: NewsFile | null = existsSync(NEWS) ? JSON.parse(readFileSync(NEWS, 'utf8')) : null
+// 顶部两行跑马灯：站内游戏 + 站内工具（ticker-markup.ts），写在 #app 外面，Vue 接管页面时不会动它
 function ticker(l: Lang) {
-  const rows = news?.rows?.[l.code === 'zh-CN' ? 'zh' : l.code] ?? []
-  const t = (k: 'news.label' | 'news.hot') => (l.dict as Record<string, string>)[k] ?? zh[k]
-  return `<!--news-->${rows.length ? newsBar(barRows(rows, t), l.code, news!.updated) : ''}<!--/news-->`
+  const t = (k: string) => (l.dict as Record<string, string>)[k] ?? (zh as Record<string, string>)[k] ?? k
+  return tickerBar(tickerRows(GAMES, t, l.code, slug => pathOf({ name: 'game', slug }, l)), l.code)
 }
 
 function render(head: string, content: string, l: Lang) {
@@ -211,7 +207,7 @@ function render(head: string, content: string, l: Lang) {
     .replace(/<html lang="[^"]*">/, `<html lang="${l.code}">`)
     .replace('</head>', `    ${head}\n  </head>`)
     .replace('<div id="app"></div>', `<div id="app">${content}</div>`)
-    .replace('<!--news-->', () => bar) // 用函数：标题里的 $ 不能被当成替换模式
+    .replace('<!--ticker-->', () => bar) // 用函数：标题里的 $ 不能被当成替换模式
 }
 
 let count = 0
@@ -237,8 +233,8 @@ writeFileSync(
 )
 
 // sitemap 的修改日期：页面内容真的变了才改成今天，否则沿用上一版的日期。
-// 跑马灯定时部署，要是每次都把所有网址改成今天，搜索引擎会发现这个日期不可信，干脆不再参考它。
-// 做法：给每个页面算一个内容指纹（去掉跑马灯和带哈希的资源文件名，规则见 page-normalize.ts），
+// 要是每次部署都把所有网址改成今天，搜索引擎会发现这个日期不可信，干脆不再参考它。
+// 做法：给每个页面算一个内容指纹（去掉带哈希的资源文件名，规则见 page-normalize.ts），
 // 连同日期写进 sitemap-state.json 一起部署；下次构建取线上那份来比，指纹一样就沿用原来的日期。
 // 取不到线上那份（第一次、断网）时全部算今天。
 const STATE = 'sitemap-state.json'
@@ -296,4 +292,4 @@ ${entries.join('\n')}
 
 writeFileSync(join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`)
 
-console.log(`prerender: ${count} pages, sitemap ${entries.length} urls（${kept} 个沿用原来的修改日期）, robots.txt, 404.html, 图片功能页 ${photoPages.length} 个, news ${news ? news.updated : '无（没有 news.json）'}`)
+console.log(`prerender: ${count} pages, sitemap ${entries.length} urls（${kept} 个沿用原来的修改日期）, robots.txt, 404.html, 图片功能页 ${photoPages.length} 个`)

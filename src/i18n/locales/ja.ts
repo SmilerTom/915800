@@ -5,8 +5,9 @@ const ja: Messages = {
   'site.desc': '915800 プレイグラウンド：インストール不要、すぐ遊べるオリジナルのブラウザミニゲーム集。スマホでもPCでも遊べます。',
   'site.name': 'プレイグラウンド',
   'lang.label': '言語',
-  'news.label': '注目ニュース',
-  'news.hot': '急上昇',
+  'ticker.games': 'ゲーム',
+  'ticker.tools': 'ツール',
+  'ticker.new': '新作',
 
   'nav.home': 'ホーム',
   'nav.fav': 'お気に入り',

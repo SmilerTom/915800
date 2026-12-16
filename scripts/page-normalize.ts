@@ -7,7 +7,5 @@ export const normalize = (html: string) =>
   html
     // 带哈希的资源文件名（/assets/index-xxxx.js）：改一行代码所有页面的这个名字都会变
     .replace(/\/assets\/[\w.-]+?-[\w-]{8}\.(js|css)/g, '/assets/X.$1')
-    // 顶部跑马灯定时就换一批新闻，不算页面内容变化
-    .replace(/<!--news-->[\s\S]*?<!--\/news-->/g, '')
     .replace(/\s+/g, ' ')
     .trim()
