@@ -17,6 +17,7 @@ import motoBrawl from '../games/moto-brawl'
 import bigFish from '../games/big-fish'
 import dinoIsland from '../games/dino-island'
 import starEmber from '../games/star-ember'
+import dawnstar from '../games/dawnstar'
 
 export type Tag = 'relax' | 'action'
 /** ready = 可以玩；dev = 开发中，只展示卡片 */
@@ -60,7 +61,7 @@ export const TAG_LABEL: Record<Tag, string> = {
   get action() { return t('tag.action') },
 }
 
-const raw: GameMeta[] = [starEmber, dinoIsland, motoBrawl, bigFish, pitchDuel, cityLord, planeWar, angryPig, texasHoldem, sichuanMahjong, greedyDragon, footballBounce, portStrike, jellyMatch, bubbleWrap, woodenFish, slime]
+const raw: GameMeta[] = [dawnstar, starEmber, dinoIsland, motoBrawl, bigFish, pitchDuel, cityLord, planeWar, angryPig, texasHoldem, sichuanMahjong, greedyDragon, footballBounce, portStrike, jellyMatch, bubbleWrap, woodenFish, slime]
 
 // 列表顺序 = 新到旧
 export const GAMES: Game[] = raw.map((g, i) => {

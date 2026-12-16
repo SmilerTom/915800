@@ -1,0 +1,10 @@
+Character models: KayKit Character Pack - Adventurers 1.0 and Skeletons 1.0
+by Kay Lousberg (www.kaylousberg.com), licensed CC0 1.0
+http://creativecommons.org/publicdomain/zero/1.0/
+Source: https://github.com/KayKit-Game-Assets
+Trimmed for this game: unused animations and weapon meshes removed; animations
+are shared from anims.glb.
+
+Creature models: wolf.glb (Ultimate Animated Animal Pack), mushnub.glb, mushking.glb,
+frog.glb, ghost.glb, demon.glb (Ultimate Monsters) by Quaternius (quaternius.com),
+licensed CC0 1.0, downloaded from poly.pizza. Trimmed to the animations the game uses.
