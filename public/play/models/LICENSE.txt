@@ -8,3 +8,8 @@ are shared from anims.glb.
 Creature models: wolf.glb (Ultimate Animated Animal Pack), mushnub.glb, mushking.glb,
 frog.glb, ghost.glb, demon.glb (Ultimate Monsters) by Quaternius (quaternius.com),
 licensed CC0 1.0, downloaded from poly.pizza. Trimmed to the animations the game uses.
+
+Village buildings: village.glb and tex/ are pieces of the Medieval Village MegaKit
+(Standard) by Quaternius (quaternius.com), licensed CC0 1.0, taken from the glTF mirror
+at github.com/J-Ponzo/gltf-medieval-village-megakit. Pieces were merged into one file
+and the textures were downscaled to JPG.
