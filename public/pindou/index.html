@@ -3,14 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>豆格拼豆工坊</title>
+<title>拼豆图纸生成器｜图片一键转拼豆图纸，带色号和用色清单，免费在线</title>
 <meta name="description" content="免费在线拼豆图纸生成器：上传图片，按原图取色或拼豆色号，一键生成带坐标刻度的拼豆图纸和用色清单，可手动修改、逐行拼装，下载 PNG / CSV / TXT。">
 <link rel="canonical" href="https://915800.xyz/pindou/">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<meta property="og:title" content="豆格拼豆工坊">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="豆格拼豆工坊">
+<meta property="og:title" content="拼豆图纸生成器｜图片一键转拼豆图纸，带色号和用色清单，免费在线">
+<meta property="og:description" content="免费在线拼豆图纸生成器：上传图片，按原图取色或拼豆色号，一键生成带坐标刻度的拼豆图纸和用色清单，可手动修改、逐行拼装，下载 PNG / CSV / TXT。">
 <meta property="og:url" content="https://915800.xyz/pindou/">
+<meta property="og:image" content="https://915800.xyz/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"拼豆图纸生成器（豆格拼豆工坊）","url":"https://915800.xyz/pindou/","description":"免费在线拼豆图纸生成器：上传图片，按原图取色或拼豆色号，一键生成带坐标刻度的拼豆图纸和用色清单，可手动修改、逐行拼装，下载 PNG / CSV / TXT。","inLanguage":"zh-CN","applicationCategory":"DesignApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"},"publisher":{"@type":"Organization","name":"915800","url":"https://915800.xyz/"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"拼豆图纸尺寸怎么选？","acceptedAnswer":{"@type":"Answer","text":"尺寸按横向多少颗来选。29 颗正好是一块 29×29 的标准拼板，用 5mm 标准豆，成品宽约 14.5cm；40、58、87 颗分别约 20、29、43.5cm，需要拼几块板会显示在尺寸下面。颗数越多细节越多，也越费豆、越费时间。迷你豆（2.6mm）同样颗数成品约小一半。"}},{"@type":"Question","name":"“原图色”和“拼豆色号”有什么区别？","acceptedAnswer":{"@type":"Answer","text":"原图色是直接从图片里取出的颜色，最接近原图，按色值去买相近的豆子；拼豆色号是用 48 种通用色号（如 A01 白）去近似，方便对照购买。色号是通用近似色，不是某个品牌的官方色号，购买前请对照所用品牌的色卡。另有“黑白”只用 6 种颜色。"}},{"@type":"Question","name":"颜色太多、太难买怎么办？","acceptedAnswer":{"@type":"Answer","text":"把“颜色数量”调成“少”（8 种）或“中”（16 种），工具会把相近的颜色合并。照片类图片可以在“更多设置”里打开“抖动混色”，用少量颜色交错表现渐变。"}},{"@type":"Question","name":"生成的图纸能修改吗？","acceptedAnswer":{"@type":"Answer","text":"可以。用画笔、橡皮和吸管逐格修改，点用色清单里的颜色可以设为画笔颜色，改错了按撤销。"}},{"@type":"Question","name":"能下载什么？","acceptedAnswer":{"@type":"Answer","text":"“下载图纸”得到带行列坐标刻度的 PNG，粉色线是 29×29 拼板的分界；“更多下载”里还有效果图 PNG、用色清单 CSV（可用 Excel 打开，含每种颜色的颗数）和逐行说明 TXT。"}},{"@type":"Question","name":"拼好之后怎么烫？","acceptedAnswer":{"@type":"Answer","text":"在拼好的豆子上铺一张烫纸，熨斗用中温来回轻熨，到豆子表面融在一起就停，翻面再烫一次，趁热用书本压平冷却。温度和时间以所用豆子的说明为准。"}},{"@type":"Question","name":"图片会上传吗？","acceptedAnswer":{"@type":"Answer","text":"不会。图片只在你的浏览器里处理，关掉页面就没有了。"}}]}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=DM+Mono:wght@400;500&display=swap">
+<!-- 字体异步加载：fonts.googleapis.com 在国内常连不上，同步加载会让页面白屏到超时；没加载到时用系统字体 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=DM+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2002415694423435" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -160,6 +166,14 @@ input[type=range]{accent-color:var(--accent)}
 .foot a:hover{border-color:var(--accent)}
 .foot p{margin:0;font-size:12px}
 
+/* 页面下方的使用说明和常见问题 */
+.howto{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 22px;color:var(--muted);font-size:14px;line-height:1.75}
+.howto h2{color:var(--ink);font-size:18px;margin:4px 0 8px}
+.howto h2+ol{margin-top:0}
+.howto ol{padding-left:1.4em;margin:0 0 18px}
+.howto h3{color:var(--ink);font-size:14px;margin:14px 0 2px}
+.howto p{margin:0}
+
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100% - 32px);z-index:20}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -172,8 +186,8 @@ input[type=range]{accent-color:var(--accent)}
       <i style="background:#4DBB4A"></i><i style="background:#FF7A1A"></i><i style="background:#8A4FD1"></i>
       <i style="background:#19B5C9"></i><i style="background:#FF9EC4"></i><i style="background:#141417"></i>
     </div>
-    <h1>豆格拼豆工坊</h1>
-    <p>图片一键变拼豆图纸</p>
+    <h1>拼豆图纸生成器</h1>
+    <p>豆格拼豆工坊 · 图片一键变拼豆图纸</p>
   </header>
 
   <section class="upload" id="drop">
@@ -281,7 +295,27 @@ input[type=range]{accent-color:var(--accent)}
     </section>
   </main>
 
+  <section class="howto" aria-labelledby="howto-h">
+    <h2 id="howto-h">怎么把图片做成拼豆图纸</h2>
+    <ol>
+      <li>上传一张图片：点“选择图片”，或者把图片拖进来、直接粘贴。线条清楚、背景简单的图（卡通头像、表情包、图标）效果最好。</li>
+      <li>选尺寸：横向 29 颗是一块标准拼板，想要更多细节就选 40、58、87 颗或自定义（10–150 颗）。</li>
+      <li>选颜色来源和颜色数量：“原图色”最像原图，“拼豆色号”方便对照买豆；颜色越少越好买也越好拼。背景不要的话勾选“去掉背景”。</li>
+      <li>在“图纸”“效果”之间切换查看，用画笔、橡皮、吸管修改不满意的格子。</li>
+      <li>点“下载图纸”保存带坐标的图纸，再到“更多下载”里拿用色清单；开拼时切到“逐行拼”，一行一行照着放。</li>
+    </ol>
+    <h2>常见问题</h2>
+    <h3>拼豆图纸尺寸怎么选？</h3><p>尺寸按横向多少颗来选。29 颗正好是一块 29×29 的标准拼板，用 5mm 标准豆，成品宽约 14.5cm；40、58、87 颗分别约 20、29、43.5cm，需要拼几块板会显示在尺寸下面。颗数越多细节越多，也越费豆、越费时间。迷你豆（2.6mm）同样颗数成品约小一半。</p>
+    <h3>“原图色”和“拼豆色号”有什么区别？</h3><p>原图色是直接从图片里取出的颜色，最接近原图，按色值去买相近的豆子；拼豆色号是用 48 种通用色号（如 A01 白）去近似，方便对照购买。色号是通用近似色，不是某个品牌的官方色号，购买前请对照所用品牌的色卡。另有“黑白”只用 6 种颜色。</p>
+    <h3>颜色太多、太难买怎么办？</h3><p>把“颜色数量”调成“少”（8 种）或“中”（16 种），工具会把相近的颜色合并。照片类图片可以在“更多设置”里打开“抖动混色”，用少量颜色交错表现渐变。</p>
+    <h3>生成的图纸能修改吗？</h3><p>可以。用画笔、橡皮和吸管逐格修改，点用色清单里的颜色可以设为画笔颜色，改错了按撤销。</p>
+    <h3>能下载什么？</h3><p>“下载图纸”得到带行列坐标刻度的 PNG，粉色线是 29×29 拼板的分界；“更多下载”里还有效果图 PNG、用色清单 CSV（可用 Excel 打开，含每种颜色的颗数）和逐行说明 TXT。</p>
+    <h3>拼好之后怎么烫？</h3><p>在拼好的豆子上铺一张烫纸，熨斗用中温来回轻熨，到豆子表面融在一起就停，翻面再烫一次，趁热用书本压平冷却。温度和时间以所用豆子的说明为准。</p>
+    <h3>图片会上传吗？</h3><p>不会。图片只在你的浏览器里处理，关掉页面就没有了。</p>
+  </section>
+
   <footer class="foot">
+    <nav aria-label="更多工具"><span>更多工具</span><a href="/photo/id-copy-a4/">身份证复印件 A4 排版</a><a href="/photo/id-photo-background/">证件照换底色</a><a href="/photo/cutout/">AI 抠图</a><a href="/photo/watermark/">图片加水印</a></nav>
     <nav aria-label="友情链接"><span>友情链接</span><a href="https://915800.xyz/" target="_blank" rel="noopener">915800 游乐场 · 免费在线小游戏</a></nav>
     <p>© 2026 豆格拼豆工坊 · 原图色按色值买豆；拼豆色号为通用近似色，购买前请对照所用品牌色卡</p>
   </footer>

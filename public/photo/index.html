@@ -211,6 +211,13 @@
     .wx-info{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 12px}
   }
   @media (prefers-reduced-motion:reduce){.wx-preview{transition:none}}
+  /* 页面底部：使用说明、常见问题、其他工具链接（功能页由 scripts/photo-pages.ts 换成各自的内容） */
+  .guide{max-width:860px;margin:0 auto;padding:8px 20px 40px;color:var(--muted);font-size:14px}
+  .guide h2{color:var(--text);font-size:17px;margin:24px 0 8px}
+  .guide h3{color:var(--text);font-size:14px;margin:14px 0 2px}
+  .guide p,.guide ol{margin:4px 0}
+  .guide a{color:var(--pri)}
+  .guide nav{margin-top:20px;padding-top:12px;border-top:1px solid var(--line);line-height:2}
 </style>
 </head>
 <body>
@@ -596,6 +603,11 @@
     </div>
   </section>
 </main>
+<!--guide-->
+<footer class="guide">
+  <nav aria-label="图片工具"><b>单项工具：</b><a href="/photo/id-copy-a4/">身份证复印件 A4 排版</a> · <a href="/photo/id-photo-background/">证件照换底色</a> · <a href="/photo/cutout/">AI 抠图</a> · <a href="/photo/watermark/">图片加水印</a> · <a href="/pindou/">拼豆图纸生成器</a> · <a href="/">915800 游乐场</a></nav>
+</footer>
+<!--/guide-->
 
 <script>
 const $ = id => document.getElementById(id);
@@ -612,7 +624,9 @@ tabs.forEach((t, i) => {
     if (j === undefined) return; e.preventDefault(); const n = tabs[(j + tabs.length) % tabs.length]; selectTab(n); n.focus();
   });
 });
-selectTab(tabs[0]);
+// /photo/xxx/ 功能页（构建时由 scripts/photo-pages.ts 生成）在 <html data-preset-tab> 里指定打开哪个功能
+const PRESET = document.documentElement.dataset;
+selectTab(tabs.find(t => t.getAttribute('aria-controls') === PRESET.presetTab) || tabs[0]);
 
 const loadImg = file => new Promise((res, rej) => {
   if (!file.type.startsWith('image/')) return rej(new Error(file.name + ' 不是图片'));
@@ -742,6 +756,7 @@ bindDrop(document.querySelector('[data-input=cut-file]'), async files => {
   if (fg) { cut.fg = fg; cut.edged = null; renderCut(); reveal(cut.canvas); $('cut-dl').disabled = false; wearPrepare(); }
 });
 ['cut-bg','cut-color'].forEach(id => $(id).addEventListener('input', renderCut));
+if (PRESET.presetBg) { $('cut-bg').value = 'custom'; $('cut-color').value = PRESET.presetBg; } // 证件照换底色页：默认蓝底
 ['cut-clean','cut-soft','cut-shift'].forEach(id => $(id).addEventListener('input', () => { cut.edged = null; renderCut(); }));
 // 边缘处理：先按收缩/扩展改主体范围，再羽化；结果用原图像素填充
 function edgeCut(fg, soft, shift, clean) {
@@ -1641,6 +1656,7 @@ function setTool(t) {
   sw.canvas.style.cursor = TOOL_CURSOR[t]; if (sw.base) renderSwap();
 }
 document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+if (PRESET.presetTool) { setTool(PRESET.presetTool); if (PRESET.presetTool === 'wm') $('wm-on').checked = true; } // 加水印页：直接打开水印工具
 $('ed-help').onclick = () => $('ed-help').setAttribute('aria-pressed', $('swap-bar').classList.toggle('help'));
 $('ed-undo').onclick = () => histGo(-1); $('ed-redo').onclick = () => histGo(1); $('ed-del').onclick = delSel;
 
@@ -2240,11 +2256,11 @@ function renderCopy() {
 // ---------- A4 背景：白色 / 照片里的背景 / 上传的图 / 桌面样式 / 纯色 ----------
 // 桌面纹理按毫米生成（与 dpi 无关），100dpi 算一张整页再放大，木纹、大理石都是平滑的，放大看不出；亚麻布线细，按实际 dpi 做小块平铺
 const bgTex = {}, bgUp = { img: null };
-// 内置背景：实拍的桌面、石材照片，放在 bg/ 下，用到时才下载，直接铺满整页（横版 A4 时转 90°，少裁一些）。
+// 内置背景：实拍的桌面、石材照片，放在 /photo/bg/ 下（写绝对路径：/photo/xxx/ 的功能页也用这份代码），用到时才下载，直接铺满整页（横版 A4 时转 90°，少裁一些）。
 // 灰色大理石原图只有约 300×400 像素，打印出来会偏柔和
 const BG_PRESETS = {
-  'wood-grey': { src: 'bg/wood-grey.webp' }, 'stone-white': { src: 'bg/stone-white.webp' }, 'breccia-beige': { src: 'bg/breccia-beige.webp' },
-  'marble-grey': { src: 'bg/marble-grey.jpg' },
+  'wood-grey': { src: '/photo/bg/wood-grey.webp' }, 'stone-white': { src: '/photo/bg/stone-white.webp' }, 'breccia-beige': { src: '/photo/bg/breccia-beige.webp' },
+  'marble-grey': { src: '/photo/bg/marble-grey.jpg' },
 };
 // 背景照片分辨率比打印低（1500×2000 铺满 A4 约 180dpi），直接放大到 600dpi 会发糊。先按 300dpi 铺满整页，
 // 按放大倍数做一次锐化（把放大时抹平的细节找回一些），再加一层很细的照片颗粒，打印出来更细腻；结果缓存
