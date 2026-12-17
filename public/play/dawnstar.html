@@ -478,13 +478,13 @@ const SK={
  ],
 };
 const MD={
- wolf:{n:'灰鬃狼',hp:1,dm:1,sp:125,r:16,as:1.5,junk:'狼牙',ic:'beast'},
- boar:{n:'獠牙野猪',hp:1.25,dm:1,sp:105,r:18,as:1.7,neutral:1,junk:'粗硬鬃毛',ic:'beast'},
+ wolf:{n:'灰鬃狼',hp:1,dm:1,sp:125,r:16,rr:12,as:1.5,junk:'狼牙',ic:'beast'},
+ boar:{n:'獠牙野猪',hp:1.25,dm:1,sp:105,r:18,rr:10,as:1.7,neutral:1,junk:'粗硬鬃毛',ic:'beast'},
  shroom:{n:'腐根菇怪',hp:1.15,dm:.95,sp:70,r:16,as:1.7,junk:'腐烂的菌褶',ic:'tree'},
  rotheart:{n:'古树腐心',hp:6,dm:1.6,sp:70,r:34,as:2,elite:1,resp:60,ic:'tree'},
  mudscale:{n:'泥鳞战士',hp:1.1,dm:1.1,sp:105,r:16,as:1.6,junk:'泥鳞片',ic:'user'},
  seer:{n:'泥鳞先知',hp:.85,dm:1.1,sp:95,r:16,as:2,rng:230,pc:'#7dff7a',junk:'浑浊的水晶',ic:'user'},
- toad:{n:'沼泽巨蟾',hp:1.45,dm:1,sp:80,r:20,as:1.8,neutral:1,junk:'黏滑的蟾皮',ic:'beast'},
+ toad:{n:'沼泽巨蟾',hp:1.45,dm:1,sp:80,r:20,rr:6,as:1.8,neutral:1,junk:'黏滑的蟾皮',ic:'beast'},
  garuk:{n:'泥鳞酋长·嘎鲁克',hp:7,dm:1.7,sp:100,r:26,as:1.9,elite:1,resp:60,ic:'user'},
  skeleton:{n:'骸骨卫士',hp:1.2,dm:1.1,sp:95,r:16,as:1.6,junk:'碎骨片',ic:'skull'},
  wraith:{n:'哀嚎怨灵',hp:.9,dm:1.2,sp:100,r:16,as:2,rng:240,pc:'#c4a8ff',fly:1,junk:'怨灵残絮',ic:'skull'},
@@ -639,7 +639,7 @@ void main(){vec3 d=normalize(vD);float h=clamp(d.y,0.,1.);vec3 c=mix(hor,top,pow
 }`}));
 sky.renderOrder=-1;sky.frustumCulled=false;scene.add(sky);
 const envScene=new THREE.Scene();envScene.add(new THREE.Mesh(new THREE.SphereGeometry(40,24,12),sky.material));
-const pmrem=new THREE.PMREMGenerator(renderer);let envRT=null,envT=0;
+const pmrem=new THREE.PMREMGenerator(renderer);let envRT=null,envZ=-2,envQ=[],envAcc=0;
 function refreshEnv(){const old=envRT;envRT=pmrem.fromScene(envScene,0,.1,100);scene.environment=envRT.texture;scene.environmentIntensity=.75;if(old)old.dispose()}
 
 /* ---------- 地形网格 ---------- */
@@ -994,47 +994,101 @@ function buildGolem(){const R=newRig('golem');const M=(c,o)=>rmat(R,c,o);const s
 /* ---------- 骨骼角色模型（KayKit 角色包，CC0，见 models/LICENSE.txt） ---------- */
 const GM={},CLP={};let glbReady=false,NORM=1;
 const GLOOK={
- oath:{m:'knight',w:['1H_Sword','Round_Shield'],st:'melee'},
- star:{m:'mage',w:['2H_Staff'],st:'staff',orb:'#9fe6ff'},
- wild:{m:'ranger',w:['1H_Crossbow'],st:'bow'},
- aerin:{m:'mage',w:['2H_Staff'],st:'staff',orb:'#ffe58a',tint:'#f6efff'},
- glen:{m:'knight',w:['1H_Sword','Round_Shield'],st:'melee',tint:'#c4d2ff'},
- boru:{m:'barbarian',w:['1H_Axe'],st:'melee',sc:1.08},
- mira:{m:'rogue',w:[],st:'melee',idle:'Unarmed_Idle'},
+ // 正常比例人物（Quaternius，见 models/LICENSE.txt）；载入失败时退回 fb 指向的 Q 版造型
+ oath:{m:'q_advm',rig:'q',st:'melee',idle:'Idle_Sword',h:1.85,add:[['q_hooded','Sword']],hide:['Backpack'],att:[{m:'knight',n:'Round_Shield',b:'LowerArmL',p:[-.0006,.0804,.0693],r:[-.177,.988,-3.094],sz:.3}],fb:'oath_k'},
+ star:{m:'q_wizard',rig:'w',st:'staff',wn:'Wizard_Staff',tipFlip:1,orb:'#9fe6ff',h:1.85,fb:'star_k'},
+ wild:{m:'q_hooded',rig:'q',st:'bow',h:1.8,hide:['Sword'],att:[{m:'ranger',n:'1H_Crossbow',b:'WristR',p:[0,.0089,0],r:[-1.73,.663,1.794],sz:.3}],fb:'wild_k'},
+ aerin:{m:'q_witch',rig:'q',st:'caster',h:1.75,fb:'aerin_k'},
+ glen:{m:'q_king',rig:'q',st:'melee',idle:'Idle_Sword',h:1.9,add:[['q_hooded','Sword']],fb:'glen_k'},
+ boru:{m:'q_farmer',rig:'q',st:'melee',h:1.88,fb:'boru_k'},
+ mira:{m:'q_advf',rig:'q',st:'melee',h:1.72,fb:'mira_k'},
+ oath_k:{m:'knight',w:['1H_Sword','Round_Shield'],st:'melee'},
+ star_k:{m:'mage',w:['2H_Staff'],st:'staff',orb:'#9fe6ff'},
+ wild_k:{m:'ranger',w:['1H_Crossbow'],st:'bow'},
+ aerin_k:{m:'mage',w:['2H_Staff'],st:'staff',orb:'#ffe58a',tint:'#f6efff'},
+ glen_k:{m:'knight',w:['1H_Sword','Round_Shield'],st:'melee',tint:'#c4d2ff'},
+ boru_k:{m:'barbarian',w:['1H_Axe'],st:'melee',sc:1.08},
+ mira_k:{m:'rogue',w:[],st:'melee',idle:'Unarmed_Idle'},
  skeleton:{m:'skeleton',add:[['knight','1H_Sword'],['knight','Round_Shield']],st:'melee'},
  mudscale:{m:'barbarian',w:['1H_Axe'],st:'melee',tint:'#a3dd88'},
  seer:{m:'mage',w:['2H_Staff'],st:'staff',orb:'#7dff7a',tint:'#8fe3c4'},
  garuk:{m:'barbarian',w:['1H_Axe','Barbarian_Round_Shield'],st:'melee',tint:'#90d276',sc:1.5},
- wolf:{m:'wolf',cre:1,h:1.15,cn:{idle:'Idle',walk:'Walk',run:'Gallop',atk:'Attack',hit:'Idle_HitReact_Left',death:'Death'},wpx:55,rpx:150},
- pet:{m:'wolf',cre:1,h:1.3,glowC:'#8fd8ff',op:.78,cn:{idle:'Idle',walk:'Walk',run:'Gallop',atk:'Attack',hit:'Idle_HitReact_Left',death:'Death'},wpx:55,rpx:150},
+ boar:{m:'boar',cre:1,h:1.05,cn:{idle:'Idle',walk:'Walk',run:'Run',atk:'Headbutt',hit:null,death:'Death'},wpx:46,rpx:98,ats:1.5,lunge:.7,hop:.08,tusks:1,fur:{len:.05,den:80,n:8,m:/^Boar/,ridge:{up:[0,0,1],lo:.0125,hi:.0155,k:2}}},
+ wolf:{m:'wolf',cre:1,h:1.15,cn:{idle:'Idle',walk:'Walk',run:'Gallop',atk:'Attack',hit:'Idle_HitReact_Left',death:'Death'},wpx:28,rpx:106,ats:1.8,lunge:.55,hop:.2,fur:{len:.07,den:95,n:10,m:/^Main/}},
+ pet:{m:'wolf',cre:1,h:1.3,glowC:'#8fd8ff',op:.78,cn:{idle:'Idle',walk:'Walk',run:'Gallop',atk:'Attack',hit:'Idle_HitReact_Left',death:'Death'},wpx:28,rpx:106,ats:1.8,lunge:.55,hop:.2},
  shroom:{m:'mushnub',cre:1,h:1.05,cn:{idle:'Idle',walk:'Walk',run:'Walk',atk:'Bite_Front',hit:'HitRecieve',death:'Death'},wpx:45,rpx:90},
  rotheart:{m:'mushking',cre:1,h:3.4,cn:{idle:'Idle',walk:'Walk',run:'Run',atk:'Weapon',hit:'HitReact',death:'Death'},wpx:45,rpx:110},
- toad:{m:'frog',cre:1,h:1.55,cn:{idle:'Idle',walk:'Walk',run:'Run',atk:'Punch',hit:'HitReact',death:'Death'},wpx:45,rpx:110},
+ toad:{m:'frog',cre:1,h:1.55,cn:{idle:'Idle',walk:'Walk',run:'Run',atk:'Punch',hit:'HitReact',death:'Death'},wpx:40,rpx:94,lunge:.4,hop:.3},
  wraith:{m:'ghost',cre:1,h:1.9,glowC:'#7a52d6',recolor:{Ghost_Main:'#a58cff'},op:.86,cn:{idle:'Flying_Idle',walk:'Flying_Idle',run:'Fast_Flying',atk:'Punch',hit:'HitReact',death:'Death'},wpx:60,rpx:120},
  vik:{m:'demon',cre:1,h:2.5,recolor:{Demon_Main:'#b9bcc4'},cn:{idle:'Idle',walk:'Walk',run:'Run',atk:'Weapon',hit:'HitReact',death:'Death'},wpx:45,rpx:110},
 };
 const UPB=/^(spine|chest|upperarm|lowerarm|wrist|hand|head|elbowIK)/;
-function glookOf(e){if(!glbReady)return null;const k=e.kind==='pl'?e.cls:e.kind==='npc'?e.id:e.kind==='mob'?e.type:e.kind==='pet'?'pet':null;return(k&&GLOOK[k])||null}
-async function loadGLB(onp){const ld=new GLTFLoader(),names=['anims','knight','mage','ranger','rogue','barbarian','skeleton','wolf','mushnub','mushking','frog','ghost','demon','village'];let done=0;
- const res=await Promise.all(names.map(n=>ld.loadAsync('models/'+n+'.glb').then(g=>{onp&&onp(++done/names.length);return g})));
- names.forEach((n,i)=>{if(i){const s=res[i].scene;s.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});GM[n]={scene:s,clp:{}};if(n==='village'){s.updateMatrixWorld(true);VP={};for(const c of s.children)VP[c.name]=c;return}if(i>6){s.updateMatrixWorld(true);const b=new THREE.Box3();s.traverse(o=>{if(o.isSkinnedMesh)b.expandByObject(o,true)});GM[n].h=Math.max(.05,b.max.y-b.min.y);for(const c of res[i].animations){const nm=c.name.replace(/^.*\|/,'');GM[n].clp[nm]={u:c,l:new THREE.AnimationClip(nm+'_l',c.duration,[]),d:c.duration}}}}});
+// q：冒险者骨架（6 个人物共用 q_anims.glb）；w：法师骨架（自带动画）
+const RIGS={q:{up:/^(Abdomen|Torso|Chest|Neck|Head|Shoulder|UpperArm|LowerArm|Wrist|Index|Middle|Ring|Pinky|Thumb)/,cn:{idle:'Idle',walk:'Walk',run:'Run',hit:'HitRecieve',death:'Death'},cast:'Interact',cheer:'Wave',block:null,wpx:44,rpx:100,wph:0,rph:.37,clp:{}},
+ w:{up:/^(Abdomen|Torso|Neck|Head|Shoulder|UpperArm|LowerArm|Fist|Thumb|Weapon)/,cn:{idle:'Idle_Weapon',walk:'Walk',run:'Run_Weapon',hit:'RecieveHit',death:'Death'},cast:'Idle_Attacking',cheer:'Spell1',block:null,wpx:35.5,rpx:106,wph:.53,rph:.48,clp:{}}};
+// 各人物文件的静止姿势不同：动画里没有的骨骼，补上动画来源骨架的静止旋转，否则肩膀会摆成 T 字
+function splitClips(anims,up,dst,rest){const rb=[];rest&&rest.traverse(o=>{if(o.isBone)rb.push(o)});
+ for(const c of anims){const nm=c.name.replace(/^.*\|/,''),u=[],l=[],have=new Set(c.tracks.map(t=>t.name));
+  for(const b of rb){const k=b.name+'.quaternion';if(!have.has(k))c.tracks.push(new THREE.QuaternionKeyframeTrack(k,[0],b.quaternion.toArray()))}
+  for(const t of c.tracks)(up.test(t.name)?u:l).push(t);dst[nm]={u:new THREE.AnimationClip(nm+'_u',c.duration,u),l:new THREE.AnimationClip(nm+'_l',c.duration,l),d:c.duration}}}
+function glookOf(e){if(!glbReady)return null;const k=e.kind==='pl'?e.cls:e.kind==='npc'?e.id:e.kind==='mob'?e.type:e.kind==='pet'?'pet':null;let L=(k&&GLOOK[k])||null;if(L&&!GM[L.m]&&L.fb)L=GLOOK[L.fb];return L&&GM[L.m]?L:null}
+const CRE_M=new Set(['wolf','mushnub','mushking','frog','ghost','demon','boar']),SMOOTH_M=new Set(['wolf','boar']);
+// 低多边形动物是平直着色（每个面单独的顶点），先合并顶点再算平滑法线，皮毛壳层才不会在棱上裂开
+function smoothSkinned(s){s.traverse(o=>{if(!o.isSkinnedMesh)return;let g=o.geometry.clone();g.deleteAttribute('normal');if(!o.material.map&&g.attributes.uv)g.deleteAttribute('uv');g=mergeVertices(g,1e-4);g.computeVertexNormals();o.geometry=g})}
+// 壳层皮毛：同一网格沿法线外扩若干层，每层按静止姿势位置做随机毛簇裁剪，越外层越稀、越亮
+const FUR_OBC=function(sh){Object.assign(sh.uniforms,this.userData.fu);
+ sh.vertexShader='uniform float uK,uLen;uniform vec3 uUp,uRg;varying vec3 vFP;\n'+sh.vertexShader.replace('#include <skinning_vertex>','#include <skinning_vertex>\n vFP=position;transformed+=normalize(objectNormal)*uK*uLen*(1.+uRg.z*smoothstep(uRg.x,uRg.y,dot(position,uUp)));');
+ sh.fragmentShader='uniform float uK,uDen;varying vec3 vFP;\nfloat furH(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}\n'+sh.fragmentShader
+  .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n vec3 fq=vFP*uDen,fc=floor(fq),ff=fract(fq)-.5;float fr=furH(fc);if(fr<uK*.55||length(ff)>mix(.8,.2,uK))discard;')
+  .replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=mix(.6,1.12,uK)*(.86+.28*fr);')};
+function furMat(base,k,len,den,rg){const m=base.clone();m.userData={fu:{uK:{value:k},uLen:{value:len},uDen:{value:den},uUp:{value:new THREE.Vector3(...(rg?rg.up:[0,1,0]))},uRg:{value:new THREE.Vector3(rg?rg.lo:0,rg?rg.hi:1,rg?rg.k:0)}}};m.onBeforeCompile=FUR_OBC;return m}
+// 野猪獠牙：两根弯曲的锥体，在模型自身坐标里摆好，蒙皮到头骨上跟着头动
+let TUSK_G=null;
+function addTusks(R,m){let o=null;m.traverse(x=>{if(x.isSkinnedMesh&&!o)o=x});if(!o)return;const hi=o.skeleton.bones.findIndex(b=>b.name==='Head');if(hi<0)return;
+ if(!TUSK_G){const parts=[];for(const sd of[-1,1]){const g=new THREE.ConeGeometry(.36e-3,2.4e-3,7,5);g.translate(0,1.2e-3,0);const P=g.attributes.position;for(let i=0;i<P.count;i++){const t=P.getY(i)/2.4e-3;P.setZ(i,P.getZ(i)+t*t*.9e-3)}
+   const Y=new THREE.Vector3(sd*.45,-.15,1).normalize(),Z=new THREE.Vector3(0,1,0);Z.addScaledVector(Y,-Z.dot(Y)).normalize();const X=new THREE.Vector3().crossVectors(Y,Z);
+   g.applyMatrix4(new THREE.Matrix4().makeBasis(X,Y,Z).setPosition(sd*1.0e-3,-11.4e-3,9.75e-3));parts.push(g)}
+  const g=mergeGeometries(parts);g.computeVertexNormals();const n=g.attributes.position.count,si=new Uint16Array(n*4),sw=new Float32Array(n*4);for(let i=0;i<n;i++){si[i*4]=hi;sw[i*4]=1}
+  g.setAttribute('skinIndex',new THREE.BufferAttribute(si,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4));TUSK_G=g}
+ const g=TUSK_G;
+ const mt=new THREE.MeshStandardMaterial({color:'#eee3c8',roughness:.4});R.mats.push(mt);
+ const sm=new THREE.SkinnedMesh(g,mt);sm.bind(o.skeleton,o.bindMatrix);sm.position.copy(o.position);sm.quaternion.copy(o.quaternion);sm.scale.copy(o.scale);sm.frustumCulled=false;sm.castShadow=true;o.parent.add(sm)}
+const FUR_LITE=matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<600;
+function addFur(R,L,m){const F=L.fur;if(!F)return;const n=qL>=1||FUR_LITE?Math.ceil(F.n/2):F.n,tg=[];R.root.updateMatrixWorld(true);R.fur=[];
+ m.traverse(o=>{if(o.isSkinnedMesh&&F.m.test(o.material.name))tg.push(o)});
+ for(const o of tg){const ws=o.getWorldScale(new THREE.Vector3()).x||1,len=F.len/ws,den=F.den*ws;
+  for(let i=1;i<=n;i++){const mt=furMat(o.material,i/n,len,den,F.ridge);R.mats.push(mt);if(R.flash.includes(o.material))R.flash.push(mt);
+   const sm=new THREE.SkinnedMesh(o.geometry,mt);sm.bind(o.skeleton,o.bindMatrix);sm.position.copy(o.position);sm.quaternion.copy(o.quaternion);sm.scale.copy(o.scale);sm.frustumCulled=false;sm.castShadow=false;sm.receiveShadow=true;o.parent.add(sm);R.fur.push(sm)}}}
+async function loadGLB(onp){const ld=new GLTFLoader(),core=['anims','knight','mage','ranger','rogue','barbarian','skeleton','wolf','mushnub','mushking','frog','ghost','demon','village'],extra=['boar','q_anims','q_advm','q_hooded','q_advf','q_king','q_farmer','q_witch','q_wizard'],names=[...core,...extra];let done=0;
+ const res=await Promise.all(names.map((n,i)=>{const p=ld.loadAsync('models/'+n+'.glb').then(g=>{onp&&onp(++done/names.length);return g});return i<core.length?p:p.catch(err=>{console.warn('人物模型载入失败',n,err);onp&&onp(++done/names.length);return null})}));
+ names.forEach((n,i)=>{if(i&&res[i]){const s=res[i].scene;s.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});GM[n]={scene:s,clp:{}};if(n==='village'){s.updateMatrixWorld(true);VP={};for(const c of s.children)VP[c.name]=c;return}
+  if(n==='q_anims'){splitClips(res[i].animations,RIGS.q.up,RIGS.q.clp,s);delete GM[n];return}
+  if(n.startsWith('q_')){s.updateMatrixWorld(true);const b=new THREE.Box3();s.traverse(o=>{if(o.isSkinnedMesh)b.expandByObject(o,true)});GM[n].h=Math.max(.05,b.max.y-b.min.y);if(n==='q_wizard')splitClips(res[i].animations,RIGS.w.up,RIGS.w.clp);return}
+  if(SMOOTH_M.has(n))smoothSkinned(s);
+  if(CRE_M.has(n)){s.updateMatrixWorld(true);const b=new THREE.Box3();s.traverse(o=>{if(o.isSkinnedMesh)b.expandByObject(o,true)});GM[n].h=Math.max(.05,b.max.y-b.min.y);for(const c of res[i].animations){const nm=c.name.replace(/^.*\|/,'');GM[n].clp[nm]={u:c,l:new THREE.AnimationClip(nm+'_l',c.duration,[]),d:c.duration}}}}});
  const k=GM.knight.scene;k.updateMatrixWorld(true);const box=new THREE.Box3();k.traverse(o=>{if(o.isSkinnedMesh&&/_(Body|Head|Leg)/.test(o.name))box.expandByObject(o,true)});
  NORM=1.78/Math.max(.5,box.max.y-box.min.y);
  for(const c of res[0].animations){const u=[],l=[];for(const t of c.tracks)(UPB.test(t.name)?u:l).push(t);CLP[c.name]={u:new THREE.AnimationClip(c.name+'_u',c.duration,u),l:new THREE.AnimationClip(c.name+'_l',c.duration,l),d:c.duration}}
  glbReady=true;try{buildVillage()}catch(err){console.warn('房屋模型拼装失败，保留简易房屋',err)}}
 function swapRigs(){for(const e of[pl,preview,...npcs,...mobs])if(e&&e.R&&!e.R.glb&&glookOf(e))disposeRig(e)}
 function gAct(R,n){let a=R.A[n];if(!a){const c=R.clp[n];if(!c)return null;a=R.A[n]={n,u:R.mx.clipAction(c.u),l:R.mx.clipAction(c.l),d:c.d};for(const x of[a.u,a.l]){x.play();x.setEffectiveWeight(0)}}return a}
-function buildGLB(L){const R=newRig('glb');R.glb=1;R.spec=L;R.style=L.st;R.A={};R.fades=[];R.osW=0;R.os=null;R.clp=L.cre?GM[L.m].clp:CLP;R.cn=L.cn||HCN;R.cre=!!L.cre;
+function buildGLB(L){const R=newRig('glb');R.glb=1;R.spec=L;R.style=L.st;R.A={};R.fades=[];R.osW=0;R.os=null;R.rig=L.rig||null;const RG=L.rig?RIGS[L.rig]:null;R.clp=L.cre?GM[L.m].clp:RG?RG.clp:CLP;R.cn=L.cn||(RG?RG.cn:HCN);R.cre=!!L.cre;
  const m=SkeletonUtils.clone(GM[L.m].scene);R.tilt.add(m);R.model=m;const mm=new Map();
  const own=src=>{let c=mm.get(src);if(!c){c=src.clone();if(L.tint)c.color.multiply(new THREE.Color(L.tint));if(L.recolor&&L.recolor[src.name])c.color.set(L.recolor[src.name]);if(L.glowC&&!/Eye/.test(src.name)){c.emissive.set(L.glowC);c.emissiveIntensity=.55}if(L.op&&!/Eye/.test(src.name)){c.transparent=true;c.opacity=L.op;c.depthWrite=false}mm.set(src,c);R.mats.push(c);if(c.emissive&&c.emissive.getHex()===0&&!c.emissiveMap)R.flash.push(c)}return c};
- for(const[mn,nn]of L.add||[]){const src=GM[mn].scene.getObjectByName(nn);if(!src)continue;const hs=m.getObjectByName(src.parent.name);if(hs){const c=src.clone();hs.add(c);(L.w=L.w||[]).push(nn)}}
+ for(const[mn,nn]of L.add||[]){const src=GM[mn]&&GM[mn].scene.getObjectByName(nn);if(!src)continue;const hs=m.getObjectByName(src.parent.name);if(hs){const c=src.clone();c.visible=true;hs.add(c);L.w=L.w||[];if(!L.w.includes(nn))L.w.push(nn)}}
+ if(L.hide)m.traverse(o=>{if(L.hide.includes(o.name)&&!(L.add||[]).some(a=>a[1]===o.name&&o.parent&&o.parent.isBone&&o.userData.added))o.visible=false});
+ // 从别的模型借武器挂到骨骼上：尺寸按人物身高换算，位置/角度可在 GLOOK 里微调
+ if(L.att){m.updateMatrixWorld(true);const H0=GM[L.m].h||1;for(const a of L.att){const src=GM[a.m]&&GM[a.m].scene.getObjectByName(a.n),bone=m.getObjectByName(a.b);if(!src||!bone)continue;
+  const c=src.clone();c.visible=true;c.position.set(0,0,0);c.rotation.set(0,0,0);c.scale.set(1,1,1);c.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(c),sz=new THREE.Vector3();bx.getSize(sz);
+  const ws=new THREE.Vector3();bone.getWorldScale(ws);const k=H0/ws.x;c.scale.setScalar(a.sz*k/Math.max(sz.x,sz.y,sz.z,1e-4)*1);c.position.set(a.p[0]*k,a.p[1]*k,a.p[2]*k);c.rotation.set(a.r[0],a.r[1],a.r[2]);c.name=a.n;bone.add(c);c.userData.att=a}}
  m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.material=own(o.material)}});
  const vis=L.w||[];m.traverse(o=>{if(/^handslot/.test(o.name))for(const c of o.children)c.visible=vis.includes(c.name)});
- if(L.st==='melee'||L.st==='staff'){const wn=m.getObjectByName(vis[0]||'');let mesh=null;if(wn)wn.traverse(o=>{if(!mesh&&o.isMesh)mesh=o});
-  if(mesh){const g=mesh.geometry;g.computeBoundingBox();const b=g.boundingBox,s=new THREE.Vector3();b.getSize(s);const ax=s.x>s.y?(s.x>s.z?'x':'z'):(s.y>s.z?'y':'z');const far=Math.abs(b.max[ax])>Math.abs(b.min[ax])?b.max[ax]:b.min[ax];
+ if(L.st==='melee'||L.st==='staff'){const wn=m.getObjectByName(L.wn||vis[0]||'');let mesh=null;if(wn)wn.traverse(o=>{if(!mesh&&o.isMesh)mesh=o});
+  if(mesh){const g=mesh.geometry;g.computeBoundingBox();const b=g.boundingBox,s=new THREE.Vector3();b.getSize(s);const ax=s.x>s.y?(s.x>s.z?'x':'z'):(s.y>s.z?'y':'z');let far=Math.abs(b.max[ax])>Math.abs(b.min[ax])?b.max[ax]:b.min[ax];if(L.tipFlip)far=far===b.max[ax]?b.min[ax]:b.max[ax];
    const tip=new THREE.Object3D(),base=new THREE.Object3D();tip.position[ax]=far*.96;base.position[ax]=far*.3;mesh.add(tip,base);R.wpn={userData:{tip,base}};
    if(L.orb){const sp=glow(L.orb,.9/NORM);tip.add(sp);R.wpn.userData.orb=sp}}}
- const sc=L.sc||1;R.sc=sc;if(L.cre){R.root.scale.setScalar(L.h/GM[L.m].h);R.h=L.h}else{R.root.scale.setScalar(NORM*sc);R.h=1.78*sc}
+ const sc=L.sc||1;R.sc=sc;if(L.cre){R.root.scale.setScalar(L.h/GM[L.m].h);R.h=L.h}else if(L.rig){R.h=(L.h||1.85)*sc;R.root.scale.setScalar(R.h/GM[L.m].h)}else{R.root.scale.setScalar(NORM*sc);R.h=1.78*sc}
+ addFur(R,L,m);if(L.tusks)addTusks(R,m);
  R.mx=new THREE.AnimationMixer(m);R.li=gAct(R,L.idle||R.cn.idle);R.lw=gAct(R,R.cn.walk);R.lr=gAct(R,R.cn.run);
  R.anim=animGLB;return R}
 function makeRig(e){const GL=glookOf(e);if(GL){try{return buildGLB(GL)}catch(err){console.warn('骨骼模型创建失败，改用简易模型',err)}}
@@ -1049,14 +1103,20 @@ function makeRig(e){const GL=glookOf(e);if(GL){try{return buildGLB(GL)}catch(err
 /* ---------- 动画 ---------- */
 const D=(o,k,v,r,dt)=>{o[k]=damp(o[k],v,r,dt)};
 function commonAnim(R,e,dt){
- const f=e.hitT>0?e.hitT/.15:0,ice=e.root>0&&e.rootK==='ice';for(const m of R.flash){if(f>0)m.emissive.setRGB(f*.8,f*.75,f*.7);else if(ice)m.emissive.setRGB(.1,.35,.55);else m.emissive.setRGB(0,0,0)}
- R.tilt.position.z=damp(R.tilt.position.z,-(e.hitT>0?e.hitT*2.2:0),20,dt);
+ const f=e.hitT>0?e.hitT/.15*(e.dead?Math.max(0,1-(e.deadT||0)/.2):1):0,ice=e.root>0&&e.rootK==='ice';for(const m of R.flash){if(f>0)m.emissive.setRGB(f*.8,f*.75,f*.7);else if(ice)m.emissive.setRGB(.1,.35,.55);else m.emissive.setRGB(0,0,0)}
+ if(!R.glb)R.tilt.position.z=damp(R.tilt.position.z,-(e.hitT>0?e.hitT*2.2:0),20,dt);
  if(e.dead){const t=e.deadT||0,q=R.type==='quad'||R.type==='toad';if(R.glb){if(t>2.4)R.tilt.position.y=-(t-2.4)*.5}else if(R.float){R.tilt.scale.setScalar(Math.max(.01,1-t*1.2));R.tilt.position.y=t*.6}else{D(R.tilt.rotation,'x',q?0:-1.45,7,dt);D(R.tilt.rotation,'z',q?1.5:0,7,dt);if(t>2)R.tilt.position.y=-(t-2)*.6}}
  else if(R.tilt.rotation.x||R.tilt.rotation.z||R.tilt.position.y||R.tilt.scale.x!==1){R.tilt.rotation.x=R.tilt.rotation.z=0;R.tilt.position.y=0;R.tilt.scale.setScalar(1)}
- R.tilt.rotation.y=e.spinA>0&&!R.glb?(1-e.spinA/.45)*TAU:0}
+ R.tilt.rotation.y=e.spinA>0&&(!R.glb||R.rig)?(1-e.spinA/.45)*TAU:0;
+ // 出招时先后撤半步再扑上去（野兽还会跃起），挨打时被打退一截再站回来
+ if(R.glb){const rs=R.root.scale.x||1,S=R.spec,ap=e.dead||e.cast?-1:atkP(e);let lz=0,ly=0;
+  if(ap>=0){const amt=(S.lunge??(R.cre?.35:R.style==='melee'?.3:R.style==='bow'?-.06:.08))*(e.atkS==='spell'&&!R.cre?.6:1);
+   lz=amt*(ap<.2?-.3*sstep(0,.2,ap):ap<.42?lerp(-.3,1,sstep(.2,.42,ap)):1-sstep(.5,1,ap));if(S.hop)ly=S.hop*Math.sin(Math.PI*clamp((ap-.16)/.36,0,1))}
+  const kb=(R.cre?.3:.2)*(e.boss||e.elite?.35:1);R.kb=damp(R.kb||0,e.hitT>0&&!e.dead?-kb:0,e.hitT>0?30:7,dt);
+  R.tilt.position.z=(lz+R.kb)/rs;if(!e.dead)R.tilt.position.y=ly/rs}}
 function atkP(e){return e.atkA>0?1-e.atkA/e.atkD:-1}
 const sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
-const WALK_PX=72,RUN_PX=165,HCN={idle:'Idle',walk:'Walking_A',run:'Running_A',hit:'Hit_A',death:'Death_A'};
+const WALK_PX=20,RUN_PX=85,HCN={idle:'Idle',walk:'Walking_A',run:'Running_A',hit:'Hit_A',death:'Death_A'};
 function playOS(R,n,o={}){const a=gAct(R,n);if(!a)return;const prev=R.os;let w0=0;
  if(prev){if(prev.a===a)w0=R.osW;else R.fades.push({a:prev.a,w:R.osW,full:prev.full})}
  const fi=R.fades.findIndex(f=>f.a===a);if(fi>=0){w0=Math.max(w0,R.fades[fi].w);R.fades.splice(fi,1)}
@@ -1064,23 +1124,33 @@ function playOS(R,n,o={}){const a=gAct(R,n);if(!a)return;const prev=R.os;let w0=
  R.os={a,n,t:off,ts,end:a.d*(o.cut||.92),loop:!!o.loop,hold:!!o.hold,full:!!o.full,max:o.max||1};R.osW=w0}
 function endOS(R){if(!R.os)return;R.fades.push({a:R.os.a,w:R.osW,full:R.os.full});R.os=null;R.osW=0}
 function atkClip(R,e){const st=e.atkS||R.style;
- if(R.cre)return[R.cn.atk,1.35,1];
+ if(R.cre)return[R.cn.atk,R.spec.ats||1.35,1];
+ if(R.rig==='q'){R.bash=0;if(e.spinA>0)return['Sword_Slash',1.7,1];R.ci=(R.ci||0)+1;
+  if(R.style==='melee'){if(st==='spell')return['Sword_Slash',1.1,1];if(R.ci%3===2){R.bash=1;return['Punch_Left',1.35,1]}return['Sword_Slash',R.ci%3?1.4:1.25,0]}
+  if(R.style==='bow')return['Gun_Shoot',1.6,0];
+  if(R.style==='caster')return st==='spell'?['Interact',1.4,0]:['Gun_Shoot',1.5,0];
+  return[R.ci%2?'Punch_Left':'Punch_Right',1.6,0]}
+ if(R.rig==='w')return st==='spell'?['Spell2',1.35,0]:R.style==='staff'?['Spell1',1.6,0]:['Staff_Attack',1.5,0];
  if(e.spinA>0)return['2H_Melee_Attack_Spin',1.7,1];
  if(R.style==='melee'){if(st==='spell')return['2H_Melee_Attack_Chop',1.5,1];R.ci=(R.ci||0)+1;return[['1H_Melee_Attack_Slice_Diagonal','1H_Melee_Attack_Chop','1H_Melee_Attack_Slice_Horizontal','1H_Melee_Attack_Stab'][R.ci%4],1.55,0]}
  if(R.style==='staff')return st==='spell'?['Spellcast_Raise',1.6,0]:['Spellcast_Shoot',1.7,0];
  if(R.style==='bow')return['1H_Ranged_Shoot',1.8,0];
  return['1H_Melee_Attack_Chop',1.5,0]}
-function animGLB(R,e,dt){const sp=e.dead?0:(e.spd||0)/R.sc;
+const _ov=new THREE.Vector3(),_tq=new THREE.Quaternion(),_tq2=new THREE.Quaternion(),_UP=new THREE.Vector3(0,1,0);
+function animGLB(R,e,dt){
+ if(R.fur){const far=camera.position.distanceToSquared(R.root.position)>400;if(far!==R.furFar){R.furFar=far;for(const s of R.fur)s.visible=!far}}
+const sp=e.dead?0:(e.spd||0)/R.sc;
  if(R.wasDead===undefined){R.wasDead=e.dead;if(e.dead){playOS(R,R.cn.death,{hold:1,full:1,off:R.clp[R.cn.death].d*.99});R.osW=1}}
  if(e.dead&&!R.wasDead)playOS(R,R.cn.death,{hold:1,full:1,ts:1.15});
  else if(!e.dead&&R.wasDead){if(R.os){R.os.a.u.stop();R.os.a.l.stop()}R.os=null;R.osW=0}
  R.wasDead=e.dead;
  if(!e.dead){
-  if(e.cast&&!R.casting){R.casting=1;playOS(R,'Spellcasting',{loop:1,hold:1})}
-  else if(!e.cast&&R.casting){R.casting=0;if(R.os&&R.os.n==='Spellcasting')endOS(R)}
+  const RG=R.rig?RIGS[R.rig]:null,castN=RG?RG.cast:'Spellcasting';
+  if(e.cast&&!R.casting){R.casting=1;playOS(R,castN,{loop:1,hold:1})}
+  else if(!e.cast&&R.casting){R.casting=0;if(R.os&&R.os.n===castN)endOS(R)}
   if(e.atkA>(R.lastAtk||0)+1e-3){const[n,ts,full]=atkClip(R,e);playOS(R,n,{ts,full})}
   if(e.hitT>0&&!(R.lastHit>0)&&(!R.os||R.os.n===R.cn.hit))playOS(R,R.cn.hit,{ts:1.5,max:R.cre?.8:.6});
-  if(e.kind==='pl'){if(R.lv!==undefined&&e.lv>R.lv)playOS(R,'Cheer',{ts:1.15,max:.9});R.lv=e.lv;if(e.bulwark>(R.bw||0)+1)playOS(R,'Block',{ts:1.3});R.bw=e.bulwark}}
+  if(e.kind==='pl'){if(R.lv!==undefined&&e.lv>R.lv)playOS(R,RG?RG.cheer:'Cheer',{ts:1.15,max:.9});R.lv=e.lv;const bN=RG?RG.block:'Block';if(bN&&e.bulwark>(R.bw||0)+1)playOS(R,bN,{ts:1.3});R.bw=e.bulwark}}
  R.lastAtk=e.atkA;R.lastHit=e.hitT;
  if(R.os&&!R.os.loop&&!R.os.hold){R.os.t+=dt*R.os.ts;if(R.os.t>=R.os.end)endOS(R)}
  R.osW=damp(R.osW,R.os?R.os.max:0,R.os?18:10,dt);
@@ -1089,12 +1159,22 @@ function animGLB(R,e,dt){const sp=e.dead?0:(e.spd||0)/R.sc;
  const tot=R.osW+R.fades.reduce((s,f)=>s+f.w,0),k=tot>1?1/tot:1,mv=sstep(12,60,sp);let uS=0,lS=0;
  const setW=(a,w,full)=>{const wu=w*k,wl=wu*(full?1:1-mv);a.u.setEffectiveWeight(wu);a.l.setEffectiveWeight(wl);uS+=wu;lS+=wl};
  if(R.os)setW(R.os.a,R.osW,R.os.full);for(const f of R.fades)setW(f.a,f.w,f.full);
- const wr=sstep(95,150,sp),ww=sstep(6,40,sp)*(1-wr),wi=1-wr-ww;
+ const S=R.spec,RGg=R.rig?RIGS[R.rig]:{},hk=R.rig?R.h/R.sc/1.85:1,WP=S.wpx||(RGg.wpx||WALK_PX)*hk,RP=S.rpx||(RGg.rpx||RUN_PX)*hk,hasW=R.lw&&R.lw!==R.li,hasR=R.lr&&R.lr!==R.lw&&R.lr!==R.li,r0=WP*1.5,r1=Math.max(r0+15,RP*.7);
+ const wr=sstep(r0,r1,sp),ww=(hasW?sstep(WP*.12,WP*.45,sp):sstep(4,14,sp))*(1-wr),wi=1-wr-ww;
  const lw=new Map();for(const[a,w]of[[R.li,wi],[R.lw,ww],[R.lr,wr]])if(a)lw.set(a,(lw.get(a)||0)+w);for(const[a,w]of lw){a.u.setEffectiveWeight(w*(1-uS));a.l.setEffectiveWeight(w*(1-lS))}
- const S=R.spec;if(R.lw&&R.lw!==R.li){const t=clamp(sp/(S.wpx||WALK_PX),.55,1.7);R.lw.u.timeScale=R.lw.l.timeScale=t}
- if(R.lr&&R.lr!==R.lw&&R.lr!==R.li){const t=clamp(sp/(S.rpx||RUN_PX),.7,1.6);R.lr.u.timeScale=R.lr.l.timeScale=t}
- if(R.wpn&&R.wpn.userData.orb)R.wpn.userData.orb.scale.setScalar((.9+(e.cast?.6+Math.sin(now*14)*.15:0))/NORM);
- R.mx.update(dt);commonAnim(R,e,dt)}
+ // 步伐相位同步：走/跑两段动画共用一个步态相位，脚步速度按实测步幅匹配移动速度，避免滑步和交叉腿
+ const gs=[];if(hasW)gs.push([R.lw,ww,clamp(sp/WP,.5,2.2),S.wph??RGg.wph??(R.cre?0:.30)]);if(hasR)gs.push([R.lr,wr,clamp(sp/RP,.45,2.4),S.rph??RGg.rph??(R.cre?0:.20)]);
+ let rate=0,ws=0;for(const[a,w,ts]of gs){rate+=w*ts/a.u.getClip().duration;ws+=w}
+ if(ws>.002)R.gph=((R.gph||0)+rate/ws*dt)%1;
+ for(const[a,,,off]of gs){const du=a.u.getClip().duration,t=(((R.gph||0)+off)%1)*du;a.u.timeScale=a.l.timeScale=0;a.u.time=t;a.l.time=Math.min(t,a.l.getClip().duration)}
+ if(R.wpn&&R.wpn.userData.orb){const o=R.wpn.userData.orb;o.scale.setScalar((.9+(e.cast?.6+Math.sin(now*14)*.15:0))/(R.rig?o.parent.getWorldScale(_ov).x||1:NORM))}
+ R.mx.update(dt);
+ // 挥砍时给躯干加一段先蓄后甩的扭转，让剑招幅度更大、更好读
+ if(R.rig==='q'&&R.style==='melee'&&!e.dead&&!(e.spinA>0)){const ap=atkP(e);if(ap>=0){const b=R.torsoB||(R.torsoB=R.model.getObjectByName('Torso'));
+  if(b&&b.parent){const tw=(ap<.26?-.5*sstep(0,.26,ap):ap<.5?lerp(-.5,.6,sstep(.26,.5,ap)):.6*(1-sstep(.5,1,ap)))*(R.bash?-.7:1);b.parent.getWorldQuaternion(_tq);_tq2.setFromAxisAngle(_UP,tw);b.quaternion.premultiply(_tq.clone().invert().multiply(_tq2).multiply(_tq))}}}
+ commonAnim(R,e,dt);
+ if(!e.dead){const yr=R.pry===undefined||dt<=0?0:((((e.ryaw??0)-R.pry+Math.PI)%TAU+TAU)%TAU-Math.PI)/dt;R.pry=e.ryaw??0;
+  R.bank=damp(R.bank||0,clamp(-yr*Math.min(sp,RP*1.6)/(RP*1.6)*.07,-.17,.17),7,dt);R.tilt.rotation.z=R.bank}else R.bank=0}
 function animHuman(R,e,dt){const sp=e.dead?0:clamp((e.spd||0)/(R.heavy?80:165),0,1.5);R.ph+=dt*(R.heavy?4:6+sp*5)*(sp>.06?1:0);const s=Math.sin(R.ph)*Math.min(sp,1.1),k=12;
  R.legs.forEach((l,i)=>D(l.rotation,'x',(i?-1:1)*s*.85,k,dt));
  R.body.position.y=R.baseY+Math.abs(Math.cos(R.ph))*.07*Math.min(sp,1)+Math.sin(now*2.2+e.x)*.008;
@@ -1139,11 +1219,14 @@ function animSimple(R,e,dt){const sp=e.dead?0:clamp((e.spd||0)/100,0,1.5);R.ph+=
 
 /* ---------- 同步实体与模型 ---------- */
 const fwdOf=e=>({x:Math.sin(e.yaw||0),y:Math.cos(e.yaw||0)});
+const FRU=new THREE.Frustum(),_fm=new THREE.Matrix4(),_sph=new THREE.Sphere();
 function syncEnt(e,dt){const X=e.x/T,Z=e.y/T,d2=(X-cam.tx)**2+(Z-cam.tz)**2;
  if(e.px!==undefined&&dt>0){const v=Math.hypot(e.x-e.px,e.y-e.py)/dt;e.spd=damp(e.spd||0,Math.min(v,1200),14,dt)}e.px=e.x;e.py=e.y;
  let R=e.R;if(!R){if(d2>3200)return;R=e.R=makeRig(e);scene.add(R.root);e.ryaw=e.yaw??0}
  const vis=d2<4200&&!(e.dead&&e.deadT>4.2);R.root.visible=vis;if(!vis)return;
- e.ryaw=dampAng(e.ryaw??0,e.yaw??0,e.kind==='pl'?16:10,dt);R.root.rotation.y=e.ryaw;
+ if(e.kind!=='pl'&&e!==preview){_sph.center.set(X,getH(e.x,e.y)+(R.h||2)*.5,Z);_sph.radius=(R.h||2)*.8+2.5;if(!FRU.intersectsSphere(_sph)){R.root.visible=false;R.off=(R.off||0)+dt;return}}
+ if(R.off){if(R.off>.6)e.ryaw=e.yaw??e.ryaw;R.off=0}
+ e.ryaw=dampAng(e.ryaw??0,e.yaw??0,e.kind==='pl'?12:8,dt);R.root.rotation.y=e.ryaw;
  R.root.position.set(X,getH(e.x,e.y),Z);R.anim(R,e,dt);
  if(e.stun>0){if(!R.stars){R.stars=grp(R.root,0,R.h/R.root.scale.x+.25,0);const sm=basic('#ffe27a');R.mats.push(sm);for(let i=0;i<3;i++){const s=add(R.stars,new THREE.OctahedronGeometry(.08,0),sm,Math.cos(i*TAU/3)*.3,0,Math.sin(i*TAU/3)*.3);s.castShadow=false}}R.stars.visible=true;R.stars.rotation.y+=dt*6}else if(R.stars)R.stars.visible=false;
  if(e.root>0&&e.rootK==='vine'){if(!R.vine){R.vine=grp(R.root);const vm=smat('#4ade80',{e:'#16a34a',ei:.6});R.mats.push(vm);for(let i=0;i<4;i++){const v=add(R.vine,new THREE.TorusGeometry(.42+i*.03,.035,4,16,TAU*.8),vm,0,.15+i*.22,0,[Math.PI/2,0,i]);v.castShadow=false}}R.vine.visible=true;R.vine.rotation.y+=dt*.8;R.vine.scale.setScalar((e.r/T*1.6+.3)/R.root.scale.x)}else if(R.vine)R.vine.visible=false}
@@ -1169,7 +1252,7 @@ function report(){if(pl)lbReport('dawnstar',power(),'ds:best')}
 
 /* ================= 镜头与输入 ================= */
 const cam={yaw:0,pitch:.9,dist:15,tx:70.5,tz:86,ty:0,drag:null};
-function resize(){W=innerWidth;H=innerHeight;renderer.setSize(W,H,false);postResize();camera.aspect=W/H;camera.fov=W<H?52:40;camera.updateProjectionMatrix();const sc=H*PR/(2*Math.tan(camera.fov*Math.PI/360));if(PA){PA.mat.uniforms.scale.value=sc;PN.mat.uniforms.scale.value=sc}}
+function resize(){W=innerWidth;H=innerHeight;renderer.setSize(W,H,false);postResize();camera.aspect=W/H;camera.fov=W<H?52:40;camera.updateProjectionMatrix();const sc=H*renderer.getPixelRatio()/(2*Math.tan(camera.fov*Math.PI/360));if(PA){PA.mat.uniforms.scale.value=sc;PN.mat.uniforms.scale.value=sc}}
 addEventListener('resize',resize);
 function updCam(dt,tx,tz,k=7){cam.tx=damp(cam.tx,tx,k,dt);cam.tz=damp(cam.tz,tz,k,dt);cam.ty=damp(cam.ty,Math.max(getH(cam.tx*T,cam.tz*T),WL),5,dt);
  const d=cam.dist,cp=Math.cos(cam.pitch);let x=cam.tx+Math.sin(cam.yaw)*cp*d,z=cam.tz+Math.cos(cam.yaw)*cp*d,y=cam.ty+1.1+Math.sin(cam.pitch)*d;const gy=Math.max(getH(x*T,z*T),WL)+1.8;if(y<gy)y=gy;
@@ -1232,13 +1315,19 @@ function updPl(dt){const c=CL[pl.cls];
  else if(pl.goal){const e=pl.goal.e;if(e.kind==='mob'&&e.dead)pl.goal=null;else{const d=dist(pl,e),nd=pl.goal.type==='npc'?70:c.rng+e.r-6;if(d>nd)v={x:(e.x-pl.x)/d,y:(e.y-pl.y)/d};else{const ty=pl.goal.type;pl.goal=null;if(ty==='npc')openNpc(e)}}}
  else if(pl.moveTo){const dx=pl.moveTo.x-pl.x,dy=pl.moveTo.y-pl.y,d=Math.hypot(dx,dy);if(d<8)pl.moveTo=null;else{v={x:dx/d,y:dy/d};if(d<40){v.x*=d/40;v.y*=d/40}}}
  if(!pl.dash){const tvx=v?v.x*pl.speed:0,tvy=v?v.y*pl.speed:0,acc=v?14:10;pl.vx=damp(pl.vx,tvx,acc,dt);pl.vy=damp(pl.vy,tvy,acc,dt);
-  const sp=Math.hypot(pl.vx,pl.vy);if(sp>3){if(pl.cast&&v)cancelCast(pl.cast.hearth?'回城被打断':'施法被打断');const ox=pl.x,oy=pl.y;if(!hitAt(pl.x+pl.vx*dt,pl.y,pl.cr))pl.x+=pl.vx*dt;else pl.vx*=.3;if(!hitAt(pl.x,pl.y+pl.vy*dt,pl.cr))pl.y+=pl.vy*dt;else pl.vy*=.3;
+  const sp=Math.hypot(pl.vx,pl.vy);if(sp>3){if(pl.cast&&v)cancelCast(pl.cast.hearth?'回城被打断':'施法被打断');const ox=pl.x,oy=pl.y;moveSlide(pl,dt);if(dt>0){pl.vx=(pl.x-ox)/dt;pl.vy=(pl.y-oy)/dt}
    if(pl.x===ox&&pl.y===oy&&pl.moveTo)pl.moveTo=null;if(v&&sp>20){pl.yaw=Math.atan2(pl.vx,pl.vy);pl.dir=Math.atan2(pl.vy,pl.vx)}
    pl.stepT-=dt*sp/170;if(pl.stepT<=0){pl.stepT=.32;const g=GT[tid(clamp(Math.floor(pl.x/T),0,TW-1),clamp(Math.floor(pl.y/T),0,TH-1))];FX.dust(atG(pl.x,pl.y),2,g===AS?'#5a4a44':g===ST?'#b8b2a6':g===MU?'#6a7048':'#b8a888',.45);if(sp>120)SFX.step()}}}
  if(pl.cast){pl.cast.t+=dt;if(pl.cast.tg)yawTo(pl,pl.cast.tg);if(!pl.cast.hearth&&Math.random()<.5){const q=launchPos();PA.emit(q.x+rnd(-.5,.5),q.y+rnd(-.3,.5),q.z+rnd(-.5,.5),0,0,0,.4,.2,CL[pl.cls].cc,{k:1.6})}if(pl.cast.t>=pl.cast.dur){const k=pl.cast;pl.cast=null;if(k.hearth)doHearth();else finishCast(k)}}
  pl.swingT=Math.max(-.01,pl.swingT-dt);
  const tg=validTarget();
  if(pl.atk&&tg&&!pl.cast&&!pl.dash){const d=dist(pl,tg);if(d<=c.rng+tg.r){if(!v)yawTo(pl,tg);if(pl.swingT<=0&&pl.atkA<=0){pl.swingT=c.as;autoAtk(tg)}}}}
+// 贴墙滑行：先直走，不行就在几个偏转方向和单轴滑动里挑前进最多的一个
+function moveSlide(e,dt){const mx=e.vx*dt,my=e.vy*dt,L2=mx*mx+my*my;if(L2<1e-6)return;
+ if(!hitAt(e.x+mx,e.y+my,e.cr)){e.x+=mx;e.y+=my;return}
+ const a=Math.atan2(my,mx),L=Math.sqrt(L2),c=[[mx,0],[0,my]];for(const o of[.3,-.3,.6,-.6]){const k=Math.cos(o)*L;c.push([Math.cos(a+o)*k,Math.sin(a+o)*k])}
+ let best=null,bp=L2*.08;for(const[dx,dy]of c){const pr=dx*mx+dy*my;if(pr>bp&&!hitAt(e.x+dx,e.y+dy,e.cr)){bp=pr;best=[dx,dy]}}
+ if(best){e.x+=best[0];e.y+=best[1]}}
 function swingAnim(e,dur,style){e.atkA=e.atkD=dur;e.atkS=style||null}
 function autoAtk(tg){yawTo(pl,tg);if(pl.cls==='oath'){swingAnim(pl,.5);trail(pl,'#fff3c4',.17,.14);SFX.swing();later(.24,()=>{if(!tg.dead&&dist(pl,tg)<CL.oath.rng+tg.r+30){dealMob(tg,1,true);pl.res=Math.min(pl.maxres,pl.res+9);impact(tg,'#ffe9b0',1)}})}
  else if(pl.cls==='star'){swingAnim(pl,.45);later(.18,()=>{if(!tg.dead){shoot(tg,.8,'#c4b5fd',16,.28,'orb');SFX.bolt()}})}
@@ -1359,22 +1448,26 @@ function renderTracker(){if(!pl)return;const act=QD.filter(q=>QS[q.id]&&QS[q.id]
  $('trk').innerHTML=h?'<div class="th">任务</div>'+h:''}
 
 /* ---------- 怪物 AI ---------- */
-function walk(e,tx,ty,sp,dt){const dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy);if(d<1)return;const a=Math.atan2(dy,dx),st=Math.min(sp*dt,d);
- if(e.d&&e.d.fly){e.x+=Math.cos(a)*st;e.y+=Math.sin(a)*st}
- else{let ok=false;for(const o of[0,.7,-.7,1.4,-1.4,2.1,-2.1]){const nx=e.x+Math.cos(a+o)*st,ny=e.y+Math.sin(a+o)*st;if(!hitAt(nx,ny,e.cr||10)){e.x=nx;e.y=ny;ok=true;break}}if(!ok)return}
- if(d>2)e.yaw=Math.atan2(dx,dy)}
+function walk(e,tx,ty,sp,dt){const dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy);if(d<1)return;const a=Math.atan2(dy,dx),fly=e.d&&e.d.fly,cr=e.cr||10;
+ if(now-(e.wkT??-9)>.3){e.cs=0;e.hd=Math.PI/2-(e.ryaw??e.yaw??0)}e.wkT=now;
+ e.cs=e.cs<sp?damp(e.cs,sp,5,dt):sp;const st=Math.min(e.cs*dt,d),la=Math.max(st,cr*.9);
+ let want=a;if(!fly){let ok=false;for(const o of[0,.5,-.5,1,-1,1.5,-1.5,2.1,-2.1]){if(!hitAt(e.x+Math.cos(a+o)*la,e.y+Math.sin(a+o)*la,cr)){want=a+o;ok=true;break}}if(!ok){e.cs*=.5;return}}
+ e.hd=dampAng(e.hd??want,want,d<30?14:7,dt);let nx=e.x+Math.cos(e.hd)*st,ny=e.y+Math.sin(e.hd)*st;
+ if(!fly&&hitAt(nx,ny,cr)){nx=e.x+Math.cos(want)*st;ny=e.y+Math.sin(want)*st;if(hitAt(nx,ny,cr))return;e.hd=want}
+ e.x=nx;e.y=ny;if(d>2)e.yaw=Math.PI/2-e.hd}
+function wanderSp(m){const L=glookOf(m);if(!L)return m.d.sp*.35;return Math.min(m.d.sp*.5,(L.wpx||WALK_PX)*1.25)}
 function updMob(m,dt){
  if(m.dead){m.deadT+=dt;if(m.temp){if(m.deadT>4.5)m.gone=1}else if(m.deadT>m.resp&&(!pl||dist(pl,{x:m.hx,y:m.hy})>360||m.deadT>m.resp*3)){resetMob(m);if(m.R){m.R.tilt.rotation.set(0,0,0);m.R.tilt.position.set(0,0,0);m.R.tilt.scale.setScalar(1)}FX.sparks(atG(m.x,m.y,.3),'#ffffff',10,3,.2)}return}
  m.hitT=Math.max(0,m.hitT-dt);m.atkA=Math.max(0,m.atkA-dt);m.stun=Math.max(0,m.stun-dt);m.root=Math.max(0,m.root-dt);if(m.say&&(m.say.t-=dt)<=0)m.say=null;
  const dp=pl&&!pl.dead?dist(m,pl):1e9;
  if(m.st==='idle'){m.wt-=dt;if(m.wt<=0){m.wt=rnd(2.5,6);const a=rnd(0,TAU),r=rnd(0,m.boss?30:70);m.wx=m.hx+Math.cos(a)*r;m.wy=m.hy+Math.sin(a)*r}
-  if(Math.hypot(m.wx-m.x,m.wy-m.y)>4)walk(m,m.wx,m.wy,m.d.sp*.35,dt);
+  {const wd=Math.hypot(m.wx-m.x,m.wy-m.y);if(wd>4)walk(m,m.wx,m.wy,wanderSp(m)*Math.min(1,.3+wd/40),dt)};
   if(m.hp<m.maxhp)m.hp=Math.min(m.maxhp,m.hp+m.maxhp*.1*dt);
   if(pl&&!pl.dead&&!m.d.neutral&&dp<aggroR(m)&&zoneAt(pl.x,pl.y)!==0)aggro(m)}
  else if(m.st==='chase'){
   if(dp>=1e9){m.st='ret';return}
   const home=Math.hypot(m.x-m.hx,m.y-m.hy);if(home>(m.boss?620:560)||(zoneAt(pl.x,pl.y)===0&&dp>160)){m.st='ret';if(m.temp)m.gone=1;clearTels(m);return}
-  const rng=m.d.rng||(m.r+pl.cr+10);
+  const rng=m.d.rng||(m.r+pl.cr+10+(m.d.rr||0));
   if(m.stun<=0){
    if(dp>rng*(m.d.rng?.9:1)){if(m.root<=0&&m.atkA<=0)walk(m,pl.x,pl.y,m.d.sp,dt)}else yawTo(m,pl);
    m.atkT-=dt;
@@ -1440,7 +1533,7 @@ const atmCur={fog:new THREE.Color('#c7dcea'),top:new THREE.Color('#5e9fe0'),hor:
 function updAtm(dt){const z=pl?curZone:zoneAt(cam.tx*T,cam.tz*T),A=ATM[Math.max(0,z)]||ATM[0],k=1-Math.exp(-dt*1.2);
  for(const key of['fog','top','hor','sun','hs','hg'])atmCur[key].lerp(_c.set(A[key]),k);for(const key of['si','hi','n','f'])atmCur[key]=lerp(atmCur[key],A[key],k);
  scene.fog.color.copy(atmCur.fog);scene.fog.near=atmCur.n;scene.fog.far=atmCur.f;skyU.top.value.copy(atmCur.top);skyU.hor.value.copy(atmCur.hor);sun.color.copy(atmCur.sun);sun.intensity=atmCur.si;hemi.color.copy(atmCur.hs);hemi.groundColor.copy(atmCur.hg);hemi.intensity=atmCur.hi*.55;
- envT-=dt;if(envT<=0){envT=.8;refreshEnv()}}
+ if(z!==envZ){envZ=z;envQ=[.05,1.6,4.5];envAcc=0}envAcc+=dt;if(envQ.length&&envAcc>=envQ[0]){envQ.shift();refreshEnv()}}
 
 /* ================= 更新 ================= */
 function update(dt){pl.time+=dt;
@@ -1454,7 +1547,7 @@ function update(dt){pl.time+=dt;
  if(curNpc&&dist(pl,curNpc)>180)closeWin('dlg');
  saveT+=dt;if(saveT>15){saveT=0;save()}
  uiT+=dt;if(uiT>.08){uiT=0;updHud()}}
-function animate(dt){shk=Math.max(0,shk-dt*28);
+function animate(dt){shk=Math.max(0,shk-dt*28);FRU.setFromProjectionMatrix(_fm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
  for(const m of mobs)syncEnt(m,dt);for(const n of npcs){syncEnt(n,dt);if(n.say&&(n.say.t-=dt)<=0)n.say=null}for(const p of pets)syncEnt(p,dt);if(pl)syncEnt(pl,dt);if(preview)syncEnt(preview,dt);
  for(let i=trails.length-1;i>=0;i--)if(!trails[i].update(dt))trails.splice(i,1);
  updFxObjs(dt);PA.update(dt);PN.update(dt);updLights(dt);ambient(dt);updAtm(dt);updHouseFade(dt);
@@ -1599,20 +1692,39 @@ const snd=$('bSnd');snd.classList.toggle('muted',muted);snd.onclick=()=>{au();mu
 
 /* ================= 主循环 ================= */
 let last=performance.now();
-function frame(t){requestAnimationFrame(frame);let dt=Math.min(.05,(t-last)/1000||0);last=t;
+let qL=0,qAcc=0,qN=0,qCool=10;
+// 持续掉帧时逐级降低渲染分辨率和抗锯齿（开局编译着色器的前 10 秒和偶发的单帧卡顿不算）
+function adaptQ(dt){if(state!=='play'||paused||document.hidden){qAcc=qN=0;return}qCool-=dt;if(dt>=.045||qCool>0){qAcc=qN=0;return}qAcc+=dt;qN++;if(qN<120)return;const avg=qAcc/qN;qAcc=0;qN=0;
+ if(avg>1/42&&qL<2){qL++;qCool=5;rtMain.samples=qL>=2?0:2;rtMain.dispose();renderer.setPixelRatio(PR*[1,.82,.68][qL]);resize()}}
+function frame(t){requestAnimationFrame(frame);if(dbgHold)return;let dt=Math.min(.05,(t-last)/1000||0);last=t;adaptQ(dt);tick(dt)}
+let dbgHold=false;
+function tick(dt){
  if(hitstop>0){hitstop-=dt;dt*=.12}
  now+=dt;U.time.value=now;
  if(state==='play'&&pl){if(!paused)update(dt);if(pl)updCam(paused?0:dt,pl.x/T+pl.vx/T*.25,pl.y/T+pl.vy/T*.25)}
  else if(state==='create'&&preview){preview.yaw+=dt*.5;cam.yaw=dampAng(cam.yaw,.35,2,dt);cam.dist=damp(cam.dist,5.6,3,dt);cam.pitch=damp(cam.pitch,.3,3,dt);updCam(dt,PV.x/T,PV.y/T,3)}
  else{cam.yaw+=dt*.04;cam.dist=damp(cam.dist,22,1,dt);cam.pitch=damp(cam.pitch,.62,1,dt);updCam(dt,70.5+Math.sin(now*.05)*6,86+Math.sin(now*.04)*3,2);
-  for(const m of mobs)if(!m.dead){m.wt-=dt;if(m.wt<=0){m.wt=rnd(2.5,6);const a=rnd(0,TAU),r=rnd(0,60);m.wx=m.hx+Math.cos(a)*r;m.wy=m.hy+Math.sin(a)*r}if(Math.hypot(m.wx-m.x,m.wy-m.y)>4)walk(m,m.wx,m.wy,m.d.sp*.35,dt)}}
+  for(const m of mobs)if(!m.dead){m.wt-=dt;if(m.wt<=0){m.wt=rnd(2.5,6);const a=rnd(0,TAU),r=rnd(0,60);m.wx=m.hx+Math.cos(a)*r;m.wy=m.hy+Math.sin(a)*r}{const wd=Math.hypot(m.wx-m.x,m.wy-m.y);if(wd>4)walk(m,m.wx,m.wy,wanderSp(m)*Math.min(1,.3+wd/40),dt)}}}
  animate(paused&&state==='play'?0:dt);drawLabels(dt);renderFrame()}
+// 载入时把所有角色建好、把会用到的着色器全部编译一遍，免得新怪物出现或第一次出招时卡一下
+function prewarm(){try{
+ for(const e of[...npcs,...mobs])if(!e.R){e.R=makeRig(e);scene.add(e.R.root);e.ryaw=e.yaw??0;e.R.root.position.set(e.x/T,getH(e.x,e.y),e.y/T)}
+ const gy=getH(cam.tx*T,cam.tz*T)-30,P=new THREE.Vector3(cam.tx,gy,cam.tz),junk=[];
+ FX.ring(P,'#ffffff',1,.001);FX.pillar(P,'#ffffff',2,.001);FX.meteor(P,.001,null,1);
+ const dc=decal(cam.tx*T,cam.tz*T,2,'#ff4a2a',.5);dc.mesh.position.y-=30;junk.push(dc.mesh);
+ for(const kind of['orb','arrow'])junk.push(mkProj({x:cam.tx*T,y:cam.tz*T,h:gy,tg:null,mult:0,col:'#ffffff',sp:1,sz:.3,kind}).o);
+ junk.push(new Trail({},'#ffffff',0,0).mesh);
+ const hm=HOUSE_V.flatMap(h=>h.mats);for(const m of hm){m.transparent=true;m.depthWrite=false;m.needsUpdate=true}
+ refreshEnv();updCam(0,cam.tx,cam.tz);renderer.compile(scene,camera);
+ for(const m of hm){m.transparent=false;m.depthWrite=true;m.needsUpdate=true}renderer.compile(scene,camera);
+ for(const o of junk)scene.remove(o);
+}catch(err){console.warn('预编译着色器失败',err)}}
 function boot(){resize();initWorld();resize();const lt=$('loadTxt');
- const lp=loadGLB(f=>{if(lt)lt.textContent=`正在载入角色 ${Math.round(f*100)}%`}).then(swapRigs).catch(err=>console.warn('角色模型载入失败，使用简易模型',err));
+ const lp=loadGLB(f=>{if(lt)lt.textContent=`正在载入角色 ${Math.round(f*100)}%`}).then(()=>{swapRigs();prewarm()}).catch(err=>console.warn('角色模型载入失败，使用简易模型',err));
  let go=false;const start=()=>{if(go)return;go=true;setupTitle();$('loading').classList.add('off');requestAnimationFrame(frame)};
  lp.then(start);setTimeout(start,12000)}
 setTimeout(boot,30);
-if(location.search.includes('debug'))window.__ds={get pl(){return pl},mobs,npcs,QS:()=>QS,startNew,continueGame,useSkill,actOn,openNpc,closeWin,dist,setTarget,revive,makeItem,recalc,buildBar,cam,aggro,fire,get state(){return state},renderer,scene};
+if(location.search.includes('debug'))window.__ds={get pl(){return pl},mobs,npcs,QS:()=>QS,startNew,continueGame,useSkill,actOn,openNpc,closeWin,dist,setTarget,revive,makeItem,recalc,buildBar,cam,aggro,fire,get state(){return state},renderer,scene,GLOOK,GM,RIGS,disposeRig,glookOf,hurtPl,step(n,dt=1/60){if(paused)resume();dbgHold=true;for(let i=0;i<n;i++)tick(dt)},run(){dbgHold=false;last=performance.now()}};
 </script>
 </body>
 </html>
