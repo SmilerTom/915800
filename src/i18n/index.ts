@@ -1,15 +1,8 @@
 // 多语言：自动按浏览器语言 / 时区选，用户手动切换后记住
 import { ref, watch } from 'vue'
+// 简体中文和英文是兜底语言，直接打包；其他语言按需加载（每种约 30 KB，用户一般只看一种）
 import zh from './locales/zh'
-import zhTW from './locales/zh-TW'
 import en from './locales/en'
-import ja from './locales/ja'
-import ko from './locales/ko'
-import es from './locales/es'
-import pt from './locales/pt'
-import fr from './locales/fr'
-import de from './locales/de'
-import ru from './locales/ru'
 
 export type Messages = typeof zh
 export type MsgKey = keyof Messages
@@ -28,7 +21,22 @@ export const LANGS: { code: Lang; label: string }[] = [
   { code: 'ru', label: 'Русский' },
 ]
 
-const DICT: Record<Lang, Messages> = { zh, 'zh-TW': zhTW, en, ja, ko, es, pt, fr, de, ru }
+const DICT: Partial<Record<Lang, Messages>> = { zh, en }
+const LOAD: Record<Exclude<Lang, 'zh' | 'en'>, () => Promise<{ default: Messages }>> = {
+  'zh-TW': () => import('./locales/zh-TW'),
+  ja: () => import('./locales/ja'),
+  ko: () => import('./locales/ko'),
+  es: () => import('./locales/es'),
+  pt: () => import('./locales/pt'),
+  fr: () => import('./locales/fr'),
+  de: () => import('./locales/de'),
+  ru: () => import('./locales/ru'),
+}
+/** 下载某种语言的翻译；失败时界面先用英文兜底 */
+async function loadDict(l: Lang) {
+  if (DICT[l]) return
+  try { DICT[l] = (await LOAD[l as keyof typeof LOAD]()).default } catch { /* 网络失败：t() 会退回英文 */ }
+}
 const KEY = 'lang'
 
 /** 浏览器语言代码 → 我们支持的语言 */
@@ -70,7 +78,7 @@ function detect(): Lang {
   if (fromUrl) return fromUrl
   if (isBot) return 'zh'
   const saved = localStorage.getItem(KEY) as Lang | null
-  if (saved && saved in DICT) return saved
+  if (saved && LANGS.some(x => x.code === saved)) return saved
   for (const tag of navigator.languages ?? [navigator.language]) {
     const l = fromTag(tag)
     if (l) return l
@@ -79,16 +87,23 @@ function detect(): Lang {
   return TZ[tz] ?? 'en'
 }
 
-export const lang = ref<Lang>(detect())
+const first = detect()
+// 首屏语言的翻译要在界面渲染前就绪（顶层 await：等它下载完，导入本模块的代码才继续执行）
+await loadDict(first)
+export const lang = ref<Lang>(first)
 
-export function setLang(l: Lang) {
-  lang.value = l
+/** 切换语言：先下载翻译再切，避免界面先闪一下英文 */
+let wanted: Lang = first
+export async function setLang(l: Lang) {
+  wanted = l
   localStorage.setItem(KEY, l)
+  await loadDict(l)
+  if (wanted === l) lang.value = l // 连续切换时只认最后一次
 }
 
 /** 取一句翻译；{name} 会被 params 替换 */
 export function t(key: MsgKey, params?: Record<string, string | number>): string {
-  let s: string = DICT[lang.value][key] ?? en[key] ?? zh[key] ?? key
+  let s: string = DICT[lang.value]?.[key] ?? en[key] ?? zh[key] ?? key
   if (params) for (const [k, v] of Object.entries(params)) s = s.replaceAll(`{${k}}`, String(v))
   return s
 }

@@ -12,7 +12,6 @@
 <meta property="og:description" content="免费在线图片工具：证件处理（识别四角拉正、按实际尺寸排 A4）、头像替换（裁剪旋转、证件圆角、文字清晰化、擦除改字、加水印）、AI 抠图、水印提取（框选水印去背景，导出透明 PNG），全部在浏览器本地处理，图片不上传。">
 <meta property="og:url" content="https://915800.xyz/photo/">
 <meta property="og:image" content="https://915800.xyz/og.png">
-<script async src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.webgpu.min.js"></script>
 <style>
   :root{--bg:#f5f6f8;--card:#fff;--line:#e3e5ea;--text:#1d2129;--muted:#6b7280;--pri:#2563eb;--pri-d:#1d4ed8}
   *{box-sizing:border-box}
@@ -685,10 +684,29 @@ async function fetchModel(url, statusEl) {
   }
   return buf;
 }
+// AI 运行库（约 330 KB）用到时才加载：只用证件处理、加水印的人不用下载它。加载失败下次点击会重试
+const ORT_BASE = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+let ortReady;
+function loadOrt() {
+  return ortReady ||= new Promise((ok, fail) => {
+    if (window.ort) return ok();
+    const sc = document.createElement('script'); sc.src = ORT_BASE + 'ort.webgpu.min.js'; sc.async = true;
+    // CDN 上的文件被篡改时浏览器拒绝执行（升级版本要同时更新哈希）
+    sc.integrity = 'sha384-kLVmxu3ZkURUzln+3FiMoTAFDFOD8PoImWtQkQG9BudtlZyzyFAfNErJUTSB7at7'; sc.crossOrigin = 'anonymous';
+    sc.onload = () => window.ort ? ok() : fail(); sc.onerror = () => { sc.remove(); fail(); };
+    document.head.append(sc);
+  }).then(() => {
+    ort.env.wasm.wasmPaths = ORT_BASE;
+    ort.env.logLevel = 'error'; // 屏蔽“部分节点分配到 CPU”之类的无害警告
+  }, () => { ortReady = null; throw new Error('AI 运行库加载失败，请检查网络'); });
+}
+// 各个工具上传图片后都要用 AI：用户第一次点击/拖入时就开始下载，等选好图片时通常已经下载完
+{
+  const evs = ['pointerdown', 'dragenter', 'keydown'];
+  const warm = () => { evs.forEach(e => removeEventListener(e, warm, true)); loadOrt().catch(() => {}); };
+  evs.forEach(e => addEventListener(e, warm, true));
+}
 function getSession(url, statusEl, ep = 'wasm') {
-  if (!window.ort) return Promise.reject(new Error('AI 运行库加载失败，请检查网络'));
-  ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
-  ort.env.logLevel = 'error'; // 屏蔽“部分节点分配到 CPU”之类的无害警告
   return sessions[url] ||= (async () => {
     const buf = await fetchModel(url, statusEl);
     statusEl.textContent = '加载模型…'; await nextPaint();
@@ -705,6 +723,8 @@ function levelMatte(matte, clean) {
 }
 // 返回与原图同尺寸的透明底主体画布
 async function rmbgSession(statusEl) {
+  if (!window.ort) statusEl.textContent = '加载 AI 运行库…';
+  await loadOrt(); // 先于显卡检测：网络失败不能被当成“显卡不可用”
   if (gpuOk) try {
     if (!await navigator.gpu.requestAdapter()) throw new Error('无可用显卡');
     return await getSession(RMBG_GPU_URL, statusEl, 'webgpu');
