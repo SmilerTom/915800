@@ -51,7 +51,7 @@ const content: Content = {
     {
       h: 'How the guides are written',
       p: [
-        'The guides are checked against the source of each game. Damage, odds, cooldowns and upgrade costs are the values the game really uses, not estimates. We revise them when a game changes. If something you read does not match what you see while playing, please send us an email.',
+        'The guides are checked against the source of each game. Damage, odds, cooldowns and upgrade costs are the values the game really uses, not estimates. The screenshots were taken from the games as they run on this site; none of them are mock-ups. We revise them when a game changes. If something you read does not match what you see while playing, please send us an email.',
       ],
     },
     {
@@ -88,6 +88,9 @@ const content: Content = {
       blocks: [
         {
           h: 'How scoring works',
+          img: [
+            { src: '/shots/jelly-match-1-en.webp', w: 1200, h: 792, alt: 'The 8×8 board of Jelly Match just after a match, with the points floating up', cap: 'Three jellies of one colour in a line disappear, the points for that match float up, and the jellies above drop into the gap.' },
+          ],
           p: ['Each round of clearing scores (jellies cleared) × 10 × the current combo, plus 50 for every bomb that goes off. The combo starts at 1 with your swap. If falling jellies line up on their own, that is combo 2 and everything in that round counts double, combo 3 counts triple, and so on.'],
           table: [
             ['What happens', 'Points'],
@@ -124,6 +127,9 @@ const content: Content = {
       blocks: [
         {
           h: 'What a pop can do',
+          img: [
+            { src: '/shots/bubble-wrap-1-en.webp', w: 1200, h: 792, alt: 'A half-popped sheet of bubble wrap with several golden bubbles left', cap: 'Holding the mouse button and sweeping across pops a whole row. The glowing gold ones are lucky bubbles, and the top left shows how many are left and how many you have popped in total.' },
+          ],
           p: ['An ordinary bubble sets off one of four small effects: a flying emoji (the most common, four times in ten), a sound word, a pinch of confetti or an expanding ring. About 6 in every 100 bubbles are golden lucky ones, with a chime, a big burst of confetti and a longer buzz on phones that support vibration.'],
         },
         {
@@ -151,6 +157,9 @@ const content: Content = {
       blocks: [
         {
           h: 'No two taps look the same',
+          img: [
+            { src: '/shots/wooden-fish-1-en.webp', w: 1200, h: 792, alt: 'The wooden fish just after a tap, with an effect and a blessing above it', cap: 'The same fish, but every tap brings a different effect and blessing. Merit and streak are at the top left, and auto tap is at the top right.' },
+          ],
           p: ['Every tap draws one of eight effects: a fountain of coins, an opening lotus, three golden rings, falling cherry blossoms, flying lucky characters, fireworks, a rainbow or twinkling stars. The game avoids showing the same one twice in a row and adds a short blessing. The knock is synthesised live, so its pitch shifts a little each time.'],
         },
         {
@@ -178,6 +187,9 @@ const content: Content = {
       blocks: [
         {
           h: 'All 12 foods and what they do',
+          img: [
+            { src: '/shots/slime-1-en.webp', w: 1200, h: 792, alt: 'A slime that has turned red after eating a chili, with 12 foods below', cap: 'One chili and the slime turns red and squints: so spicy! The row below holds all 12 foods; click one to feed it.' },
+          ],
           p: ['After each bite the slime takes on the colour of the food for 4 seconds, then turns green again. The reactions fall into eight groups:'],
           table: [
             ['Food', 'Reaction'],
@@ -215,6 +227,9 @@ const content: Content = {
       blocks: [
         {
           h: 'The five bars',
+          img: [
+            { src: '/shots/football-bounce-1-en.webp', w: 1200, h: 792, alt: 'Football Breaker in play, with some of the coloured bars already gone', cap: 'The dots on the orange and red bars show how many more hits they need. The striped bar at the bottom catches the ball, and the value of each colour is listed below the pitch.' },
+          ],
           table: [
             ['Colour', 'Hits needed', 'Points', 'During a streak'],
             ['White', '1', '10', '20'],
@@ -267,6 +282,9 @@ const content: Content = {
         },
         {
           h: 'Staying alive longer',
+          img: [
+            { src: '/shots/greedy-dragon-1-en.webp', w: 1200, h: 792, alt: 'A long red dragon wrapping around the edge of the field towards a glowing pearl', cap: 'A dragon that has grown long. Its body leaves on one side and comes back on the other, which is how the open edges work. The glowing balls are pearls and the yellow one is a gold ingot; their values are listed below the field.' },
+          ],
           ul: [
             'Edges are open. The board is 20×20, and leaving on the right brings you back on the left, which is often the way out of a tight spot.',
             'Early on, eat whatever is closest. Later, only go out of your way for valuable pearls.',
@@ -310,6 +328,9 @@ const content: Content = {
         },
         {
           h: 'Advice for beginners',
+          img: [
+            { src: '/shots/sichuan-mahjong-1-en.webp', w: 1200, h: 792, alt: 'A Sichuan Mahjong table with the tiles left in the middle and claim buttons above the hand', cap: 'When someone discards a tile you can use, buttons appear above your hand and you decide whether to claim it or pass. The number in the middle shows how many tiles are left in the wall.' },
+          ],
           ul: [
             'Give up the suit with the fewest tiles. In a tie, keep the suit with more pairs and neighbours.',
             'Throw away the void suit first. You cannot win while you still hold any of it.',
@@ -350,6 +371,9 @@ const content: Content = {
         },
         {
           h: 'How a hand is played',
+          img: [
+            { src: '/shots/texas-holdem-1-en.webp', w: 1200, h: 792, alt: 'The poker table with community cards and pot in the middle and your cards and buttons below', cap: 'The table when it is your turn: community cards and pot in the middle, then your two cards, your current hand, and the buttons to fold, check or call, and bet. Drag the slider to change the amount.' },
+          ],
           ul: [
             'The two seats after the dealer post blinds of 50 and 100. The dealer button moves on one seat after every hand.',
             'Everyone gets two cards and there is a round of betting. The flop, turn and river each bring another one.',
@@ -382,6 +406,9 @@ const content: Content = {
       blocks: [
         {
           h: 'The three levels',
+          img: [
+            { src: '/shots/angry-pig-1.webp', w: 1200, h: 672, alt: 'Level 3 of Angry Pig, the pig pulled back in the slingshot with a dotted flight path', cap: 'Level 3, Moonlit Forest. Pull back and dots show the first part of the flight. There are villains on the pillar, in the three-storey tower and on the ledge at the far right.' },
+          ],
           table: [
             ['Level', 'Pigs', 'Villains', 'Layout'],
             ['Morning Meadow (清晨草原)', '3', '3', 'One on a small mound in front, two in and on a wooden frame on the plateau behind'],
@@ -401,6 +428,9 @@ const content: Content = {
         },
         {
           h: 'Clearing levels with pigs to spare',
+          img: [
+            { src: '/shots/angry-pig-2.webp', w: 1200, h: 672, alt: 'The pig crashes into the middle of the tower, wood and straw fall apart', cap: 'The same pig knocked the villain off the pillar (+500) and flew on into the middle of the tower. The wooden frame breaks up and the straw storey above comes down with it.' },
+          ],
           ul: [
             'Saving a pig beats smashing blocks. One unused pig is worth as much as 20 destroyed blocks.',
             'Aim at the legs of a frame. Knock out one post and the beam falls along with whoever stands on it.',
@@ -431,6 +461,9 @@ const content: Content = {
         },
         {
           h: 'Enemies and drops',
+          img: [
+            { src: '/shots/plane-war-1.webp', w: 720, h: 960, alt: 'The city area of Sky Fighter with all three enemy types and a level 4 laser', cap: 'All three enemies at once: small orange planes, a purple medium one and a big red one at the top right. The yellow dots are their bullets. The player has a level 4 laser, and the red heart straight ahead gives back a life.' },
+          ],
           table: [
             ['Enemy', 'HP', 'Points', 'Drops'],
             ['Small plane', '1', '100', '5% chance of a weapon item'],
@@ -460,6 +493,9 @@ const content: Content = {
       blocks: [
         {
           h: 'From village head to city lord',
+          img: [
+            { src: '/shots/city-lord-1.webp', w: 1200, h: 764, alt: 'The town in Become the City Lord with the hall, barracks, tavern, farm and market', cap: 'The village at the start: the hall in the middle, barracks and farm on the left, tavern and market on the right. A round bubble means there is something to collect, a green arrow that you can upgrade.' },
+          ],
           p: ['You are promoted by upgrading the hall (府衙), and each upgrade first requires clearing a chapter of 6 stages, the last of which is a boss. The hall also sets the level cap for everything else.'],
           table: [
             ['Hall', 'Rank', 'Cost', 'Chapter to clear first', 'Building cap', 'Retainer cap'],
@@ -472,6 +508,9 @@ const content: Content = {
         },
         {
           h: 'How strong you need to be',
+          img: [
+            { src: '/shots/city-lord-2.webp', w: 1200, h: 764, alt: 'The campaign map of chapter 1 with six stages along a road, ending at the boss', cap: 'The campaign map. Each chapter has six stages along the road, and the last one, marked 首, is the boss. Your total power (我方战力) is at the bottom right; compare it with the table below before you set out.' },
+          ],
           p: ['This is the total power of the enemy team. At 1.3 times that number you should win comfortably; below 0.8 times, go back and upgrade.'],
           table: [
             ['Stage', 'Enemy power', 'Troops used'],
@@ -514,6 +553,9 @@ const content: Content = {
       blocks: [
         {
           h: 'Which track to choose',
+          img: [
+            { src: '/shots/moto-brawl-1.webp', w: 1200, h: 675, alt: 'The Metro Loop track, the rider punching a rival to the left beside a truck', cap: 'Metro Loop has the heaviest traffic: a truck on the left, a car ahead and several bikes fighting for the same gap. A hit shows how much health it took.' },
+          ],
           table: [
             ['Track', 'Difficulty', 'Grip', 'Character'],
             ['Metro Loop (都市环线)', '★', 'Best', 'Gentle bends but the heaviest traffic'],
@@ -544,6 +586,9 @@ const content: Content = {
         },
         {
           h: 'How to win',
+          img: [
+            { src: '/shots/moto-brawl-2.webp', w: 1200, h: 675, alt: 'The Neon Night track, the rider punching to the left right after a boost pad at 244 km/h', cap: 'Neon Night, just past a boost pad at 244 km/h: a good moment to punch the rival on the left. The two bars at the bottom left are health and nitro; place and lap are at the top left.' },
+          ],
           ul: [
             'Save nitro for straights. It raises top speed by 30%, a full tank lasts a little over 3 seconds and takes 20 seconds to refill by itself.',
             'Get level with a rival, then punch towards them: J on the left, K on the right. A knockout takes four to six punches, or three hits with the bar.',
@@ -564,6 +609,9 @@ const content: Content = {
       blocks: [
         {
           h: 'Levels, HP and bites',
+          img: [
+            { src: '/shots/big-fish-1.webp', w: 1200, h: 675, alt: 'A level 5 fish eating small fry in the coral reef, with level 4 lionfish around it', cap: 'A level 5 fish with 66 HP on a combo in the coral reef. Every fish has a health bar above it. The lionfish are only level 4, so by now each of them is a single bite.' },
+          ],
           p: ['Each level has 1.6 times the HP of the one before. Your bite does as much damage as the full HP of a fish one level above you. So anything up to one level higher goes down in one bite, two levels higher takes two, three levels three, and five levels seven. Other fish bite you by the same rule.'],
           table: [
             ['Level', '1', '2', '3', '4', '5', '6', '7', '8'],
@@ -623,6 +671,9 @@ const content: Content = {
         },
         {
           h: 'Shooting power',
+          img: [
+            { src: '/shots/pitch-duel-1.webp', w: 1200, h: 675, alt: 'A goal in Pitch Duel, the red team leads 1–0', cap: 'The moment of a goal. The yellow ring marks the player you control. Score and time left are at the top, and the small map at the top right shows where everyone is.' },
+          ],
           p: ['The bar fills in 0.85 seconds. More power means a faster and higher shot, and above roughly 90% it often flies over and becomes less accurate. Around two thirds, aimed left or right, works best. Without a direction the shot goes to the side the keeper is not covering.'],
         },
         {
@@ -651,6 +702,9 @@ const content: Content = {
       blocks: [
         {
           h: 'The mission',
+          img: [
+            { src: '/shots/port-strike-1.webp', w: 1200, h: 675, alt: 'The start of Port Strike, a container yard after rain with a gantry crane behind', cap: 'The mission starts in the container yard after rain. The current objective and the relays you have cut are at the top left, and the compass shows direction and distance to all three.' },
+          ],
           ul: [
             'There is one relay each in the container yard, the warehouse and the docks. Get close and hold E, or the interact button (交互) on a phone, to cut it.',
             'You have to hold the key for a moment and cannot fight back meanwhile, so clear the area first.',
@@ -675,6 +729,9 @@ const content: Content = {
         },
         {
           h: 'Field advice',
+          img: [
+            { src: '/shots/port-strike-2.webp', w: 1200, h: 675, alt: 'Outside the warehouse in Port Strike, the rifle firing through the open door', cap: 'A firefight at the warehouse door. Messages on the right tell you what you just destroyed. Ammunition is at the bottom right and health at the bottom left.' },
+          ],
           ul: [
             'Hide when you are hurt. Health starts to return after 4 seconds without damage and is full about 4 seconds later.',
             'Aim before you fire. Looking down the sights in short bursts improves accuracy, which counts directly towards the rating.',
@@ -698,6 +755,9 @@ const content: Content = {
       blocks: [
         {
           h: 'All 16 forms and their skills',
+          img: [
+            { src: '/shots/dino-island-1.webp', w: 1200, h: 675, alt: 'The player has just evolved into a triceratops, next to a skeleton and a lava stream', cap: 'The moment of evolving into a triceratops. The round icon at the bottom is the current skill, Charge (冲锋). The two eggs at the top right are spare lives, with a map of the island below.' },
+          ],
           p: ['You start as a worm and evolve five times, each time choosing one of three forms. Every form has an active skill and a passive strength.'],
           table: [
             ['Stage', 'Form', 'Skill', 'Strength'],
@@ -721,6 +781,9 @@ const content: Content = {
         },
         {
           h: 'How much DNA you need',
+          img: [
+            { src: '/shots/dino-island-2.webp', w: 1200, h: 675, alt: 'A level 27 T. rex on the beach, surrounded by creatures with coloured level labels', cap: 'A level 27 T. rex on the beach. Every other creature carries a level: green ones are safe to eat, while the red level 29 on the left calls for care.' },
+          ],
           p: ['The stages need 18, 56, 145, 340 and 800 DNA, and another 1,050 as an apex form wakes the Lava Tyrant. Halfway through every stage you mutate and pick one of three genes. Small bugs give very little DNA, so hunt creatures close to your own size as you grow.'],
         },
         {
@@ -752,6 +815,10 @@ const content: Content = {
       blocks: [
         {
           h: 'Skills in both modes',
+          img: [
+            { src: '/shots/star-ember-1.webp', w: 1200, h: 675, alt: 'Star Mage mode in Star Ember, meteors exploding in the Molten Rift', cap: 'The Star Mage casting Meteor (R) in the Molten Rift. The five icons at the bottom are the automatic attack, Q, E, R and blink on Space, with the cooldown left in seconds.' },
+            { src: '/shots/star-ember-2.webp', w: 1200, h: 675, alt: 'Starship mode in Star Ember, a blue-white beam fired next to a gas giant', cap: 'In a starship run, R becomes the star-buster beam that cuts across the whole field. The map is Deep Space Orbit; keep clear of the roaming singularity.' },
+          ],
           table: [
             ['Key', 'Star Mage (星术师)', 'Starship (星舰)', 'Cooldown', 'Cost'],
             ['Automatic', 'Star bolt', 'Twin laser', '0.3 s', 'None'],
@@ -777,6 +844,9 @@ const content: Content = {
         },
         {
           h: 'Builds that work',
+          img: [
+            { src: '/shots/star-ember-3.webp', w: 1200, h: 675, alt: 'The upgrade screen with three cards to choose from', cap: 'Every level-up offers three cards; press 1, 2 or 3, or click one. The frame colour shows the rarity, and the diamonds at the bottom show how many times the upgrade can stack. Here: toughness, lightning damage and mana.' },
+          ],
           ul: [
             'Bolt build: split (分裂), rapid fire (疾射) and pierce (贯穿), then crit chance and crit damage. It plays itself, so it suits phones.',
             'Nova build: larger nova (扩张), burning (余烬) and cooldown (时之砂). Stand in the crowd and press Q, with extra health to survive.',
@@ -796,6 +866,9 @@ const content: Content = {
       blocks: [
         {
           h: 'Choosing a class',
+          img: [
+            { src: '/shots/dawnstar-1.webp', w: 1200, h: 675, alt: 'The class selection in Dawnstar Saga with three cards: Oathsworn, Starweaver and Wildstrider', cap: 'Choosing a class at the start. From left to right: Oathsworn (守誓者), Starweaver (星咒师) and Wildstrider (林语者), each with its role and skills. You can name your character below.' },
+          ],
           table: [
             ['Class', 'Role', 'Health', 'Skills in the order you learn them'],
             ['Oathsworn (守誓者)', 'Armoured melee fighter', 'Highest', 'Cleave, Charge, Whirlwind (level 2), Oath Barrier (3), Dawnstar Judgement (4)'],
@@ -818,6 +891,9 @@ const content: Content = {
         },
         {
           h: 'Combat basics',
+          img: [
+            { src: '/shots/dawnstar-2.webp', w: 1200, h: 675, alt: 'A level 9 Starweaver freezing skeleton guards and mushrooms in the Shattered Ruins', cap: 'A level 9 Starweaver, surrounded in the Shattered Ruins, freezes everything nearby with Frost Ring (skill 2). Your health and the target\'s are at the top left, and the number on a skill is its cooldown in seconds.' },
+          ],
           ul: [
             'Space rolls and makes you invulnerable for about 0.36 seconds. A red circle hits when it is full; roll at that moment and the roll is ready again at once.',
             'Basic attacks come in sets of three. For the Oathsworn and Starweaver the third hit does about twice the damage, so finish the set.',

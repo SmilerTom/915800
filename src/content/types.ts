@@ -2,10 +2,23 @@
 // 构建时（scripts/prerender.ts 写进静态页）和浏览器里（GamePage / HomeView / InfoPage）用同一个 blocksHtml，保证两边一模一样。
 // 这个文件不要 import 别的模块：Node 直接运行它。
 
+/** 一张游戏截图：文件在 public/shots/ 里，宽高写上，图片加载时页面不会跳动 */
+export interface Shot {
+  src: string
+  w: number
+  h: number
+  /** 画面里有什么（给看不到图的人和搜索引擎） */
+  alt: string
+  /** 图下面的说明 */
+  cap: string
+}
+
 export interface Block {
   h: string
   /** 段落 */
   p?: string[]
+  /** 截图，排在段落后面 */
+  img?: Shot[]
   /** 列表 */
   ul?: string[]
   /** 表格：第一行是表头 */
@@ -32,14 +45,19 @@ export interface Content {
   games: Record<string, Guide>
 }
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 /** 文字里只支持一种标记：[文字](/站内路径/) 变成链接 */
 const inline = (s: string) => esc(s).replace(/\[([^\]]+)\]\((\/[\w/-]*)\)/g, '<a href="$2">$1</a>')
+
+/** 竖屏的截图（飞机大战）缩窄一点，不然比屏幕还高 */
+const shotHtml = (s: Shot) =>
+  `<figure class="guide__shot${s.h > s.w ? ' guide__shot--tall' : ''}"><img src="${s.src}" width="${s.w}" height="${s.h}" alt="${esc(s.alt)}" loading="lazy" decoding="async"><figcaption>${inline(s.cap)}</figcaption></figure>`
 
 export function blocksHtml(blocks: Block[]): string {
   return blocks
     .map(b => {
       const p = (b.p ?? []).map(x => `<p>${inline(x)}</p>`).join('')
+      const img = (b.img ?? []).map(shotHtml).join('')
       const table = b.table
         ? `<div class="guide__scroll"><table><thead><tr>${b.table[0].map(c => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${b.table
             .slice(1)
@@ -47,7 +65,7 @@ export function blocksHtml(blocks: Block[]): string {
             .join('')}</tbody></table></div>`
         : ''
       const ul = b.ul ? `<ul>${b.ul.map(x => `<li>${inline(x)}</li>`).join('')}</ul>` : ''
-      return `<h2>${esc(b.h)}</h2>${p}${table}${ul}`
+      return `<h2>${esc(b.h)}</h2>${p}${img}${table}${ul}`
     })
     .join('\n')
 }

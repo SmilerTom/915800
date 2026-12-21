@@ -113,13 +113,15 @@ function page(r: Route, l: Lang) {
 ${long && guide ? guideHtml(guide, long.faqTitle, long.note) : ''}
 <h2>${esc(t('gp.more'))}</h2>
 ${otherGames(r.slug)}`
+    const shots = (guide?.blocks ?? []).flatMap(b => b.img ?? []).map(x => SITE + x.src)
     ld = {
       '@context': 'https://schema.org',
       '@type': 'VideoGame',
       name,
       description: t(`game.${r.slug}.desc`),
       url,
-      image: OG_IMAGE,
+      image: shots[0] ?? OG_IMAGE,
+      ...(shots.length ? { screenshot: shots } : {}),
       inLanguage: l.code,
       genre: ['Casual', 'Relaxing'],
       gamePlatform: ['Web browser', 'Mobile', 'Desktop'],
