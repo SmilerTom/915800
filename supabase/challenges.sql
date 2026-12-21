@@ -1,12 +1,12 @@
 -- 915800.xyz · 挑战链接
--- 依赖 leaderboard.sql（games / players 表）。在 Supabase 后台 SQL Editor 里整段执行即可（可重复执行）。
+-- 依赖 leaderboard.sql（games / players 表，clean_nick / budget_ok 函数），要在它之后执行。在 Supabase 后台 SQL Editor 里整段执行即可（可重复执行）。
 --
 -- 玩法：一局结束后点「发起挑战」→ 生成 /games/<slug>/?c=<id>，好友打开就看到「XX 拿了 N 分，来超过 TA」
 --
 -- 设计：
 --   * 一条挑战一行，id 是 8 位随机字母数字（链接里用），不暴露玩家 ID
 --   * 防伪造：挑战分数不能超过这个玩家在排行榜上的最高分（players.s），和排行榜同一套防刷规则
---   * 防刷：每个玩家每小时最多发 30 条
+--   * 防刷：每个玩家每小时最多发 30 条；玩家 ID 能随便换，所以全站每小时再限总量（见 leaderboard.sql 的 budget_ok）
 --   * 表开 RLS 且不写策略 → 浏览器只能通过下面两个函数读写
 --   * plays / wins：有多少人接受了挑战、多少人赢了（以后可以给发起人看）
 
@@ -49,9 +49,10 @@ begin
       where player = p_player and created_at > now() - interval '1 hour') >= 30 then
     raise exception 'too many challenges';
   end if;
+  -- 全站每小时最多 1000 条新挑战
+  if not budget_ok('challenge', 1000) then return null; end if;
 
-  p_nick := left(btrim(coalesce(p_nick, '')), 12);
-  if p_nick = '' then p_nick := '匿名玩家'; end if;
+  p_nick := clean_nick(p_nick);
 
   loop
     new_id := (select string_agg(substr(abc, 1 + floor(random() * length(abc))::int, 1), '')
@@ -75,21 +76,26 @@ stable
 security definer
 set search_path = public
 as $$
-  select jsonb_build_object('game', game, 'nick', nick, 'score', score, 'mine', p_player is not null and player = p_player)
+  select jsonb_build_object('game', game, 'nick', clean_nick(nick), 'score', score, 'mine', p_player is not null and player = p_player)
   from challenges where id = p_id;
 $$;
 
 -- ================================================================ 应战结果（每次好友打完一局调一次，只计数）
+-- 全站每小时最多计 20000 次，防止有人用脚本把 plays / wins 刷得很大
 create or replace function public.answer_challenge(p_id text, p_player uuid, p_score bigint)
 returns void
-language sql
+language plpgsql
 security definer
 set search_path = public
 as $$
+begin
+  if p_id is null or p_player is null or p_score is null or p_score < 0 then return; end if;
+  if not budget_ok('answer', 20000) then return; end if;
   update challenges
   set plays = plays + 1,
       wins  = wins + (case when p_score > score then 1 else 0 end)
-  where id = p_id and p_player is not null and player <> p_player and p_score >= 0;
+  where id = p_id and player <> p_player;
+end;
 $$;
 
 revoke all on function public.create_challenge(uuid, text, text, bigint) from public;

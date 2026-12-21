@@ -6,10 +6,10 @@ on:
   # 也可以在 Actions 页面手动点 Run workflow 重新部署
   workflow_dispatch:
 
+# 最小权限：构建时会跑 npm ci（执行第三方依赖的安装脚本），所以默认只给读代码的权限；
+# 发布到 Pages 需要的 pages / id-token 写权限只给 deploy 这一步（它不跑任何依赖代码）
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -42,6 +42,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
