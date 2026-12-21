@@ -17,6 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- 字体异步加载：fonts.googleapis.com 在国内常连不上，同步加载会让页面白屏到超时；没加载到时用系统字体，加载好后转盘会重画 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;500;700&family=ZCOOL+XiaoWei&display=swap" media="print" onload="this.media='all'">
+<meta name="google-adsense-account" content="ca-pub-2002415694423435">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2002415694423435" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -105,11 +106,12 @@ main{max-width:1040px;margin:0 auto}
 .top-act{display:flex;gap:8px}
 .tog{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--ink)}
 .tog input{width:16px;height:16px;accent-color:var(--ember)}
-/* 专题页（scripts/wheel-pages.ts 生成）下方的使用说明和常见问题 */
+/* 下方的使用说明和常见问题（scripts/wheel-pages.ts 构建时写进来） */
 .howto{max-width:1040px;margin:36px auto 0;background:var(--paper);color:var(--ink-soft);border-radius:14px;padding:20px 24px;line-height:1.8;font-size:14px}
 .howto h2{margin:6px 0 8px;font-family:var(--f-display);font-weight:400;font-size:22px;letter-spacing:.06em;color:var(--ink)}
 .howto h3{margin:14px 0 2px;font-size:15px;color:var(--ink)}
-.howto ol{margin:0 0 18px;padding-left:1.4em}
+.howto ol,.howto ul{margin:0 0 18px;padding-left:1.4em}
+.howto a{color:var(--ember)}
 .howto p{margin:0}
 
 .site-foot{max-width:1040px;margin:40px auto 0;padding-top:16px;border-top:1px solid var(--line);display:flex;gap:6px 14px;flex-wrap:wrap;justify-content:center;font-size:13px;color:var(--paper-2)}

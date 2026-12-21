@@ -3,6 +3,7 @@
 import { computed } from 'vue'
 import { ArrowLeft, Play, Trophy, Swords, Share2 } from 'lucide-vue-next'
 import GameIcon from '../components/GameIcon.vue'
+import GuideText from '../components/GuideText.vue'
 import { GAMES, TAG_LABEL, type Game } from '../data/games'
 import { openGame } from '../store'
 import { t, type MsgKey } from '../i18n'
@@ -11,6 +12,8 @@ import { challengeFor } from '../challenge'
 import { openShare, gameUrl } from '../share'
 import { localScore } from '../leaderboard'
 import { fmt } from '../i18n'
+import { content } from '../content'
+import { guideHtml } from '../content/types'
 
 const props = defineProps<{ slug: string }>()
 const game = computed<Game | undefined>(() => GAMES.find(g => g.slug === props.slug))
@@ -21,6 +24,11 @@ function share() {
   if (g) openShare({ game: g, score: g.board ? localScore(g.slug) : 0, url: gameUrl(g.slug) })
 }
 const howto = computed(() => t(`game.${props.slug}.howto` as MsgKey))
+/** 完整攻略（简中、繁中、英文有，其他语言为空） */
+const guide = computed(() => {
+  const c = content.value, g = c?.games[props.slug]
+  return c && g ? guideHtml(g, c.faqTitle, c.note) : ''
+})
 /** 大家搜这类游戏用的说法（贪吃蛇小游戏在线玩），标题里也有，见 pageMeta.ts */
 const seo = computed(() => t(`game.${props.slug}.seo` as MsgKey))
 /** 搜索词 · 免费 · 免安装 · …（搜索词里已经有「免费」就不再重复，同 prerender.ts） */
@@ -64,6 +72,7 @@ const metaLine = computed(() => {
       <section class="gp__text glass">
         <h2>{{ t('gp.howto') }}</h2>
         <p>{{ howto }}</p>
+        <GuideText v-if="guide" :html="guide" />
       </section>
 
       <section v-if="others.length" class="gp__more">
@@ -127,8 +136,8 @@ const metaLine = computed(() => {
 }
 .gp__play:hover { transform: translateY(-2px) scale(1.03); }
 .gp__text { margin-top: 20px; border-radius: var(--radius); padding: 8px 26px 22px; }
-.gp__text h2, .gp__more h2 { font-size: 20px; margin: 18px 0 8px; }
-.gp__text p { margin: 0; color: #cdc8e6; line-height: 1.9; }
+.gp__text > h2, .gp__more h2 { font-size: 20px; margin: 18px 0 8px; }
+.gp__text > p { margin: 0; color: #cdc8e6; line-height: 1.9; }
 .gp__more { margin-top: 12px; }
 .gp__more ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .gp__card { cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; text-decoration: none; transition: transform .2s, border-color .2s; }

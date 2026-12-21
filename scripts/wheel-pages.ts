@@ -1,6 +1,7 @@
 // 大转盘的专题页：/wheel/ 是通用的“幸运大转盘”，搜“年会抽奖”的人找不到它。
 // 这里在构建后，拿 dist/wheel/index.html（同一份转盘代码）给每个专题生成一个独立网址，
-// 各有自己的标题、描述、h1、使用说明和常见问题，打开就是这个专题的默认奖项。/wheel/ 本身保持原样。
+// 各有自己的标题、描述、h1、使用说明和常见问题，打开就是这个专题的默认奖项。
+// /wheel/ 本身只补上通用的使用说明（ROOT_GUIDE），其他不变。
 //
 // 默认奖项写在 public/wheel/index.html 的 PRESETS 里，这里只在 <html data-preset> 上指定用哪一套。
 // 由 scripts/prerender.ts 调用（它负责把这些网址写进网站地图）。这个文件不要 import 网站代码。
@@ -56,6 +57,34 @@ export const WHEEL_PAGES: WheelPage[] = [
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const stripTags = (s: string) => s.replace(/<[^>]+>/g, '')
+
+/** /wheel/ 自己的使用说明：讲通用玩法和概率，不和年会专题页重复 */
+const ROOT_GUIDE = `<section class="howto">
+  <h2>大转盘能做什么</h2>
+  <p>把选项写上去，转一下，让运气替你决定。常见的用法：</p>
+  <ul>
+    <li>选午饭：把附近几家店写上去，省掉“随便”和“都行”。</li>
+    <li>课堂提问：写上小组名或学号，抽到谁谁回答。</li>
+    <li>家务分工：洗碗、拖地、倒垃圾各一格，一人转一次。</li>
+    <li>聚会惩罚：真心话、大冒险、唱一首歌，转到哪个做哪个。</li>
+    <li>店铺小活动：写上奖品，让顾客自己转。公司年会可以直接用排好奖项的<a href="/wheel/annual-party/">年会抽奖转盘</a>。</li>
+  </ul>
+  <h2>怎么改成自己的选项</h2>
+  <ol>
+    <li>在“自定义奖项”里一行写一个，2 到 12 项都可以，写好点“更新转盘”。</li>
+    <li>点转盘中间的「开转」，指针停在哪一格就是结果，“抽奖记录”会记下时间和内容。</li>
+    <li>不想重复抽到同一个，就勾选“抽中后从转盘去掉这一项”。转盘上至少会留两格。</li>
+    <li>想回到最初的八个奖项，点“恢复默认”。</li>
+  </ol>
+  <h2>怎么调整中奖概率</h2>
+  <p>每一格大小相同，概率也相同：写了 8 项，每项就是 1/8，也就是 12.5%。想让某一项更容易出现，把它多写几行就行。比如一共 10 行，其中 6 行“谢谢参与”、3 行“小礼品”、1 行“大奖”，概率就是 60%、30% 和 10%。</p>
+  <p>每次转动都是独立的，前面连着几次没中，下一次的概率也不会变高。想让剩下的奖品越来越容易抽中，就用“抽中后去掉”的办法，抽走一项，其余各项的概率都会变高。</p>
+  <h2>常见问题</h2>
+  <h3>结果能提前设定吗？</h3><p>不能。每次点「开转」时由浏览器随机决定停在哪里，没有内定某一格的功能。</p>
+  <h3>选项会被别人看到吗？</h3><p>不会。选项只存在你这台设备的浏览器里，不会上传。换一台设备需要重新填写。</p>
+  <h3>字太长显示不全怎么办？</h3><p>转盘上的字越短越清楚，建议每项不超过 8 个字。项目多的时候格子窄，可以用简称。</p>
+  <h3>可以全屏吗？</h3><p>右上角有“全屏”按钮就可以。有的手机浏览器不支持网页全屏，不会显示这个按钮，直接转也一样。</p>
+</section>`
 
 /** 只换掉恰好出现一次的那段；对不上就报错（转盘页改了结构时让构建失败，而不是悄悄生成错误的页面） */
 function swap(html: string, from: RegExp, to: string, what: string): string {
@@ -133,6 +162,8 @@ export function buildWheelPages(dist: string): string[] {
   const file = join(dist, 'wheel', 'index.html')
   if (!existsSync(file)) return []
   const src = readFileSync(file, 'utf8')
+  // src 已经读进来了，下面的专题页仍然从没填说明的原始页面生成
+  writeFileSync(file, swap(src, /<!--guide-->/, ROOT_GUIDE, 'guide'))
   return WHEEL_PAGES.map(p => {
     const dir = join(dist, 'wheel', p.slug)
     mkdirSync(dir, { recursive: true })

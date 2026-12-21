@@ -16,6 +16,10 @@ import pt from '../src/i18n/locales/pt.ts'
 import fr from '../src/i18n/locales/fr.ts'
 import de from '../src/i18n/locales/de.ts'
 import ru from '../src/i18n/locales/ru.ts'
+import zhContent from '../src/content/zh.ts'
+import zhTWContent from '../src/content/zh-TW.ts'
+import enContent from '../src/content/en.ts'
+import { blocksHtml, guideHtml, type Content } from '../src/content/types.ts'
 import { tickerBar, tickerRows } from '../src/ticker-markup.ts'
 import { normalize } from './page-normalize.ts'
 import { buildPhotoPages } from './photo-pages.ts'
@@ -41,6 +45,9 @@ const LANGS: Lang[] = [
   { code: 'de', slug: 'de', hreflang: 'de', ogLocale: 'de_DE', dict: de },
   { code: 'ru', slug: 'ru', hreflang: 'ru', ogLocale: 'ru_RU', dict: ru },
 ]
+
+// 长内容（攻略、首页介绍、关于和协议的补充），键是语言的 slug；其他语言还没有（同 src/content/index.ts）
+const CONTENT: Record<string, Content | undefined> = { '': zhContent, 'zh-tw': zhTWContent, en: enContent }
 
 // 和 src/data/games.ts 保持一致（只列可以玩的）
 const GAMES = ['dawnstar', 'star-ember', 'dino-island', 'moto-brawl', 'big-fish', 'pitch-duel', 'city-lord', 'plane-war', 'angry-pig', 'texas-holdem', 'sichuan-mahjong', 'greedy-dragon', 'football-bounce', 'port-strike', 'jelly-match', 'bubble-wrap', 'wooden-fish', 'slime']
@@ -75,6 +82,7 @@ function page(r: Route, l: Lang) {
   const brand = `915800 ${t('site.name')}`
   const sep = l.slug === '' || l.slug === 'zh-tw' ? '｜' : ' | '
   const url = SITE + pathOf(r, l)
+  const long = CONTENT[l.slug]
   const gameLink = (slug: string) =>
     `<li><a href="${pathOf({ name: 'game', slug }, l)}">${esc(t(`game.${slug}.title`))}</a> — ${esc(t(`game.${slug}.desc`))}</li>`
   const otherGames = (skip?: string) =>
@@ -82,6 +90,8 @@ function page(r: Route, l: Lang) {
 
   let title: string, desc: string, body: string, ld: object
   if (r.name === 'game') {
+    const guide = long?.games[r.slug]
+    if (long && !guide) console.warn(`prerender: src/content 里 ${l.code} 缺少 ${r.slug} 的攻略，这一页先不放广告`)
     const name = t(`game.${r.slug}.title`)
     const howto = t(`game.${r.slug}.howto`)
     // 游戏名是自己起的，没人会搜；后面接上大家搜这类游戏用的说法（同 src/pageMeta.ts）
@@ -97,6 +107,7 @@ function page(r: Route, l: Lang) {
 <p><a href="${pathOf(r, l)}">▶ ${esc(t('gp.play'))}</a></p>
 <h2>${esc(t('gp.howto'))}</h2>
 <p>${esc(howto)}</p>
+${long && guide ? guideHtml(guide, long.faqTitle, long.note) : ''}
 <h2>${esc(t('gp.more'))}</h2>
 ${otherGames(r.slug)}`
     ld = {
@@ -120,7 +131,8 @@ ${otherGames(r.slug)}`
     title = `${t(`${r.page}.title`)}${sep}${brand}`
     desc = cut(stripTags(t(`${r.page}.p1`)))
     body = `<h1>${esc(t(`${r.page}.title`))}</h1>\n` +
-      keys.map(k => (/\.h\d$/.test(k) ? `<h2>${esc(t(k))}</h2>` : `<p>${/<a /.test(t(k)) ? t(k) : esc(t(k))}</p>`)).join('\n')
+      keys.map(k => (/\.h\d$/.test(k) ? `<h2>${esc(t(k))}</h2>` : `<p>${/<a /.test(t(k)) ? t(k) : esc(t(k))}</p>`)).join('\n') +
+      (long && r.page !== 'privacy' ? `\n${blocksHtml(long[r.page])}` : '')
     ld = { '@context': 'https://schema.org', '@type': 'WebPage', name: t(`${r.page}.title`), url, inLanguage: l.code }
   } else {
     title = t('site.title')
@@ -129,7 +141,8 @@ ${otherGames(r.slug)}`
 <p>${esc(t('site.desc'))}</p>
 <p>${esc(t('home.pill'))}</p>
 <h2>${esc(t('home.list'))}</h2>
-${otherGames()}`
+${otherGames()}
+${long ? guideHtml(long.home, long.faqTitle) : ''}`
     ld = {
       '@context': 'https://schema.org',
       '@graph': [
@@ -180,7 +193,8 @@ ${body}
 </main>
 ${footer}
 </div>`
-  return { head, content, path: pathOf(r, l) }
+  // 只有正文充实的页面才放广告：谷歌不允许在内容太少的页面上展示广告（AdSense 会以“低价值内容”拒绝整个网站）
+  return { head, content, path: pathOf(r, l), ads: r.name === 'game' ? !!long?.games[r.slug] : r.name === 'home' && !!long }
 }
 
 const LABELS: Record<string, string> = {
@@ -203,12 +217,15 @@ function ticker(l: Lang) {
   return tickerBar(tickerRows(GAMES, t, l.code, slug => pathOf({ name: 'game', slug }, l)), l.code)
 }
 
-function render(head: string, content: string, l: Lang) {
+const AD_SCRIPT = /[ \t]*<!-- 广告脚本[^>]*-->\s*<script async src="https:\/\/pagead2\.googlesyndication\.com\/[^>]*><\/script>\n?/
+if (!AD_SCRIPT.test(base)) throw new Error('prerender: index.html 里找不到广告脚本，AD_SCRIPT 要跟着改')
+
+function render(head: string, content: string, l: Lang, ads: boolean) {
   const bar = ticker(l)
-  return base
+  return (ads ? base : base.replace(AD_SCRIPT, ''))
     .replace(/<html lang="[^"]*">/, `<html lang="${l.code}">`)
     .replace('</head>', `    ${head}\n  </head>`)
-    .replace('<div id="app"></div>', `<div id="app">${content}</div>`)
+    .replace('<div id="app"></div>', () => `<div id="app">${content}</div>`)
     .replace('<!--ticker-->', () => bar) // 用函数：标题里的 $ 不能被当成替换模式
 }
 
@@ -217,9 +234,9 @@ let count = 0
 const html = new Map<string, string>()
 for (const r of ROUTES) {
   for (const l of LANGS) {
-    const { head, content, path } = page(r, l)
+    const { head, content, path, ads } = page(r, l)
     const file = join(DIST, path, 'index.html')
-    const out = render(head, content, l)
+    const out = render(head, content, l, ads)
     mkdirSync(dirname(file), { recursive: true })
     writeFileSync(file, out)
     html.set(SITE + path, out)
@@ -231,7 +248,7 @@ for (const r of ROUTES) {
 const home = page({ name: 'home' }, LANGS[0])
 writeFileSync(
   join(DIST, '404.html'),
-  render(`${home.head.match(/<title>.*?<\/title>/)![0]}\n    <meta name="robots" content="noindex" />`, '', LANGS[0]),
+  render(`${home.head.match(/<title>.*?<\/title>/)![0]}\n    <meta name="robots" content="noindex" />`, '', LANGS[0], false),
 )
 
 // sitemap 的修改日期：页面内容真的变了才改成今天，否则沿用上一版的日期。
