@@ -2,11 +2,17 @@
 import { ArrowLeft } from 'lucide-vue-next'
 import SplitText from '../components/vb/SplitText.vue'
 import FadeContent from '../components/vb/FadeContent.vue'
+import GuideText from '../components/GuideText.vue'
+import { computed } from 'vue'
 
-defineProps<{ page: 'about' | 'privacy' | 'terms' }>()
+const props = defineProps<{ page: 'about' | 'privacy' | 'terms' }>()
 import { t, lang } from '../i18n'
 import { pathOf, onLink } from '../router'
+import { content } from '../content'
+import { blocksHtml } from '../content/types'
 const title = (p: 'about' | 'privacy' | 'terms') => t(`${p}.title`)
+/** 关于、协议的补充说明（简中、繁中、英文有） */
+const extra = computed(() => (content.value && props.page !== 'privacy' ? blocksHtml(content.value[props.page]) : ''))
 </script>
 
 <template>
@@ -43,6 +49,7 @@ const title = (p: 'about' | 'privacy' | 'terms') => t(`${p}.title`)
           <h2>{{ t('terms.h2') }}</h2>
           <p>{{ t('terms.p2') }}</p>
         </template>
+        <GuideText v-if="extra" :html="extra" />
       </article>
     </FadeContent>
   </main>

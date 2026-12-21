@@ -15,9 +15,12 @@ import GameCard from '../components/GameCard.vue'
 import PromoVideo from '../components/PromoVideo.vue'
 import HeroBg from '../components/HeroBg.vue'
 import GameIcon from '../components/GameIcon.vue'
+import GuideText from '../components/GuideText.vue'
 import { GAMES, PLAYABLE, TAGS, type Tag } from '../data/games'
 import { favorites, recent, openGame } from '../store'
 import { t, tl, lang } from '../i18n'
+import { content } from '../content'
+import { guideHtml } from '../content/types'
 
 const tagIndex = ref(0)
 const tag = computed<'' | Tag>(() => TAGS[tagIndex.value].key)
@@ -42,6 +45,8 @@ function random() {
   const pool = ready.length ? ready : PLAYABLE
   openGame(pool[Math.floor(Math.random() * pool.length)].slug)
 }
+
+const intro = computed(() => (content.value ? guideHtml(content.value.home, content.value.faqTitle) : ''))
 
 const marquee = computed(() => [
   GAMES.map(g => g.title).join('  ✦  '),
@@ -180,10 +185,14 @@ const marquee = computed(() => [
       </TransitionGroup>
       <p v-else class="empty glass">{{ t('home.empty') }}</p>
     </section>
+
+    <!-- 站点介绍、按心情挑游戏、常见问题 -->
+    <section v-if="intro" class="wrap intro glass"><GuideText :html="intro" /></section>
   </main>
 </template>
 
 <style scoped>
+.intro { max-width: 920px; margin-top: 56px; border-radius: var(--radius); padding: 8px 26px 22px; }
 .home { position: relative; z-index: 1; }
 
 /* ---------- hero ---------- */

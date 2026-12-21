@@ -50,3 +50,24 @@ button { font: inherit; color: inherit; }
 .overflow-visible { overflow: visible; }
 .z-\[1\] { z-index: 1; }
 .z-\[-1\] { z-index: -1; }
+
+/* 长内容：游戏攻略、首页介绍、关于和协议的补充（components/GuideText.vue） */
+.guide { color: #cdc8e6; line-height: 1.85; overflow-wrap: anywhere; }
+.guide h2 { margin: 30px 0 8px; font-size: 20px; line-height: 1.4; color: var(--text); }
+.guide h3 { margin: 18px 0 4px; font-size: 16px; line-height: 1.5; color: var(--text); }
+.guide p { margin: 0 0 10px; }
+.guide h3 + p { margin-bottom: 0; }
+.guide ul { margin: 0 0 10px; padding-left: 1.3em; display: grid; gap: 6px; }
+.guide a { color: var(--accent-2); text-underline-offset: 3px; }
+.guide__scroll { overflow-x: auto; margin: 4px 0 14px; border: 1px solid var(--line); border-radius: 14px; }
+.guide table { width: 100%; border-collapse: collapse; font-size: 14.5px; line-height: 1.6; overflow-wrap: normal; }
+.guide th, .guide td { padding: 9px 14px; text-align: left; vertical-align: top; }
+.guide th { color: var(--text); white-space: nowrap; background: rgba(177, 158, 239, .12); }
+.guide td:first-child { white-space: nowrap; }
+.guide tbody tr + tr td { border-top: 1px solid var(--line); }
+/* 窄屏：每列按文字需要的宽度排（最宽 13 个字），放不下就左右滑，不把字挤成一竖条 */
+@media (max-width: 700px) {
+  .guide table { width: max-content; min-width: 100%; }
+  .guide th, .guide td { max-width: 13em; padding: 8px 12px; }
+}
+.guide__note { margin-top: 24px !important; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
