@@ -48,6 +48,9 @@ const LANGS: Lang[] = [
 
 // 长内容（攻略、首页介绍、关于和协议的补充），键是语言的 slug；其他语言还没有（同 src/content/index.ts）
 const CONTENT: Record<string, Content | undefined> = { '': zhContent, 'zh-tw': zhTWContent, en: enContent }
+/** 还没有长内容的语言，正文太短，先不让谷歌收录（谷歌按整个网站评内容质量）：页面加 googlebot noindex，也不进网站地图和 hreflang。
+ *  访客照常能打开和切换。给某种语言写好 src/content 并加进 CONTENT，它就自动恢复收录 */
+const INDEXED = LANGS.filter(l => CONTENT[l.slug])
 
 // 和 src/data/games.ts 保持一致（只列可以玩的）
 const GAMES = ['dawnstar', 'star-ember', 'dino-island', 'moto-brawl', 'big-fish', 'pitch-duel', 'city-lord', 'plane-war', 'angry-pig', 'texas-holdem', 'sichuan-mahjong', 'greedy-dragon', 'football-bounce', 'port-strike', 'jelly-match', 'bubble-wrap', 'wooden-fish', 'slime']
@@ -164,8 +167,10 @@ ${long ? guideHtml(long.home, long.faqTitle) : ''}`
 <nav>${esc(t('footer.links'))}：${['pindou', 'wheel', 'blindbox', 'fortune'].map(k => `<a href="/${k}/">${esc(t(`footer.${k}`))}</a>（${esc(t(`footer.${k}.desc`))}）`).join(' · ')}</nav>
 </footer>`
 
-  const alternates = LANGS.map(x => `<link rel="alternate" hreflang="${x.hreflang}" href="${SITE + pathOf(r, x)}" />`).join('\n    ') +
-    `\n    <link rel="alternate" hreflang="x-default" href="${SITE + pathOf(r, LANGS[0])}" />`
+  const alternates = long
+    ? INDEXED.map(x => `<link rel="alternate" hreflang="${x.hreflang}" href="${SITE + pathOf(r, x)}" />`).join('\n    ') +
+      `\n    <link rel="alternate" hreflang="x-default" href="${SITE + pathOf(r, LANGS[0])}" />`
+    : '<meta name="googlebot" content="noindex" />'
 
   const head = `<title>${esc(title)}</title>
     <meta name="description" content="${esc(desc)}" />
@@ -273,10 +278,10 @@ function lastmod(url: string, page: string): string {
   return date
 }
 
-// sitemap：每个网址都带上全部语言版本
+// sitemap：只列让谷歌收录的语言，每个网址都带上这些语言版本
 const entries = ROUTES.flatMap(r =>
-  LANGS.map(l => {
-    const links = LANGS.map(x => `    <xhtml:link rel="alternate" hreflang="${x.hreflang}" href="${SITE + pathOf(r, x)}"/>`).join('\n')
+  INDEXED.map(l => {
+    const links = INDEXED.map(x => `    <xhtml:link rel="alternate" hreflang="${x.hreflang}" href="${SITE + pathOf(r, x)}"/>`).join('\n')
     return `  <url>
     <loc>${SITE + pathOf(r, l)}</loc>
     <lastmod>${lastmod(SITE + pathOf(r, l), html.get(SITE + pathOf(r, l))!)}</lastmod>
