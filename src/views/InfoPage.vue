@@ -11,8 +11,8 @@ import { pathOf, onLink } from '../router'
 import { content } from '../content'
 import { blocksHtml } from '../content/types'
 const title = (p: 'about' | 'privacy' | 'terms') => t(`${p}.title`)
-/** 关于、协议的补充说明（简中、繁中、英文有） */
-const extra = computed(() => (content.value && props.page !== 'privacy' ? blocksHtml(content.value[props.page]) : ''))
+/** 关于、隐私、协议的补充说明（简中、繁中、英文有） */
+const extra = computed(() => (content.value ? blocksHtml(content.value[props.page]) : ''))
 </script>
 
 <template>

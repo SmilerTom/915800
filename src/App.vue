@@ -14,7 +14,7 @@ import ShareSheet from './components/ShareSheet.vue'
 import { PLAYABLE } from './data/games'
 import { favorites, recent, openGame } from './store'
 import { trackPage } from './analytics'
-import { t } from './i18n'
+import { t, lang } from './i18n'
 import LangSwitch from './components/LangSwitch.vue'
 
 // 路由见 router.ts（真实网址，方便搜索引擎收录）
@@ -81,6 +81,11 @@ const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduce
         <a :href="pathOf({ name: 'info', page: 'privacy' })" @click="onLink($event, { name: 'info', page: 'privacy' })">{{ t('footer.privacy') }}</a>
         <span>·</span>
         <a :href="pathOf({ name: 'info', page: 'terms' })" @click="onLink($event, { name: 'info', page: 'terms' })">{{ t('footer.terms') }}</a>
+        <!-- 文章只有简体中文，是构建时生成的独立页面（scripts/article-pages.ts） -->
+        <template v-if="lang === 'zh'">
+          <span>·</span>
+          <a href="/articles/">文章</a>
+        </template>
       </nav>
       <nav class="friends" :aria-label="t('footer.links')">
         <span class="friends__label">{{ t('footer.links') }}</span>

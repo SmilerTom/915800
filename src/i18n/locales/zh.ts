@@ -17,7 +17,7 @@ const zh = {
   'footer.about': '关于本站 · 联系我们',
   'footer.privacy': '隐私政策',
   'footer.terms': '用户协议',
-  'footer.links': '友情链接',
+  'footer.links': '站内工具',
   'footer.pindou': '拼豆图纸生成器',
   'footer.pindou.desc': '上传图片，一键生成拼豆图纸',
   'footer.wheel': '幸运大转盘',

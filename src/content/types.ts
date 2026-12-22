@@ -38,16 +38,20 @@ export interface Content {
   note: string
   /** 首页列表下面的介绍 */
   home: Guide
-  /** 关于页、用户协议页：接在原有文字后面 */
+  /** 关于页、隐私政策页、用户协议页：接在原有文字后面 */
   about: Block[]
+  privacy: Block[]
   terms: Block[]
   /** 每个游戏的攻略，键是 slug */
   games: Record<string, Guide>
 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-/** 文字里只支持一种标记：[文字](/站内路径/) 变成链接 */
-const inline = (s: string) => esc(s).replace(/\[([^\]]+)\]\((\/[\w/-]*)\)/g, '<a href="$2">$1</a>')
+/** 文字里只支持一种标记：[文字](/站内路径/) 或 [文字](https://外站) 变成链接，外站在新标签打开 */
+export const inline = (s: string) =>
+  esc(s)
+    .replace(/\[([^\]]+)\]\((\/[\w/-]*)\)/g, '<a href="$2">$1</a>')
+    .replace(/\[([^\]]+)\]\((https:\/\/[\w./-]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
 
 /** 竖屏的截图（飞机大战）缩窄一点，不然比屏幕还高 */
 const shotHtml = (s: Shot) =>
