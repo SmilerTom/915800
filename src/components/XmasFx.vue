@@ -18,13 +18,13 @@ let flakes: Flake[] = []
 let dot: HTMLCanvasElement, star: HTMLCanvasElement
 
 function make(anywhere: boolean): Flake {
-  const crystal = Math.random() < 0.16
+  const crystal = Math.random() < 0.08
   const r = crystal ? rnd(6, 11) : rnd(1.4, 4.2)
   return {
     x: rnd(0, W), y: anywhere ? rnd(0, H) : -20, r, crystal,
     vy: crystal ? rnd(26, 44) : 16 + r * 13, // 像素 / 秒，大的近、落得快
     sway: rnd(8, 26), phase: rnd(0, 6.3), rot: rnd(0, 6.3), spin: rnd(-0.6, 0.6),
-    alpha: crystal ? rnd(0.45, 0.8) : rnd(0.4, 0.9),
+    alpha: crystal ? rnd(0.3, 0.55) : rnd(0.25, 0.65),
   }
 }
 
@@ -52,8 +52,8 @@ function resize() {
   W = innerWidth; H = innerHeight
   c.width = W * dpr; c.height = H * dpr
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-  // 按屏幕面积定数量：手机约 40 片，电脑最多 160 片
-  const n = Math.round(Math.min(160, Math.max(36, (W * H) / 7500)))
+  // 按屏幕面积定数量：手机约 28 片，电脑最多 105 片
+  const n = Math.round(Math.min(105, Math.max(26, (W * H) / 11500)))
   while (flakes.length < n) flakes.push(make(true))
   flakes.length = n
 }
@@ -116,7 +116,7 @@ const BULBS = [
   <div v-if="stringLights" class="lights" aria-hidden="true">
     <svg v-for="n in lights" :key="n" width="200" height="52" viewBox="0 0 200 52">
       <path d="M0 0 Q100 56 200 0" fill="none" stroke="#2f5a45" stroke-width="2" />
-      <g v-for="(b, i) in BULBS" :key="i" class="bulb" :style="{ color: b.c, animationDelay: `${-((i + n) % 3) * 0.8}s` }">
+      <g v-for="(b, i) in BULBS" :key="i" class="bulb" :style="{ color: b.c, animationDelay: `${-((i + n) % 3) * 1.7}s` }">
         <circle :cx="b.x" :cy="b.y + 10" r="11" fill="currentColor" opacity=".22" />
         <rect :x="b.x - 2.5" :y="b.y - 2" width="5" height="5" rx="1" fill="#2f5a45" />
         <ellipse :cx="b.x" :cy="b.y + 9" rx="4.5" ry="6.5" fill="currentColor" />
@@ -135,8 +135,8 @@ const BULBS = [
   display: flex; height: 52px; overflow: hidden; pointer-events: none;
 }
 .lights svg { flex: none; }
-.bulb { animation: bulb 2.4s ease-in-out infinite; }
-@keyframes bulb { 50% { opacity: .35; } }
+.bulb { animation: bulb 5s ease-in-out infinite; }
+@keyframes bulb { 50% { opacity: .7; } }
 @media (prefers-reduced-motion: reduce) {
   .xmas-snow { display: none; }
   .bulb { animation: none; }
