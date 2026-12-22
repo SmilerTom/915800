@@ -16,6 +16,9 @@ import { favorites, recent, openGame } from './store'
 import { trackPage } from './analytics'
 import { t, lang } from './i18n'
 import LangSwitch from './components/LangSwitch.vue'
+import XmasFx from './components/XmasFx.vue'
+import XmasToggle from './components/XmasToggle.vue'
+import { season, xmas } from './christmas'
 
 // 路由见 router.ts（真实网址，方便搜索引擎收录）
 const page = computed(() => (route.value.name === 'info' ? route.value.page : route.value.name))
@@ -107,7 +110,11 @@ const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduce
     <Dock :items="dockItems" :base-item-size="48" :magnification="68" :panel-height="64" show-badges accent-color="#FF9FFC" badge-color="#5227FF" />
   </div>
 
-  <LangSwitch />
+  <XmasFx v-if="xmas" :string-lights="page === 'home'" />
+  <div class="corner">
+    <XmasToggle v-if="season" />
+    <LangSwitch />
+  </div>
   <GameModal />
   <ShareSheet />
 </template>
@@ -146,6 +153,11 @@ const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduce
 .friend__text { display: grid; min-width: 0; line-height: 1.35; }
 .friend__text strong { color: var(--text); font-size: 15px; font-weight: 700; }
 .friend__text small { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 右上角：圣诞特效开关 + 语言 */
+.corner {
+  position: fixed; top: calc(var(--ticker-h, 0px) + max(12px, env(safe-area-inset-top))); right: 14px; z-index: 45;
+  display: flex; align-items: center; gap: 8px;
+}
 .dock-holder {
   position: fixed; left: 0; right: 0; bottom: 14px; z-index: 40;
   display: flex; justify-content: center; pointer-events: none;
