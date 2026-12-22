@@ -9,7 +9,6 @@ import GooeyNav from '../components/vb/GooeyNav.vue'
 import CountUp from '../components/vb/CountUp.vue'
 import StarBorder from '../components/vb/StarBorder.vue'
 import Magnet from '../components/vb/Magnet.vue'
-import ScrollVelocity from '../components/vb/ScrollVelocity.vue'
 import FadeContent from '../components/vb/FadeContent.vue'
 import GameCard from '../components/GameCard.vue'
 import PromoVideo from '../components/PromoVideo.vue'
@@ -21,6 +20,7 @@ import { favorites, recent, openGame } from '../store'
 import { t, tl, lang } from '../i18n'
 import { content } from '../content'
 import { guideHtml } from '../content/types'
+import { xmas } from '../christmas'
 
 const tagIndex = ref(0)
 const tag = computed<'' | Tag>(() => TAGS[tagIndex.value].key)
@@ -47,11 +47,6 @@ function random() {
 }
 
 const intro = computed(() => (content.value ? guideHtml(content.value.home, content.value.faqTitle) : ''))
-
-const marquee = computed(() => [
-  GAMES.map(g => g.title).join('  ✦  '),
-  tl('home.marquee').join('  ✦  '),
-])
 </script>
 
 <template>
@@ -67,7 +62,16 @@ const marquee = computed(() => [
       </FadeContent>
 
       <h1 class="hero__title">
-        <SplitText text="915800" tag="span" class-name="hero__num num" :delay="60" :duration="1.1" effect="rise" split-type="chars" trigger="load" hover-effect="wave" />
+        <span class="hero__numbox">
+          <SplitText text="915800" tag="span" class-name="hero__num num" :delay="60" :duration="1.1" effect="rise" split-type="chars" trigger="load" hover-effect="wave" />
+          <!-- 圣诞帽，戴在最后一个 0 上 -->
+          <svg v-if="xmas" class="hero__hat" viewBox="0 0 100 80" aria-hidden="true">
+            <path d="M14 60 C20 28 44 6 66 12 C82 17 90 32 92 46 C82 36 76 36 74 40 C80 48 82 56 82 62 Z" fill="#e02b40" />
+            <path d="M58 14 C66 22 72 32 74 40 C76 36 82 36 92 46 C90 32 82 17 66 12 Z" fill="#b31c30" />
+            <rect x="6" y="56" width="84" height="19" rx="9.5" fill="#fff" />
+            <circle cx="92" cy="50" r="8" fill="#fff" />
+          </svg>
+        </span>
         <GradientText :colors="['#5227FF', '#FF9FFC', '#B19EEF', '#5227FF']" :animation-speed="6" class-name="hero__grad">
           {{ t('site.name') }}
         </GradientText>
@@ -116,10 +120,6 @@ const marquee = computed(() => [
         </div>
       </div>
     </section>
-
-    <div class="marquee">
-      <ScrollVelocity :key="lang" :texts="marquee" :velocity="40" :num-copies="4" font-size="clamp(28px, 5vw, 56px)" :font-weight="900" color="rgba(255,255,255,.9)" outline-alternate fade-edges :gap="24" />
-    </div>
 
     <!-- 收藏 / 最近 -->
     <section v-if="favGames.length" id="favorites" class="wrap shelf">
@@ -237,6 +237,11 @@ const marquee = computed(() => [
   margin: 0; line-height: .95; font-weight: 900;
   display: flex; flex-direction: column; align-items: center; gap: 4px;
 }
+.hero__numbox { position: relative; display: inline-block; }
+.hero__hat { position: absolute; width: 21%; right: -5%; top: 0; translate: 0 -46%; rotate: 14deg; pointer-events: none; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .35)); animation: hat-on .5s cubic-bezier(.3,1.5,.5,1) 1.3s backwards; }
+/* 等数字入场后再戴上 */
+@keyframes hat-on { from { opacity: 0; transform: translateY(-40px) rotate(-20deg); } }
+@media (prefers-reduced-motion: reduce) { .hero__hat { animation: none; } }
 .hero__title :deep(.hero__num) {
   font-size: clamp(64px, 15vw, 124px); letter-spacing: -0.04em; font-weight: 700;
   text-shadow: 0 10px 60px rgba(82,39,255,.45);
@@ -271,8 +276,6 @@ const marquee = computed(() => [
 .stat { display: flex; align-items: baseline; gap: 7px; padding: 9px 15px; border-radius: 14px; }
 .stat :deep(.stat__n), .stat__n { font-size: 22px; font-weight: 700; }
 .stat__l { color: var(--muted); font-size: 13.5px; }
-
-.marquee { position: relative; padding: 10px 0 40px; overflow: hidden; }
 
 /* ---------- shelves ---------- */
 .shelf { padding-top: 24px; scroll-margin-top: 24px; }
@@ -339,7 +342,8 @@ const marquee = computed(() => [
 
 @media (max-width: 640px) {
   /* 手机：不再整屏居中，从上往下排，标题、宣传片、按钮都落在底部导航条上方 */
-  .hero { min-height: 0; align-content: start; padding: 60px 0 28px; row-gap: 14px; }
+  /* 顶部留出右上角按钮（开关、语言）的位置，不压住标语 */
+  .hero { min-height: 0; align-content: start; padding: 114px 0 28px; row-gap: 14px; }
   .hero__title :deep(.hero__num) { font-size: 58px; }
   .hero__title :deep(.hero__grad) { font-size: 36px; }
   .hero__stats { gap: 6px; }

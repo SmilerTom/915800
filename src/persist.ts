@@ -3,9 +3,9 @@
 // 这时从 Cookie 恢复，玩家编号、昵称、功德数等就不会丢。
 // 必须在 main.ts 里第一个 import，保证其他模块读 localStorage 之前已经恢复好。
 
-/** 需要备份的键：排行榜身份 + 各游戏的计数 + 语言 */
+/** 需要备份的键：排行榜身份 + 各游戏的计数 + 语言 + 圣诞特效开关 */
 export const KEEP = [
-  'lb:player', 'lb:nick', 'lb:seen', 'lang',
+  'lb:player', 'lb:nick', 'lb:seen', 'lang', 'xmas',
   'wooden-fish:merit', 'bubble-wrap:total', 'slime:eaten', 'jelly-match:best', 'football-bounce:best', 'greedy-dragon:best',
   'sichuan-mahjong:best', 'texas-holdem:best',
   'ap:best', 'bf:best', 'pw:best', 'pd:wins', 'city-lord:best', 'port-strike:best', 'moto-brawl:best', 'di:best', 'se:best', 'ds:best',
