@@ -25,6 +25,8 @@ import { normalize } from './page-normalize.ts'
 import { buildPhotoPages } from './photo-pages.ts'
 import { buildWheelPages } from './wheel-pages.ts'
 import { buildChristmasPages } from './christmas-pages.ts'
+import { buildArticlePages } from './article-pages.ts'
+import { addPolicyLinks } from './policy-links.ts'
 
 const SITE = 'https://915800.xyz'
 const DIST = join(import.meta.dirname, '..', 'dist')
@@ -88,8 +90,10 @@ function page(r: Route, l: Lang) {
   const long = CONTENT[l.slug]
   const gameLink = (slug: string) =>
     `<li><a href="${pathOf({ name: 'game', slug }, l)}">${esc(t(`game.${slug}.title`))}</a> — ${esc(t(`game.${slug}.desc`))}</li>`
-  const otherGames = (skip?: string) =>
-    `<ul>${GAMES.filter(g => g !== skip).map(gameLink).join('')}</ul>`
+  const allGames = () => `<ul>${GAMES.map(gameLink).join('')}</ul>`
+  // 游戏页底部只列名字：每页都把另外十几个游戏的简介重复一遍，会占掉近一半正文，搜索引擎和 AdSense 都把大段重复文字当低质量内容
+  const otherGames = (skip: string) =>
+    `<ul>${GAMES.filter(g => g !== skip).map(slug => `<li><a href="${pathOf({ name: 'game', slug }, l)}">${esc(t(`game.${slug}.title`))}</a></li>`).join('')}</ul>`
 
   let title: string, desc: string, body: string, ld: object
   if (r.name === 'game') {
@@ -136,8 +140,9 @@ ${otherGames(r.slug)}`
     title = `${t(`${r.page}.title`)}${sep}${brand}`
     desc = cut(stripTags(t(`${r.page}.p1`)))
     body = `<h1>${esc(t(`${r.page}.title`))}</h1>\n` +
-      keys.map(k => (/\.h\d$/.test(k) ? `<h2>${esc(t(k))}</h2>` : `<p>${/<a /.test(t(k)) ? t(k) : esc(t(k))}</p>`)).join('\n') +
-      (long && r.page !== 'privacy' ? `\n${blocksHtml(long[r.page])}` : '')
+      // 「运营者」这个标题下面是网站名，词典里没有对应的一段（同 InfoPage.vue）
+      keys.map(k => k === 'about.h2' ? `<h2>${esc(t(k))}</h2>\n<p>915800.xyz</p>` : (/\.h\d$/.test(k) ? `<h2>${esc(t(k))}</h2>` : `<p>${/<a /.test(t(k)) ? t(k) : esc(t(k))}</p>`)).join('\n') +
+      (long ? `\n${blocksHtml(long[r.page])}` : '')
     ld = { '@context': 'https://schema.org', '@type': 'WebPage', name: t(`${r.page}.title`), url, inLanguage: l.code }
   } else {
     title = t('site.title')
@@ -146,7 +151,7 @@ ${otherGames(r.slug)}`
 <p>${esc(t('site.desc'))}</p>
 <p>${esc(t('home.pill'))}</p>
 <h2>${esc(t('home.list'))}</h2>
-${otherGames()}
+${allGames()}
 ${long ? guideHtml(long.home, long.faqTitle) : ''}`
     ld = {
       '@context': 'https://schema.org',
@@ -164,7 +169,7 @@ ${long ? guideHtml(long.home, long.faqTitle) : ''}`
 
   // 页脚：站内链接 + 其他语言版本（帮助爬虫发现所有页面）
   const footer = `<footer>
-<nav>${INFO.map(p => `<a href="${pathOf({ name: 'info', page: p }, l)}">${esc(t(`footer.${p}`))}</a>`).join(' · ')}</nav>
+<nav>${INFO.map(p => `<a href="${pathOf({ name: 'info', page: p }, l)}">${esc(t(`footer.${p}`))}</a>`).join(' · ')}${l.slug === '' ? ' · <a href="/articles/">文章</a>' : ''}</nav>
 <nav>${LANGS.map(x => `<a href="${pathOf(r, x)}" hreflang="${x.hreflang}" lang="${x.code}">${esc(LABELS[x.code])}</a>`).join(' · ')}</nav>
 <nav>${esc(t('footer.links'))}：${['pindou', 'wheel', 'blindbox', 'fortune'].map(k => `<a href="/${k}/">${esc(t(`footer.${k}`))}</a>（${esc(t(`footer.${k}.desc`))}）`).join(' · ')}</nav>
 </footer>`
@@ -300,7 +305,10 @@ const photoPages = buildPhotoPages(DIST)
 const wheelPages = buildWheelPages(DIST)
 // 圣诞礼物盒的其他语言版（christmas/en 等，由 christmas-pages.ts 生成；简体中文版 christmas/ 在上面的列表里）
 const xmasPages = buildChristmasPages(DIST, LANGS.map(l => ({ code: l.code, slug: l.slug, hreflang: l.hreflang, ogLocale: l.ogLocale, siteName: l.dict['site.name'] })))
-for (const p of ['pindou', 'wheel', 'blindbox', 'fortune', 'photo', 'christmas', ...xmasPages, ...photoPages, ...wheelPages]) {
+const toolPages = ['pindou', 'wheel', 'blindbox', 'fortune', 'photo', 'christmas', ...xmasPages, ...photoPages, ...wheelPages]
+addPolicyLinks(DIST, toolPages, LANGS.map(l => ({ slug: l.slug, about: l.dict['footer.about'], privacy: l.dict['footer.privacy'], terms: l.dict['footer.terms'] })))
+const articlePages = buildArticlePages(DIST)
+for (const p of [...toolPages, ...articlePages]) {
   const file = join(DIST, p, 'index.html')
   entries.push(`  <url>
     <loc>${SITE}/${p}/</loc>
@@ -321,4 +329,4 @@ ${entries.join('\n')}
 
 writeFileSync(join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`)
 
-console.log(`prerender: ${count} pages, sitemap ${entries.length} urls（${kept} 个沿用原来的修改日期）, robots.txt, 404.html, 图片功能页 ${photoPages.length} 个, 转盘专题页 ${wheelPages.length} 个, 圣诞其他语言版 ${xmasPages.length} 个`)
+console.log(`prerender: ${count} pages, sitemap ${entries.length} urls（${kept} 个沿用原来的修改日期）, robots.txt, 404.html, 图片功能页 ${photoPages.length} 个, 转盘专题页 ${wheelPages.length} 个, 圣诞其他语言版 ${xmasPages.length} 个, 文章页 ${articlePages.length} 个`)

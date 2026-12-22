@@ -1,25 +1,23 @@
 <script setup lang="ts">
 import { ArrowLeft } from 'lucide-vue-next'
-import SplitText from '../components/vb/SplitText.vue'
-import FadeContent from '../components/vb/FadeContent.vue'
 import GuideText from '../components/GuideText.vue'
 import { computed } from 'vue'
 
 const props = defineProps<{ page: 'about' | 'privacy' | 'terms' }>()
-import { t, lang } from '../i18n'
+import { t } from '../i18n'
 import { pathOf, onLink } from '../router'
 import { content } from '../content'
 import { blocksHtml } from '../content/types'
 const title = (p: 'about' | 'privacy' | 'terms') => t(`${p}.title`)
-/** 关于、协议的补充说明（简中、繁中、英文有） */
-const extra = computed(() => (content.value && props.page !== 'privacy' ? blocksHtml(content.value[props.page]) : ''))
+/** 关于、隐私、协议的补充说明（简中、繁中、英文有） */
+const extra = computed(() => (content.value ? blocksHtml(content.value[props.page]) : ''))
 </script>
 
 <template>
   <main class="info wrap">
     <a :href="pathOf({ name: 'home' })" class="back" @click="onLink($event, { name: 'home' })"><ArrowLeft :size="18" /> {{ t('info.back') }}</a>
-    <SplitText :key="page + lang" :text="title(page)" tag="h1" class-name="info__h1" split-type="chars" :delay="30" trigger="load" text-align="left" />
-    <FadeContent :key="page + lang" :blur="true" trigger="mount" :duration="800">
+    <!-- 这一页不做淡入动画：动画靠逐帧推进，慢设备和搜索引擎渲染时正文会长时间全透明，看起来是空白页 -->
+    <h1 class="info__h1">{{ title(page) }}</h1>
       <article class="info__card glass">
         <template v-if="page === 'about'">
           <h2>{{ t('about.h1') }}</h2>
@@ -51,7 +49,6 @@ const extra = computed(() => (content.value && props.page !== 'privacy' ? blocks
         </template>
         <GuideText v-if="extra" :html="extra" />
       </article>
-    </FadeContent>
   </main>
 </template>
 
@@ -59,7 +56,7 @@ const extra = computed(() => (content.value && props.page !== 'privacy' ? blocks
 .info { position: relative; z-index: 1; padding: 64px 0 0; max-width: 760px; }
 .back { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); text-decoration: none; font-weight: 700; }
 .back:hover { color: var(--text); }
-.info :deep(.info__h1) { font-size: clamp(30px, 5vw, 48px); font-weight: 900; margin: 22px 0 24px; }
+.info__h1 { font-size: clamp(30px, 5vw, 48px); font-weight: 900; margin: 22px 0 24px; }
 .info__card { border-radius: var(--radius); padding: 8px 28px 24px; }
 h2 { font-size: 18px; margin: 24px 0 8px; }
 p { color: #cdc8e6; line-height: 1.85; margin: 0; }

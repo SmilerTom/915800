@@ -18,7 +18,7 @@ const zhTW: Messages = {
   'footer.about': '關於本站 · 聯絡我們',
   'footer.privacy': '隱私權政策',
   'footer.terms': '使用條款',
-  'footer.links': '友情連結',
+  'footer.links': '站內工具',
   'footer.pindou': '拼豆圖紙產生器',
   'footer.pindou.desc': '上傳圖片，一鍵生成拼豆圖紙',
   'footer.wheel': '幸運大轉盤',

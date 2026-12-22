@@ -43,6 +43,22 @@ const content: Content = {
 
   about: [
     {
+      h: 'Who runs this site',
+      p: [
+        'This is a personal site. There is no company or editorial team behind it. Its owner maintains the games, the tools and the text, and the numbers and steps described are checked against the versions running here.',
+      ],
+    },
+    {
+      h: 'What to include in a bug report',
+      p: ['With these details we can usually find the problem straight away:'],
+      ul: [
+        'The page or game, ideally with its address.',
+        'Your phone or computer model and the name of your browser.',
+        'What you did and what you saw. A screenshot or recording helps.',
+        'To have a leaderboard entry removed, tell us the game and the nickname shown.',
+      ],
+    },
+    {
       h: 'How the games are made',
       p: [
         'Every game here is a web page. The graphics are drawn live in your browser with HTML5 canvas or WebGL, which is why nothing has to be installed and a refresh always gives you the latest version. Most of the 2D art is drawn by code. The characters, monsters and buildings in Dawnstar Saga come from openly licensed packs by KayKit and Quaternius, credited on [its page](/en/games/dawnstar/).',
@@ -60,7 +76,46 @@ const content: Content = {
     },
   ],
 
+  privacy: [
+    {
+      h: 'What you put into the tools',
+      ul: [
+        'The [image tools](/photo/) and the [bead pattern maker](/pindou/) process pictures in your browser and do not upload them to us. The first time you use AI background removal, the browser downloads the model and program files from public hosts such as Hugging Face and jsDelivr. Those hosts can see your IP address but never receive your picture.',
+        'Options on the [prize wheel](/wheel/), your [blind box](/blindbox/) collection and saved watermark presets stay in this browser.',
+        'The name and birthday typed into [Daily Fortune](/fortune/) are only used on your device and are not sent anywhere.',
+        'The message in a [Christmas gift box](/christmas/en/) is stored in the part of the link after the # sign, which is not sent to the server. Anyone with the link can read it, so do not put passwords or other sensitive details in it.',
+      ],
+    },
+    {
+      h: 'Challenge links',
+      p: ['When you create a link to challenge a friend, the game, your score and the nickname you had at that moment are saved in our database and shown to anyone who opens the link.'],
+    },
+    {
+      h: 'Advertising and cookies',
+      p: [
+        'Third-party vendors, including Google, use cookies to serve ads based on your prior visits to this site or other sites. Google\'s use of advertising cookies enables it and its partners to serve ads based on your visits to this site and other sites on the Internet. As a result of ad serving, third parties may place and read cookies on your browser, or use web beacons or IP addresses to collect information.',
+        'Besides Google\'s Ads Settings, you can opt out of personalised advertising by other vendors at [aboutads.info](https://www.aboutads.info/choices/). You can also block or delete cookies in your browser settings; the games and tools keep working.',
+      ],
+    },
+    {
+      h: 'Access, correction and deletion',
+      p: ['There are no accounts. Clearing this site\'s data in your browser removes everything stored on your device. To have a leaderboard or challenge entry deleted, send the game and nickname to cc377121930@gmail.com.'],
+    },
+    {
+      h: 'Children',
+      p: ['This site is for a general audience and does not knowingly collect personal information from children under 13. If a child has used personal details as a nickname, write to us and we will delete it.'],
+    },
+    {
+      h: 'Changes to this policy',
+      p: ['Last updated on 22 December 2026. Any change will be made on this page together with this date.'],
+    },
+  ],
+
   terms: [
+    {
+      h: 'Limits on the image tools',
+      p: ['Use the image tools only with pictures and documents that are yours or that you are authorised to handle. You may not use them to forge or alter identity documents or certificates, to impersonate anyone, or to remove copyright marks from other people\'s work. You are responsible for how you use the results.'],
+    },
     {
       h: 'Virtual chips, coins and draws',
       p: ['Poker chips, mahjong points, the coins and recruit tokens in the city game and the figures in the blind box are only numbers in a game. They cannot be bought, cashed out or transferred and have no monetary value. This site offers no real-money gambling of any kind.'],
