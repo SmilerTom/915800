@@ -1,6 +1,7 @@
-<!-- 首屏动画背景：泡泡、果冻、星星、爱心慢慢往上飘，鼠标移动时有景深视差 -->
+<!-- 首屏动画背景：泡泡、果冻、星星、爱心慢慢往上飘，鼠标移动时有景深视差。圣诞特效开着时收起来，免得和飘雪一上一下显得乱 -->
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { xmas } from '../christmas'
 
 type Kind = 'bubble' | 'jelly' | 'star' | 'heart' | 'ring'
 interface Toy { id: number; kind: Kind; x: number; size: number; dur: number; delay: number; depth: number; spin: number; color: [string, string]; drift: number }
@@ -62,7 +63,7 @@ onBeforeUnmount(() => {
     <span class="hb__glow hb__glow--a" />
     <span class="hb__glow hb__glow--b" />
     <span
-      v-for="t in toys"
+      v-for="t in xmas ? [] : toys"
       :key="t.id"
       class="hb__toy"
       :style="{
